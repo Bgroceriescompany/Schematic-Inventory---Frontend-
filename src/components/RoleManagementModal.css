@@ -1,0 +1,13 @@
+.roles-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.roles-overview > span { padding: 14px; border: 1px solid var(--border, #dbe2ea); border-radius: 12px; }
+.roles-overview strong { display: block; font-size: 24px; }
+.roles-directory-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.roles-directory-toolbar input { flex: 1 1 220px; min-width: 0; }
+.roles-directory-toolbar input, .roles-directory-toolbar select { padding: 10px 12px; border: 1px solid var(--border, #dbe2ea); border-radius: 8px; color: inherit; background: var(--surface, #fff); font: inherit; }
+.roles-members { margin: 12px 0; font-size: 13px; }
+.roles-members summary { cursor: pointer; font-weight: 600; }
+.roles-members ul { list-style: none; padding: 0; max-height: 180px; overflow: auto; }
+.roles-members li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border, #dbe2ea); }
+.roles-members small { opacity: .75; }
+.roles-empty { padding: 28px; text-align: center; }
+@media (max-width: 640px) { .roles-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } .roles-directory-toolbar > * { width: 100%; } }

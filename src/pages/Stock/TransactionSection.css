@@ -1,0 +1,233 @@
+/* ===== TRANSACTION SECTION - STYLES ===== */
+
+/* Scrollbar for list sections */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Focus styles — green accent for section/layout pages */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #77BC1F;
+  outline-offset: 2px;
+}
+
+/* Transaction list row */
+.transaction-row {
+  transition: background-color 0.1s;
+}
+
+/* Document code badge */
+.doc-code-badge {
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+/* Status pill */
+.transaction-status {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Action button group */
+.transaction-actions {
+  transition: opacity 0.15s;
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .transaction-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+
+/* ===== FILTER BAR & TOOLBAR LAYOUT FIXES ===== */
+.tx-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.tx-filter-select {
+  width: 195px !important;
+  min-width: 180px !important;
+  max-width: 220px !important;
+  height: 40px !important;
+  padding: 0 36px 0 12px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+
+.tx-filter-search {
+  position: relative;
+  flex: 1 1 240px !important;
+  min-width: 220px !important;
+}
+
+.tx-filter-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.tx-filter-search-input {
+  width: 100% !important;
+  height: 40px !important;
+  padding: 0 34px 0 38px !important;
+  border-radius: 10px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+
+.tx-filter-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s ease;
+}
+
+.tx-date-range-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.tx-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.tx-date-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.tx-date-input {
+  width: 124px !important;
+  min-width: 118px !important;
+  height: 28px !important;
+  padding: 0 4px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 12.5px !important;
+  font-family: ui-monospace, 'JetBrains Mono', monospace !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.tx-date-input:focus {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.tx-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.tx-action-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 40px !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+@media (max-width: 640px) {
+  .tx-filter-select {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .tx-filter-search {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+  .tx-date-range-group {
+    width: 100%;
+  }
+  .tx-date-pill {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+  .tx-toolbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .tx-action-btn {
+    flex: 1 1 auto;
+  }
+}
+

@@ -1,0 +1,735 @@
+/* ========================================================
+   DESKTOP NAVBAR LAYOUT FIX - Critical Overflow Prevention
+   Fixed: Right-side controls clipping, container overflow
+   ======================================================== */
+
+/* ========================================================
+   1. TOPBAR CONTAINER - Proper Flex Structure
+   ======================================================== */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+  padding: 0 clamp(16px, 3vw, 32px);
+  height: var(--topbar-height, 64px);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: var(--slate-900, #0f172a);
+  border-bottom: 1px solid var(--border);
+  overflow: visible;
+}
+
+[data-theme='light'] .topbar {
+  background: rgba(248, 250, 252, 0.98);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme='dark'] .topbar {
+  background: rgba(10, 15, 26, 0.98);
+  backdrop-filter: blur(12px);
+}
+
+/* Inner container - 3-column flex layout */
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: clamp(8px, 1.5vw, 20px);
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  overflow: visible;
+}
+
+/* ========================================================
+   2. LEFT SECTION - Logo (Fixed Width)
+   ======================================================== */
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.25s ease;
+  flex-shrink: 0;
+  padding: 4px 0;
+  border-radius: var(--radius-sm, 8px);
+  min-width: fit-content;
+}
+
+.brand-logo-frame {
+  height: 40px;
+  min-width: 140px;
+  max-width: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .brand-logo-frame {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+.brand-logo-img {
+  height: 100%;
+  width: auto;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+/* ========================================================
+   3. CENTER SECTION - Navigation Links (Flexible)
+   ======================================================== */
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius, 12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+
+[data-theme='light'] .topbar-nav {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  border: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm, 8px);
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 13px;
+  transition: all 0.15s ease;
+  position: relative;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  flex-shrink: 1;
+  min-width: fit-content;
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+[data-theme='light'] .nav-btn {
+  color: var(--text-muted, #64748b);
+}
+
+[data-theme='light'] .nav-btn:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text-heading);
+}
+
+.nav-btn.active {
+  background: rgba(119, 188, 31, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(119, 188, 31, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(119, 188, 31, 0.1);
+}
+
+[data-theme='light'] .nav-btn.active {
+  color: var(--primary-dark, #4f8a12);
+  background: rgba(119, 188, 31, 0.1);
+}
+
+.nav-ico {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75px;
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Spacer between center and right sections */
+.spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+
+/* ========================================================
+   4. RIGHT SECTION - Utilities & User (NO SHRINK!)
+   ======================================================== */
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1vw, 12px);
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  min-width: fit-content;
+  max-width: none;
+  margin-left: auto;
+  overflow: visible;
+  position: relative;
+}
+
+/* Status Indicator */
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .status-indicator {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.status-dot.online {
+  background: var(--success, #10b981);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  animation: pulse-status 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.status-dot.local {
+  background: var(--warning, #f59e0b);
+}
+
+.status-label {
+  color: var(--text-muted);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Theme Toggle */
+.topbar-theme-toggle {
+  flex-shrink: 0;
+}
+
+/* Scan Button */
+.topbar-scan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-width: 40px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Language Switcher */
+.lang-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .lang-switcher {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+.lang-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lang-btn.active {
+  background: var(--primary, #77BC1F);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* User Profile - NO SHRINK, NO CLIP! */
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 8px);
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-width: fit-content;
+  max-width: none;
+  overflow: visible;
+  position: relative;
+}
+
+.user-profile:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .user-profile:hover {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 13px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary) 0%, #5f9619 100%);
+  border: 2px solid rgba(119, 188, 31, 0.2);
+  flex-shrink: 0;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+  font-family: var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .user-name {
+  color: var(--text-heading, #232F3F);
+}
+
+.user-role-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted, #94a3b8);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings Button */
+.settings-btn,
+.icon-btn.tiny-topbar {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .settings-btn,
+[data-theme='light'] .icon-btn.tiny-topbar,
+html:not(.dark):not([data-theme='dark']) .settings-btn,
+html:not(.dark):not([data-theme='dark']) .icon-btn.tiny-topbar {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme='light'] .settings-btn svg,
+[data-theme='light'] .icon-btn.tiny-topbar svg,
+html:not(.dark):not([data-theme='dark']) .settings-btn svg,
+html:not(.dark):not([data-theme='dark']) .icon-btn.tiny-topbar svg {
+  stroke: #0f172a !important;
+}
+
+.settings-btn:hover,
+.icon-btn.tiny-topbar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+[data-theme='light'] .settings-btn:hover,
+[data-theme='light'] .icon-btn.tiny-topbar:hover,
+html:not(.dark):not([data-theme='dark']) .settings-btn:hover,
+html:not(.dark):not([data-theme='dark']) .icon-btn.tiny-topbar:hover {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Logout Button - NO SHRINK, ALWAYS VISIBLE! */
+.topbar-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-width: fit-content;
+  overflow: visible;
+}
+
+.topbar-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+
+.logout-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mobile Hamburger */
+.mobile-hamburger-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* ========================================================
+   5. RESPONSIVE BREAKPOINTS - Mobile Kicks In Earlier
+   ======================================================== */
+
+/* Large Desktop: Full navbar */
+@media (min-width: 1441px) {
+  .topbar {
+    padding: 0 32px;
+  }
+
+  .topbar-inner {
+    gap: 20px;
+  }
+
+  .topbar-right {
+    gap: 12px;
+  }
+
+  .user-info {
+    max-width: 180px;
+  }
+}
+
+/* Standard Desktop: Slightly compressed */
+@media (min-width: 1201px) and (max-width: 1440px) {
+  .topbar {
+    padding: 0 24px;
+  }
+
+  .topbar-inner {
+    gap: 16px;
+  }
+
+  .topbar-right {
+    gap: 10px;
+  }
+
+  .user-info {
+    max-width: 140px;
+  }
+
+  .nav-btn {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+}
+
+/* Small Desktop / Large Tablet: Switch to mobile earlier! */
+@media (max-width: 1200px) {
+  /* Hide desktop navigation */
+  .topbar-nav {
+    display: none;
+  }
+
+  .hide-on-tablet-mobile {
+    display: none !important;
+  }
+
+  /* Show mobile hamburger */
+  .mobile-hamburger-btn {
+    display: flex !important;
+  }
+
+  .show-on-mobile {
+    display: flex !important;
+  }
+
+  .hide-on-mobile {
+    display: none !important;
+  }
+
+  /* Compact topbar */
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .topbar-inner {
+    gap: 12px;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .user-info {
+    max-width: 100px;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .hide-on-laptop-compact {
+    display: none !important;
+  }
+}
+
+/* Phone */
+@media (max-width: 768px) {
+  .topbar {
+    padding: 6px 12px;
+    height: 56px;
+  }
+
+  .topbar-inner {
+    gap: 8px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .brand-logo-frame {
+    min-width: 100px;
+    max-width: 140px;
+    height: 36px;
+  }
+
+  .user-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .mobile-hamburger-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* Small Phone */
+@media (max-width: 480px) {
+  .topbar {
+    padding: 6px 10px;
+  }
+
+  .topbar-scan-btn .hide-on-mobile {
+    display: none !important;
+  }
+
+  .topbar-scan-btn {
+    padding: 0.5rem;
+    min-width: 36px;
+  }
+}
+
+/* ========================================================
+   6. UTILITY CLASSES
+   ======================================================== */
+
+.hide-on-mobile {
+  display: flex;
+}
+
+.show-on-mobile {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .hide-on-mobile {
+    display: none !important;
+  }
+
+  .show-on-mobile {
+    display: flex !important;
+  }
+}
+
+.hide-on-tablet-mobile {
+  display: flex;
+}
+
+@media (max-width: 1200px) {
+  .hide-on-tablet-mobile {
+    display: none !important;
+  }
+}
+
+.hide-on-laptop-compact {
+  display: flex;
+}
+
+@media (max-width: 1024px) {
+  .hide-on-laptop-compact {
+    display: none !important;
+  }
+}
+
+/* ========================================================
+   7. ANIMATIONS
+   ======================================================== */
+
+/* Keep module tabs separate from utility controls at desktop/laptop widths. */
+@media screen and (min-width: 1201px) {
+  .layout-has-topbar .topbar {
+    height: auto;
+    min-height: var(--topbar-height, 64px);
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .layout-has-topbar .topbar-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 20px;
+  }
+
+  .layout-has-topbar .topbar-inner > .spacer {
+    display: none;
+  }
+
+  .layout-has-topbar .topbar-right {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .layout-has-topbar .topbar-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .layout-has-topbar .topbar-nav .nav-btn {
+    flex: 0 0 auto;
+  }
+}
+
+@keyframes pulse-status {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* ========================================================
+   8. PRINT STYLES
+   ======================================================== */
+
+@media print {
+  .topbar {
+    display: none !important;
+  }
+}

@@ -1,0 +1,1323 @@
+/* ========================================================
+   GLOBAL THEME SYSTEM - Dark & Light Mode
+   Semantic Design Tokens with CSS Variables
+   ======================================================== */
+
+/* ========================================================
+   ROOT THEME VARIABLES - Light Mode (Default)
+   ======================================================== */
+
+:root,
+[data-theme='light'],
+.light,
+html.light,
+body.light {
+  color-scheme: light;
+
+  /* Brand Colors */
+  --primary: #77BC1F;
+  --primary-hover: #67a618;
+  --primary-dark: #4f8a12;
+  --primary-light: #f1f9e8;
+  --primary-glow: rgba(119, 188, 31, 0.15);
+
+  --accent: #FF9900;
+  --accent-hover: #e68a00;
+  --accent-dark: #cc7a00;
+  --accent-light: #fff7eb;
+
+  /* Semantic Background Colors */
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #f1f5f9;
+  --card-bg: #ffffff;
+
+  /* Border Colors */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-subtle: #f1f5f9;
+
+  /* Text Colors */
+  --foreground: #0f172a;
+  --text: #1e293b;
+  --text-heading: #0f172a;
+  --text-muted: #64748b;
+  --text-subtle: #94a3b8;
+
+  /* Semantic Status Colors */
+  --success: #10b981;
+  --success-bg: #d1fae5;
+  --success-text: #065f46;
+
+  --warning: #f59e0b;
+  --warning-bg: #fef3c7;
+  --warning-text: #92400e;
+
+  --error: #ef4444;
+  --error-bg: #fee2e2;
+  --error-text: #991b1b;
+
+  --info: #3b82f6;
+  --info-bg: #dbeafe;
+  --info-text: #1e40af;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.08);
+  --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+
+  /* Ring */
+  --ring: 0 0 0 3px rgba(119, 188, 31, 0.12);
+
+  /* Hover States */
+  --hover-bg: rgba(0, 0, 0, 0.04);
+  --hover-border: rgba(0, 0, 0, 0.08);
+}
+
+/* ========================================================
+   DARK MODE THEME VARIABLES
+   ======================================================== */
+
+[data-theme='dark'],
+.dark,
+html.dark,
+body.dark,
+.dark-theme {
+  color-scheme: dark;
+
+  /* Semantic Background Colors */
+  --background: #0a0f1a;
+  --surface: #131824;
+  --surface-elevated: #1e293b;
+  --surface-sunken: rgba(0, 0, 0, 0.3);
+  --card-bg: #131824;
+
+  /* Border Colors */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+
+  /* Text Colors */
+  --foreground: #f1f5f9;
+  --text: #e2e8f0;
+  --text-heading: #ffffff;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+
+  /* Semantic Status Colors */
+  --success: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.15);
+  --success-text: #4ade80;
+
+  --warning: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.15);
+  --warning-text: #fbbf24;
+
+  --error: #ef4444;
+  --error-bg: rgba(239, 68, 68, 0.15);
+  --error-text: #fca5a5;
+
+  --info: #3b82f6;
+  --info-bg: rgba(59, 130, 246, 0.15);
+  --info-text: #60a5fa;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+
+  /* Hover States */
+  --hover-bg: rgba(255, 255, 255, 0.06);
+  --hover-border: rgba(255, 255, 255, 0.1);
+}
+
+/* ========================================================
+   BASE ELEMENT STYLES - Theme Aware
+   ======================================================== */
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ========================================================
+   GLOBAL COMPONENT THEME STYLES
+   ======================================================== */
+
+/* Cards & Surfaces */
+.card,
+.panel,
+.modal-content,
+.dash-panel,
+.stat-card {
+  background: var(--card-bg);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Elevated Surfaces */
+.modal-overlay,
+.dropdown-menu,
+.popover {
+  background: var(--surface-elevated);
+}
+
+/* Borders */
+.border {
+  border-color: var(--border);
+}
+
+/* Text Colors */
+h1, h2, h3, h4, h5, h6,
+.heading,
+.title {
+  color: var(--text-heading);
+}
+
+.text {
+  color: var(--text);
+}
+
+.text-muted,
+.muted {
+  color: var(--text-muted);
+}
+
+.text-subtle,
+.subtle {
+  color: var(--text-subtle);
+}
+
+/* ========================================================
+   BUTTONS - Theme Aware
+   ======================================================== */
+
+.btn {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+  transition: all 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
+}
+
+.btn.primary {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.btn.primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn.secondary:hover {
+  background: var(--hover-bg);
+  border-color: var(--hover-border);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+}
+
+.btn.ghost:hover {
+  background: var(--hover-bg);
+  border-color: var(--border);
+}
+
+.btn.danger {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error);
+}
+
+.btn.danger:hover {
+  background: var(--error);
+  color: #ffffff;
+}
+
+/* ========================================================
+   INPUTS & FORMS - Theme Aware
+   ======================================================== */
+
+input,
+textarea,
+select {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+/* ========================================================
+   STATUS BADGES - High Contrast for Both Themes
+   ======================================================== */
+
+/* Success Badges */
+.badge.success,
+.pill.success,
+.status.success {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success);
+}
+
+/* Warning Badges */
+.badge.warning,
+.pill.warning,
+.status.warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning);
+}
+
+/* Error Badges */
+.badge.error,
+.pill.error,
+.status.error,
+.badge.danger,
+.pill.danger {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error);
+}
+
+/* Info Badges */
+.badge.info,
+.pill.info,
+.status.info {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border: 1px solid var(--info);
+}
+
+/* ========================================================
+   TABLES - Theme Aware
+   ======================================================== */
+
+table {
+  background: var(--card-bg);
+  color: var(--text);
+}
+
+thead {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+tr:hover {
+  background: var(--hover-bg);
+}
+
+/* ========================================================
+   NAVIGATION - Theme Aware
+   ======================================================== */
+
+.topbar,
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.sidebar,
+aside {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  color: var(--text);
+}
+
+.nav-btn,
+.nav-link {
+  color: var(--text-muted);
+}
+
+.nav-btn:hover,
+.nav-link:hover {
+  color: var(--text-heading);
+  background: var(--hover-bg);
+}
+
+.nav-btn.active,
+.nav-link.active {
+  color: var(--text-heading);
+  background: var(--primary-glow);
+  border-color: var(--primary);
+}
+
+/* ========================================================
+   MODALS & OVERLAYS - Theme Aware
+   ======================================================== */
+
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='dark'] .modal-overlay,
+.dark .modal-overlay {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.modal-dialog,
+.modal-content {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+/* ========================================================
+   DASHBOARD COMPONENTS - Theme Aware
+   ======================================================== */
+
+/* KPI Cards */
+.stat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.stat-card h3,
+.stat-card .label {
+  color: var(--text-muted);
+}
+
+.stat-card .value {
+  color: var(--text-heading);
+}
+
+/* Dashboard Panels */
+.dash-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.dash-panel-title {
+  color: var(--text-heading);
+}
+
+.dash-section-badge {
+  background: var(--primary-glow);
+  color: var(--primary-dark);
+  border: 1px solid var(--primary);
+}
+
+[data-theme='dark'] .dash-section-badge,
+.dark .dash-section-badge {
+  background: rgba(163, 230, 53, 0.16);
+  color: #a3e635;
+}
+
+/* Category Cards */
+.dash-cat-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.dash-cat-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.dash-cat-name {
+  color: var(--text-heading);
+}
+
+.dash-cat-sub {
+  color: var(--text-muted);
+}
+
+/* Feed Cards */
+.dash-feed-card {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.dash-feed-card:hover {
+  border-color: var(--primary);
+}
+
+.dash-feed-author-name {
+  color: var(--text-heading);
+}
+
+.dash-feed-time {
+  color: var(--text-muted);
+}
+
+.dash-feed-body {
+  color: var(--text);
+}
+
+/* Feed Action Pills - High Contrast */
+.dash-feed-action-pill.refill {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success);
+}
+
+.dash-feed-action-pill.deduction {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning);
+}
+
+.dash-feed-action-pill.audit {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border: 1px solid var(--info);
+}
+
+.dash-feed-action-pill.flagged {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error);
+}
+
+/* Leaderboard */
+.dash-leaderboard-item {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.dash-leader-user strong {
+  color: var(--text-heading);
+}
+
+.dash-leader-user div {
+  color: var(--text-muted);
+}
+
+/* Urgent Table */
+.dash-urgent-table {
+  background: var(--card-bg);
+}
+
+.dash-urgent-table th {
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-urgent-table td {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.dash-urgent-table tr:last-child td {
+  border-bottom: none;
+}
+
+.dash-prod-name {
+  color: var(--text-heading);
+}
+
+.dash-prod-sku {
+  color: var(--text-muted);
+}
+
+.dash-loc-pill {
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* Stock Level Badges */
+.dash-stock-level.critical {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error);
+}
+
+.dash-stock-level.low {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning);
+}
+
+/* ========================================================
+   VELOCITY CHART - Theme Aware
+   ======================================================== */
+
+.dash-velocity-chart {
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-chart-day {
+  color: var(--text-muted);
+}
+
+.dash-legend-item {
+  color: var(--text-muted);
+}
+
+/* ========================================================
+   SCROLLBARS - Theme Aware
+   ======================================================== */
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--surface-sunken);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 5px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ========================================================
+   TRANSITIONS - Smooth Theme Changes
+   ======================================================== */
+
+html,
+body,
+.card,
+.btn,
+.modal-content,
+.dash-panel,
+.stat-card,
+.dash-feed-card,
+.nav-btn,
+input,
+textarea,
+select {
+  transition: background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+/* ========================================================
+   PRINT STYLES - Always Light
+   ======================================================== */
+
+@media print {
+  :root,
+  html,
+  body {
+    color-scheme: light;
+    background: white !important;
+    color: black !important;
+  }
+
+  .card,
+  .panel,
+  .modal-content,
+  .dash-panel {
+    background: white !important;
+    border-color: #e5e7eb !important;
+    color: black !important;
+  }
+}
+
+/* ========================================================
+   LIGHT MODE BUTTON & ICON CONTRAST MASTER OVERRIDES
+   Ensures 100% visible text, icons, and borders across all modes
+   ======================================================== */
+
+/* 1. Settings Buttons & Gear Icons */
+:root:not([data-theme='dark']):not(.dark) .sidebar-settings-btn,
+[data-theme='light'] .sidebar-settings-btn,
+html.light .sidebar-settings-btn,
+body.light .sidebar-settings-btn,
+:root:not([data-theme='dark']):not(.dark) .settings-btn,
+[data-theme='light'] .settings-btn,
+html.light .settings-btn,
+body.light .settings-btn,
+:root:not([data-theme='dark']):not(.dark) .icon-btn.tiny-topbar,
+[data-theme='light'] .icon-btn.tiny-topbar,
+html.light .icon-btn.tiny-topbar,
+body.light .icon-btn.tiny-topbar,
+:root:not([data-theme='dark']):not(.dark) .mobile-drawer-user .settings-btn,
+[data-theme='light'] .mobile-drawer-user .settings-btn,
+html.light .mobile-drawer-user .settings-btn,
+body.light .mobile-drawer-user .settings-btn {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .sidebar-settings-btn svg,
+[data-theme='light'] .sidebar-settings-btn svg,
+html.light .sidebar-settings-btn svg,
+body.light .sidebar-settings-btn svg,
+:root:not([data-theme='dark']):not(.dark) .settings-btn svg,
+[data-theme='light'] .settings-btn svg,
+html.light .settings-btn svg,
+body.light .settings-btn svg,
+:root:not([data-theme='dark']):not(.dark) .icon-btn.tiny-topbar svg,
+[data-theme='light'] .icon-btn.tiny-topbar svg,
+html.light .icon-btn.tiny-topbar svg,
+body.light .icon-btn.tiny-topbar svg,
+:root:not([data-theme='dark']):not(.dark) .mobile-drawer-user .settings-btn svg,
+[data-theme='light'] .mobile-drawer-user .settings-btn svg,
+html.light .mobile-drawer-user .settings-btn svg,
+body.light .mobile-drawer-user .settings-btn svg {
+  stroke: #0f172a !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .sidebar-settings-btn:hover,
+[data-theme='light'] .sidebar-settings-btn:hover,
+html.light .sidebar-settings-btn:hover,
+body.light .sidebar-settings-btn:hover,
+:root:not([data-theme='dark']):not(.dark) .settings-btn:hover,
+[data-theme='light'] .settings-btn:hover,
+html.light .settings-btn:hover,
+body.light .settings-btn:hover,
+:root:not([data-theme='dark']):not(.dark) .icon-btn.tiny-topbar:hover,
+[data-theme='light'] .icon-btn.tiny-topbar:hover,
+html.light .icon-btn.tiny-topbar:hover,
+body.light .icon-btn.tiny-topbar:hover,
+:root:not([data-theme='dark']):not(.dark) .mobile-drawer-user .settings-btn:hover,
+[data-theme='light'] .mobile-drawer-user .settings-btn:hover,
+html.light .mobile-drawer-user .settings-btn:hover,
+body.light .mobile-drawer-user .settings-btn:hover {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .sidebar-settings-btn:hover svg,
+[data-theme='light'] .sidebar-settings-btn:hover svg,
+html.light .sidebar-settings-btn:hover svg,
+body.light .sidebar-settings-btn:hover svg,
+:root:not([data-theme='dark']):not(.dark) .settings-btn:hover svg,
+[data-theme='light'] .settings-btn:hover svg,
+html.light .settings-btn:hover svg,
+body.light .settings-btn:hover svg,
+:root:not([data-theme='dark']):not(.dark) .icon-btn.tiny-topbar:hover svg,
+[data-theme='light'] .icon-btn.tiny-topbar:hover svg,
+html.light .icon-btn.tiny-topbar:hover svg,
+body.light .icon-btn.tiny-topbar:hover svg {
+  stroke: #0f172a !important;
+}
+
+/* 2. Theme Toggle Buttons & Labels */
+:root:not([data-theme='dark']):not(.dark) .theme-toggle-btn,
+[data-theme='light'] .theme-toggle-btn,
+html.light .theme-toggle-btn,
+body.light .theme-toggle-btn {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .theme-toggle-text,
+[data-theme='light'] .theme-toggle-text,
+html.light .theme-toggle-text,
+body.light .theme-toggle-text {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .theme-toggle-btn:hover,
+[data-theme='light'] .theme-toggle-btn:hover,
+html.light .theme-toggle-btn:hover,
+body.light .theme-toggle-btn:hover {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* 3. Topbar & Sidebar Logout Buttons */
+:root:not([data-theme='dark']):not(.dark) .topbar-logout-btn,
+:root:not([data-theme='dark']):not(.dark) .sidebar-logout-btn,
+[data-theme='light'] .topbar-logout-btn,
+[data-theme='light'] .sidebar-logout-btn,
+html.light .topbar-logout-btn,
+html.light .sidebar-logout-btn,
+body.light .topbar-logout-btn,
+body.light .sidebar-logout-btn {
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
+  font-weight: 600 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .topbar-logout-btn .logout-text,
+[data-theme='light'] .topbar-logout-btn .logout-text,
+html.light .topbar-logout-btn .logout-text,
+body.light .topbar-logout-btn .logout-text {
+  color: #dc2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .topbar-logout-btn svg,
+:root:not([data-theme='dark']):not(.dark) .sidebar-logout-btn svg,
+[data-theme='light'] .topbar-logout-btn svg,
+[data-theme='light'] .sidebar-logout-btn svg,
+html.light .topbar-logout-btn svg,
+html.light .sidebar-logout-btn svg,
+body.light .topbar-logout-btn svg,
+body.light .sidebar-logout-btn svg {
+  stroke: #dc2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .topbar-logout-btn:hover,
+:root:not([data-theme='dark']):not(.dark) .sidebar-logout-btn:hover,
+[data-theme='light'] .topbar-logout-btn:hover,
+[data-theme='light'] .sidebar-logout-btn:hover,
+html.light .topbar-logout-btn:hover,
+html.light .sidebar-logout-btn:hover,
+body.light .topbar-logout-btn:hover,
+body.light .sidebar-logout-btn:hover {
+  background: #fee2e2 !important;
+  border-color: #f87171 !important;
+  color: #b91c1c !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .topbar-logout-btn:hover svg,
+:root:not([data-theme='dark']):not(.dark) .sidebar-logout-btn:hover svg,
+[data-theme='light'] .topbar-logout-btn:hover svg,
+[data-theme='light'] .sidebar-logout-btn:hover svg,
+html.light .topbar-logout-btn:hover svg,
+html.light .sidebar-logout-btn:hover svg,
+body.light .topbar-logout-btn:hover svg,
+body.light .sidebar-logout-btn:hover svg {
+  stroke: #b91c1c !important;
+}
+
+/* 4. Ghost Buttons (Both in Hero banners and across all pages) */
+:root:not([data-theme='dark']):not(.dark) .btn.ghost,
+:root:not([data-theme='dark']):not(.dark) .btn-ghost,
+[data-theme='light'] .btn.ghost,
+[data-theme='light'] .btn-ghost,
+html.light .btn.ghost,
+html.light .btn-ghost,
+body.light .btn.ghost,
+body.light .btn-ghost {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.ghost *,
+:root:not([data-theme='dark']):not(.dark) .btn-ghost *,
+[data-theme='light'] .btn.ghost *,
+[data-theme='light'] .btn-ghost *,
+html.light .btn.ghost *,
+html.light .btn-ghost *,
+body.light .btn.ghost *,
+body.light .btn-ghost * {
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.ghost svg,
+:root:not([data-theme='dark']):not(.dark) .btn-ghost svg,
+[data-theme='light'] .btn.ghost svg,
+[data-theme='light'] .btn-ghost svg,
+html.light .btn.ghost svg,
+html.light .btn-ghost svg,
+body.light .btn.ghost svg,
+body.light .btn-ghost svg {
+  stroke: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.ghost:hover,
+:root:not([data-theme='dark']):not(.dark) .btn-ghost:hover,
+[data-theme='light'] .btn.ghost:hover,
+[data-theme='light'] .btn-ghost:hover,
+html.light .btn.ghost:hover,
+html.light .btn-ghost:hover,
+body.light .btn.ghost:hover,
+body.light .btn-ghost:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Ghost buttons inside page-hero top banner */
+:root:not([data-theme='dark']):not(.dark) .page-hero .btn.ghost,
+[data-theme='light'] .page-hero .btn.ghost,
+html.light .page-hero .btn.ghost,
+body.light .page-hero .btn.ghost {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .page-hero .btn.ghost *,
+[data-theme='light'] .page-hero .btn.ghost *,
+html.light .page-hero .btn.ghost *,
+body.light .page-hero .btn.ghost * {
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .page-hero .btn.ghost svg,
+[data-theme='light'] .page-hero .btn.ghost svg,
+html.light .page-hero .btn.ghost svg,
+body.light .page-hero .btn.ghost svg {
+  stroke: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .page-hero .btn.ghost:hover,
+[data-theme='light'] .page-hero .btn.ghost:hover,
+html.light .page-hero .btn.ghost:hover,
+body.light .page-hero .btn.ghost:hover {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* 5. Secondary Buttons */
+:root:not([data-theme='dark']):not(.dark) .btn.secondary,
+[data-theme='light'] .btn.secondary,
+html.light .btn.secondary,
+body.light .btn.secondary {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.secondary *,
+[data-theme='light'] .btn.secondary *,
+html.light .btn.secondary *,
+body.light .btn.secondary * {
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.secondary svg,
+[data-theme='light'] .btn.secondary svg,
+html.light .btn.secondary svg,
+body.light .btn.secondary svg {
+  stroke: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.secondary:hover,
+[data-theme='light'] .btn.secondary:hover,
+html.light .btn.secondary:hover,
+body.light .btn.secondary:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* 6. Danger Buttons */
+:root:not([data-theme='dark']):not(.dark) .btn.danger,
+[data-theme='light'] .btn.danger,
+html.light .btn.danger,
+body.light .btn.danger {
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
+  font-weight: 600 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.danger *,
+[data-theme='light'] .btn.danger *,
+html.light .btn.danger *,
+body.light .btn.danger * {
+  color: #dc2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.danger svg,
+[data-theme='light'] .btn.danger svg,
+html.light .btn.danger svg,
+body.light .btn.danger svg {
+  stroke: #dc2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.danger:hover,
+[data-theme='light'] .btn.danger:hover,
+html.light .btn.danger:hover,
+body.light .btn.danger:hover {
+  background: #fee2e2 !important;
+  border-color: #f87171 !important;
+  color: #b91c1c !important;
+}
+
+/* 7. Primary Buttons */
+:root:not([data-theme='dark']):not(.dark) .btn.primary,
+[data-theme='light'] .btn.primary,
+html.light .btn.primary,
+body.light .btn.primary {
+  background: linear-gradient(135deg, #77BC1F 0%, #4d7c0f 100%) !important;
+  border: 1px solid #4d7c0f !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.primary *,
+[data-theme='light'] .btn.primary *,
+html.light .btn.primary *,
+body.light .btn.primary * {
+  color: #ffffff !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.primary svg,
+[data-theme='light'] .btn.primary svg,
+html.light .btn.primary svg,
+body.light .btn.primary svg {
+  stroke: #ffffff !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn.primary:hover,
+[data-theme='light'] .btn.primary:hover,
+html.light .btn.primary:hover,
+body.light .btn.primary:hover {
+  background: linear-gradient(135deg, #84cc16 0%, #3f6212 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(119, 188, 31, 0.35) !important;
+}
+
+/* 8. Default Generic Buttons (.btn without variant modifier) */
+:root:not([data-theme='dark']):not(.dark) .btn:not(.primary):not(.danger):not(.ghost):not(.secondary),
+[data-theme='light'] .btn:not(.primary):not(.danger):not(.ghost):not(.secondary),
+html.light .btn:not(.primary):not(.danger):not(.ghost):not(.secondary),
+body.light .btn:not(.primary):not(.danger):not(.ghost):not(.secondary) {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn:not(.primary):not(.danger):not(.ghost):not(.secondary) *,
+[data-theme='light'] .btn:not(.primary):not(.danger):not(.ghost):not(.secondary) *,
+html.light .btn:not(.primary):not(.danger):not(.ghost):not(.secondary) *,
+body.light .btn:not(.primary):not(.danger):not(.ghost):not(.secondary) * {
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn:not(.primary):not(.danger):not(.ghost):not(.secondary):hover,
+[data-theme='light'] .btn:not(.primary):not(.danger):not(.ghost):not(.secondary):hover,
+html.light .btn:not(.primary):not(.danger):not(.ghost):not(.secondary):hover,
+body.light .btn:not(.primary):not(.danger):not(.ghost):not(.secondary):hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* 9. Icon Buttons (.icon-btn) */
+:root:not([data-theme='dark']):not(.dark) .icon-btn,
+[data-theme='light'] .icon-btn,
+html.light .icon-btn,
+body.light .icon-btn {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .icon-btn svg,
+[data-theme='light'] .icon-btn svg,
+html.light .icon-btn svg,
+body.light .icon-btn svg {
+  stroke: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .icon-btn:hover,
+[data-theme='light'] .icon-btn:hover,
+html.light .icon-btn:hover,
+body.light .icon-btn:hover {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .icon-btn.ghost,
+[data-theme='light'] .icon-btn.ghost,
+html.light .icon-btn.ghost,
+body.light .icon-btn.ghost {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .icon-btn.ghost svg,
+[data-theme='light'] .icon-btn.ghost svg,
+html.light .icon-btn.ghost svg,
+body.light .icon-btn.ghost svg {
+  stroke: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .icon-btn.danger,
+[data-theme='light'] .icon-btn.danger,
+html.light .icon-btn.danger,
+body.light .icon-btn.danger {
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .icon-btn.danger svg,
+[data-theme='light'] .icon-btn.danger svg,
+html.light .icon-btn.danger svg,
+body.light .icon-btn.danger svg {
+  stroke: #dc2626 !important;
+}
+
+/* 10. Close Buttons (.btn-close) */
+:root:not([data-theme='dark']):not(.dark) .btn-close,
+[data-theme='light'] .btn-close,
+html.light .btn-close,
+body.light .btn-close {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .btn-close:hover,
+[data-theme='light'] .btn-close:hover,
+html.light .btn-close:hover,
+body.light .btn-close:hover {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+  color: #dc2626 !important;
+}
+
+/* 11. Language Switcher Buttons (.lang-btn) */
+:root:not([data-theme='dark']):not(.dark) .lang-btn,
+[data-theme='light'] .lang-btn,
+html.light .lang-btn,
+body.light .lang-btn {
+  color: #475569 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .lang-btn:hover:not(.active),
+[data-theme='light'] .lang-btn:hover:not(.active),
+html.light .lang-btn:hover:not(.active),
+body.light .lang-btn:hover:not(.active) {
+  color: #0f172a !important;
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .lang-btn.active,
+[data-theme='light'] .lang-btn.active,
+html.light .lang-btn.active,
+body.light .lang-btn.active {
+  background: #77BC1F !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* 12. Navigation Buttons (.nav-btn and .sidebar-nav-btn) */
+:root:not([data-theme='dark']):not(.dark) .nav-btn,
+:root:not([data-theme='dark']):not(.dark) .sidebar-nav-btn,
+[data-theme='light'] .nav-btn,
+[data-theme='light'] .sidebar-nav-btn,
+html.light .nav-btn,
+html.light .sidebar-nav-btn,
+body.light .nav-btn,
+body.light .sidebar-nav-btn {
+  color: #475569 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .nav-btn .nav-ico,
+:root:not([data-theme='dark']):not(.dark) .sidebar-nav-btn .sidebar-nav-ico,
+[data-theme='light'] .nav-btn .nav-ico,
+[data-theme='light'] .sidebar-nav-btn .sidebar-nav-ico,
+html.light .nav-btn .nav-ico,
+html.light .sidebar-nav-btn .sidebar-nav-ico,
+body.light .nav-btn .nav-ico,
+body.light .sidebar-nav-btn .sidebar-nav-ico {
+  color: #475569 !important;
+  stroke: #475569 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .nav-btn:hover,
+:root:not([data-theme='dark']):not(.dark) .sidebar-nav-btn:hover,
+[data-theme='light'] .nav-btn:hover,
+[data-theme='light'] .sidebar-nav-btn:hover,
+html.light .nav-btn:hover,
+html.light .sidebar-nav-btn:hover,
+body.light .nav-btn:hover,
+body.light .sidebar-nav-btn:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .nav-btn.active,
+:root:not([data-theme='dark']):not(.dark) .sidebar-nav-btn.active,
+[data-theme='light'] .nav-btn.active,
+[data-theme='light'] .sidebar-nav-btn.active,
+html.light .nav-btn.active,
+html.light .sidebar-nav-btn.active,
+body.light .nav-btn.active,
+body.light .sidebar-nav-btn.active {
+  background: rgba(119, 188, 31, 0.12) !important;
+  color: #4f8a12 !important;
+  font-weight: 700 !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .nav-btn.active .nav-ico,
+:root:not([data-theme='dark']):not(.dark) .sidebar-nav-btn.active .sidebar-nav-ico,
+[data-theme='light'] .nav-btn.active .nav-ico,
+[data-theme='light'] .sidebar-nav-btn.active .sidebar-nav-ico,
+html.light .nav-btn.active .nav-ico,
+html.light .sidebar-nav-btn.active .sidebar-nav-ico,
+body.light .nav-btn.active .nav-ico,
+body.light .sidebar-nav-btn.active .sidebar-nav-ico {
+  color: #4f8a12 !important;
+  stroke: #4f8a12 !important;
+}
+
+/* 13. Mobile Drawer Navigation & Actions */
+:root:not([data-theme='dark']):not(.dark) .mobile-nav-item,
+[data-theme='light'] .mobile-nav-item,
+html.light .mobile-nav-item,
+body.light .mobile-nav-item {
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .mobile-nav-item svg,
+[data-theme='light'] .mobile-nav-item svg,
+html.light .mobile-nav-item svg,
+body.light .mobile-nav-item svg {
+  stroke: #0f172a !important;
+}
+
+/* 14. Settings Modal Actions & Done Button */
+:root:not([data-theme='dark']):not(.dark) .settings-action-btn.secondary,
+[data-theme='light'] .settings-action-btn.secondary,
+html.light .settings-action-btn.secondary,
+body.light .settings-action-btn.secondary {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:root:not([data-theme='dark']):not(.dark) .settings-action-btn.danger,
+[data-theme='light'] .settings-action-btn.danger,
+html.light .settings-action-btn.danger,
+body.light .settings-action-btn.danger {
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
+}
+
+/* Dark Mode Preservation for Settings Button */
+[data-theme='dark'] .sidebar-settings-btn,
+.dark .sidebar-settings-btn,
+html.dark .sidebar-settings-btn,
+body.dark .sidebar-settings-btn,
+[data-theme='dark'] .settings-btn,
+.dark .settings-btn,
+html.dark .settings-btn,
+body.dark .settings-btn,
+[data-theme='dark'] .icon-btn.tiny-topbar,
+.dark .icon-btn.tiny-topbar,
+html.dark .icon-btn.tiny-topbar,
+body.dark .icon-btn.tiny-topbar {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .sidebar-settings-btn svg,
+.dark .sidebar-settings-btn svg,
+html.dark .sidebar-settings-btn svg,
+body.dark .sidebar-settings-btn svg,
+[data-theme='dark'] .settings-btn svg,
+.dark .settings-btn svg,
+html.dark .settings-btn svg,
+body.dark .settings-btn svg,
+[data-theme='dark'] .icon-btn.tiny-topbar svg,
+.dark .icon-btn.tiny-topbar svg,
+html.dark .icon-btn.tiny-topbar svg,
+body.dark .icon-btn.tiny-topbar svg {
+  stroke: #f8fafc !important;
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .sidebar-settings-btn:hover,
+.dark .sidebar-settings-btn:hover,
+html.dark .sidebar-settings-btn:hover,
+body.dark .sidebar-settings-btn:hover,
+[data-theme='dark'] .settings-btn:hover,
+.dark .settings-btn:hover,
+html.dark .settings-btn:hover,
+body.dark .settings-btn:hover,
+[data-theme='dark'] .icon-btn.tiny-topbar:hover,
+.dark .icon-btn.tiny-topbar:hover,
+html.dark .icon-btn.tiny-topbar:hover,
+body.dark .icon-btn.tiny-topbar:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .sidebar-settings-btn:hover svg,
+.dark .sidebar-settings-btn:hover svg,
+html.dark .sidebar-settings-btn:hover svg,
+body.dark .sidebar-settings-btn:hover svg,
+[data-theme='dark'] .settings-btn:hover svg,
+.dark .settings-btn:hover svg,
+html.dark .settings-btn:hover svg,
+body.dark .settings-btn:hover svg,
+[data-theme='dark'] .icon-btn.tiny-topbar:hover svg,
+.dark .icon-btn.tiny-topbar:hover svg,
+html.dark .icon-btn.tiny-topbar:hover svg,
+body.dark .icon-btn.tiny-topbar:hover svg {
+  stroke: #ffffff !important;
+}

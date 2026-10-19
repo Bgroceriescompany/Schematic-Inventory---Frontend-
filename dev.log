@@ -1,0 +1,10 @@
+
+> store-mapping-frontend@1.0.0 dev
+> node node_modules/vite/bin/vite.js --host --port 5175 --strictPort
+
+[31merror when starting dev server:
+Error: Port 5175 is already in use
+    at Server.onError (file:///D:/1.BGroceries/Store%20Location%20Mapping%20&%20Refill%20System/Mapping-Frontend/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:45596:18)
+    at Server.emit (node:events:514:28)
+    at emitErrorNT (node:net:2412:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)[39m

@@ -1,0 +1,90 @@
+/* RefillAuditReport.css - Clean styling for Refill Activity & Verification Audit Report */
+
+.refill-audit-report-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px 16px 40px;
+  font-family: inherit;
+}
+
+/* Print specific styles */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print,
+  .stock-nav-topbar,
+  header.no-print,
+  button,
+  .btn,
+  .print-hide {
+    display: none !important;
+  }
+  .refill-audit-report-container {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  .print-only-header {
+    display: block !important;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #333;
+    padding-bottom: 12px;
+  }
+  .audit-table {
+    border: 1px solid #333 !important;
+    font-size: 10px !important;
+  }
+  .audit-table th,
+  .audit-table td {
+    border: 1px solid #ddd !important;
+    color: #000 !important;
+  }
+}
+
+.print-only-header {
+  display: none;
+}
+
+/* Custom scrollbars */
+.rar-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.rar-scrollbar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.rar-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(119, 188, 31, 0.4);
+  border-radius: 999px;
+}
+
+.rar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(119, 188, 31, 0.8);
+}
+
+/* KPI Card Animations */
+.rar-stat-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rar-stat-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Table Row Hover */
+.rar-table-row {
+  transition: background-color 0.15s ease;
+}
+
+@media print {
+  @page refill-report { size: A4 landscape; margin: 12mm; }
+  .refill-audit-report-container { page: refill-report; }
+  .refill-audit-report-container .overflow-x-auto, .refill-audit-report-container .rar-scrollbar { overflow: visible !important; max-height: none !important; }
+  .refill-audit-report-container thead { display: table-header-group; }
+  .refill-audit-report-container tr { break-inside: avoid; }
+  .refill-audit-report-container th, .refill-audit-report-container td { white-space: normal !important; overflow-wrap: anywhere; padding: 5px !important; }
+}

@@ -1,0 +1,214 @@
+/* ===== ADD PRODUCT & REFILL WITH LOCATION CODE - STYLES ===== */
+
+.apr-card {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apr-card:hover {
+  transform: translateY(-1px);
+}
+
+.apr-glow-green {
+  box-shadow: 0 0 25px -5px rgba(119, 188, 31, 0.25);
+}
+
+.apr-glow-purple {
+  box-shadow: 0 0 25px -5px rgba(168, 85, 247, 0.25);
+}
+
+.apr-glow-blue {
+  box-shadow: 0 0 25px -5px rgba(2, 132, 199, 0.25);
+}
+
+.apr-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.apr-qty-btn {
+  transition: all 0.12s ease;
+  user-select: none;
+}
+
+.apr-qty-btn:active {
+  transform: scale(0.92);
+}
+
+/* Modern Segmented Navigation */
+.apr-mode-nav {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border-radius: 1.125rem;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.dark .apr-mode-nav,
+[data-theme='dark'] .apr-mode-nav {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  box-shadow: none;
+}
+
+.apr-mode-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.125rem;
+  border-radius: 0.875rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #475569;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.dark .apr-mode-btn,
+[data-theme='dark'] .apr-mode-btn {
+  color: #94a3b8;
+}
+
+.apr-mode-btn:hover {
+  color: #0f172a;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.dark .apr-mode-btn:hover,
+[data-theme='dark'] .apr-mode-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+}
+
+.apr-mode-btn.active-refill {
+  background: linear-gradient(135deg, #77BC1F 0%, #5ca113 100%);
+  color: #ffffff !important;
+  border-color: rgba(119, 188, 31, 0.4);
+  box-shadow: 0 4px 14px -2px rgba(119, 188, 31, 0.4);
+}
+
+.apr-mode-btn.active-deduct {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff !important;
+  border-color: rgba(244, 63, 94, 0.4);
+  box-shadow: 0 4px 14px -2px rgba(244, 63, 94, 0.4);
+}
+
+.apr-mode-btn.active-add {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff !important;
+  border-color: rgba(2, 132, 199, 0.4);
+  box-shadow: 0 4px 14px -2px rgba(2, 132, 199, 0.4);
+}
+
+.apr-mode-btn.active-transfer {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  color: #ffffff !important;
+  border-color: rgba(14, 165, 233, 0.4);
+  box-shadow: 0 4px 14px -2px rgba(14, 165, 233, 0.4);
+}
+
+.apr-mode-btn.active-history {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  color: #ffffff !important;
+  border-color: rgba(139, 92, 246, 0.4);
+  box-shadow: 0 4px 14px -2px rgba(139, 92, 246, 0.4);
+}
+
+@media (max-width: 640px) {
+  .apr-mode-nav {
+    flex-wrap: wrap;
+  }
+  .apr-mode-btn {
+    flex: 1 1 calc(50% - 0.375rem);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* Insight card styles */
+.apr-insight-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  transition: all 0.2s ease;
+}
+
+.apr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Animations */
+@keyframes aprFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.apr-fade-in {
+  animation: aprFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom scrollbars */
+.apr-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.apr-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.apr-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+.apr-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Print styling for barcode labels */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .apr-print-label-area, .apr-print-label-area * {
+    visibility: visible;
+  }
+  .apr-print-label-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,42 @@
+export const FALLBACK_MAIL_CONFIGURATIONS = [
+  {
+    id: 1,
+    code: 'EM-001',
+    description: 'Order Confirmation & Delivery Receipt',
+    secondLanguage: 'ការបញ្ជាក់ការបញ្ជាទិញ និងបង្កាន់ដៃដឹកជញ្ជូន',
+    active: true,
+    message: '<p>Dear Valued Customer,</p><p>Thank you for shopping with <strong>B\'Groceries Supermarket</strong>! Your order has been confirmed and packed for delivery.</p><p>Please inspect your items upon delivery under our <em>60-Minute Freshness Replacement Guarantee</em>.</p><p>With gratitude,<br><strong>B\'Groceries Customer Care</strong></p>',
+  },
+  {
+    id: 2,
+    code: 'EM-002',
+    description: 'Daily End-of-Day (EOD) Sales Summary',
+    secondLanguage: 'សង្ខេបរបាយការណ៍លក់ប្រចាំថ្ងៃ',
+    active: true,
+    message: '<h3>Daily Executive Sales Dispatch</h3><p>Attached is the verified EOD register reconciliation across all branch outlets and online POS counters.</p><ul><li>Cash Revenue Breakdown</li><li>Bakong KHQR & Card Settled Balances</li><li>Inventory Discrepancy Audits</li></ul><p><em>Generated automatically by B\'Groceries ERP.</em></p>',
+  },
+  {
+    id: 3,
+    code: 'EM-003',
+    description: 'Low Stock & Expiry Inventory Alert',
+    secondLanguage: 'ការជូនដំណឹងអំពីទំនិញជិតអស់ពីស្តុក និងជិតផុតកំណត់',
+    active: true,
+    message: '<p style="color: #e11d48;"><strong>Attention Inventory & Purchasing Managers:</strong></p><p>Certain fast-moving perishable stock items have dropped below their minimum safety threshold or will expire within 5 days.</p><p>Please issue expedited purchase orders immediately.</p>',
+  },
+  {
+    id: 4,
+    code: 'EM-004',
+    description: 'Member VIP Registration & Welcome Voucher',
+    secondLanguage: 'ការចុះឈ្មោះសមាជិក VIP និងប័ណ្ណបញ្ចុះតម្លៃស្វាគមន៍',
+    active: true,
+    message: '<p>Welcome to the <strong>B\'Groceries Green Club</strong>!</p><p>Present this voucher barcode at any checkout station to redeem your <strong>$5 Welcome Discount</strong> on organic fresh produce.</p>',
+  },
+  {
+    id: 5,
+    code: 'EM-005',
+    description: 'Customer Credit Account Monthly Statement',
+    secondLanguage: 'របាយការណ៍គណនីឥណទានអតិថិជនប្រចាំខែ',
+    active: false,
+    message: '<p>Dear Account Holder,</p><p>Please find attached your monthly billing statement for wholesale B2B grocery purchases.</p><p>Kindly settle all outstanding invoices by the 25th of this month.</p>',
+  },
+]

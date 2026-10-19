@@ -1,0 +1,640 @@
+/* ========================================================
+   ENHANCED RESPONSIVE & DARK/LIGHT MODE FIXES
+   B'Groceries Store Mapping & Refill System
+   ======================================================== */
+
+/* ========================================================
+   DARK MODE ENHANCEMENTS - Ensure all elements respect theme
+   ======================================================== */
+
+/* Topbar Dark Mode Fixes */
+[data-theme='dark'] .topbar,
+.dark .topbar,
+body.dark .topbar {
+  background: rgba(10, 15, 26, 0.95);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+[data-theme='light'] .topbar,
+.light .topbar,
+body.light .topbar {
+  background: rgba(248, 250, 252, 0.95);
+  border-bottom-color: var(--border);
+  color: var(--text);
+}
+
+/* Scan Button Dark/Light Mode */
+[data-theme='dark'] .topbar-scan-btn,
+.dark .topbar-scan-btn {
+  border-color: rgba(2, 132, 199, 0.4) !important;
+  color: #38bdf8 !important;
+  background: rgba(2, 132, 199, 0.12) !important;
+}
+
+[data-theme='dark'] .topbar-scan-btn:hover {
+  background: rgba(2, 132, 199, 0.2) !important;
+  border-color: rgba(2, 132, 199, 0.6) !important;
+}
+
+[data-theme='light'] .topbar-scan-btn,
+.light .topbar-scan-btn {
+  border-color: rgba(2, 132, 199, 0.3) !important;
+  color: #0284c7 !important;
+  background: rgba(2, 132, 199, 0.08) !important;
+}
+
+[data-theme='light'] .topbar-scan-btn:hover {
+  background: rgba(2, 132, 199, 0.15) !important;
+  border-color: rgba(2, 132, 199, 0.5) !important;
+}
+
+/* Mobile Drawer Dark/Light Mode */
+[data-theme='dark'] .mobile-drawer,
+.dark .mobile-drawer {
+  background: #131824;
+  color: var(--text);
+  border-left-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .mobile-drawer,
+.light .mobile-drawer {
+  background: #ffffff;
+  color: var(--text);
+  border-left-color: var(--border);
+}
+
+[data-theme='dark'] .mobile-drawer-backdrop,
+.dark .mobile-drawer-backdrop {
+  background: rgba(15, 23, 42, 0.75);
+}
+
+[data-theme='light'] .mobile-drawer-backdrop,
+.light .mobile-drawer-backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/* Sidebar Dark/Light Mode */
+[data-theme='dark'] .app-sidebar,
+.dark .app-sidebar {
+  background: rgba(10, 15, 26, 0.98);
+  border-right-color: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+[data-theme='light'] .app-sidebar,
+.light .app-sidebar {
+  background: rgba(255, 255, 255, 0.98);
+  border-right-color: var(--border);
+  color: var(--text);
+}
+
+/* Card Backgrounds */
+[data-theme='dark'] .card,
+[data-theme='dark'] .card-bg,
+.dark .card,
+.dark .card-bg {
+  background: var(--card-bg);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .card,
+[data-theme='light'] .card-bg,
+.light .card,
+.light .card-bg {
+  background: #ffffff;
+  border-color: var(--border);
+}
+
+/* Input Fields Dark/Light Mode */
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea,
+.dark input,
+.dark select,
+.dark textarea {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+[data-theme='dark'] input:focus,
+[data-theme='dark'] select:focus,
+[data-theme='dark'] textarea:focus,
+.dark input:focus,
+.dark select:focus,
+.dark textarea:focus {
+  border-color: var(--primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] input,
+[data-theme='light'] select,
+[data-theme='light'] textarea,
+.light input,
+.light select,
+.light textarea {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+[data-theme='light'] input::placeholder,
+[data-theme='light'] select::placeholder,
+[data-theme='light'] textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] select::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+/* Modal Dark/Light Mode */
+[data-theme='dark'] .modal-backdrop,
+.dark .modal-backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+[data-theme='light'] .modal-backdrop,
+.light .modal-backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='dark'] .modal-content,
+.dark .modal-content {
+  background: #131824;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+[data-theme='light'] .modal-content,
+.light .modal-content {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+/* ========================================================
+   MOBILE RESPONSIVENESS - Enhanced for all devices
+   ======================================================== */
+
+/* Mobile: <= 480px (Small Phones) */
+@media (max-width: 480px) {
+  /* Topbar compact for small phones */
+  .topbar {
+    padding: 6px 10px !important;
+    height: 56px !important;
+  }
+
+  .topbar-inner {
+    gap: 6px !important;
+  }
+
+  /* Brand logo smaller on tiny screens */
+  .brand-logo-frame {
+    min-width: 100px !important;
+    max-width: 120px !important;
+    height: 32px !important;
+    padding: 3px 8px !important;
+  }
+
+  .brand-logo-img {
+    max-height: 26px !important;
+  }
+
+  /* Hide text labels on very small screens */
+  .topbar-scan-btn .hide-on-mobile {
+    display: none !important;
+  }
+
+  /* Scan button icon-only on small phones */
+  .topbar-scan-btn {
+    padding: 0.5rem !important;
+    min-width: 36px !important;
+  }
+
+  /* User profile compact */
+  .user-avatar {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 12px !important;
+  }
+
+  /* Mobile hamburger smaller */
+  .mobile-hamburger-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  /* Mobile drawer narrower */
+  .mobile-drawer {
+    width: min(300px, 90vw) !important;
+  }
+
+  /* Bottom nav spacing */
+  .mobile-bottom-nav {
+    padding: 3px 4px calc(3px + env(safe-area-inset-bottom, 0px)) 4px !important;
+    height: 58px !important;
+  }
+
+  .mobile-bottom-btn {
+    padding: 5px 1px !important;
+    gap: 1px !important;
+  }
+
+  .bottom-ico {
+    font-size: 17px !important;
+  }
+
+  .bottom-label {
+    font-size: 9px !important;
+    max-width: 56px !important;
+  }
+
+  /* Main content padding */
+  main.main-content {
+    padding: 10px 10px 80px 10px !important;
+  }
+
+  /* Page elements stacked */
+  .page-hero {
+    padding: 12px !important;
+  }
+
+  .page-hero h1 {
+    font-size: 18px !important;
+  }
+
+  .page-hero p {
+    font-size: 12px !important;
+  }
+
+  /* Filter bar full width */
+  .filter-bar {
+    padding: 10px !important;
+    gap: 8px !important;
+  }
+
+  /* Buttons full width on small phones */
+  .filter-bar .btn,
+  .toolbar .btn {
+    width: 100% !important;
+  }
+}
+
+/* Tablet: 481px - 768px */
+@media (min-width: 481px) and (max-width: 768px) {
+  .topbar {
+    padding: 8px 14px !important;
+  }
+
+  .topbar-scan-btn {
+    padding: 0.5rem 0.7rem !important;
+  }
+
+  .brand-logo-frame {
+    min-width: 120px !important;
+    max-width: 150px !important;
+  }
+
+  /* Show scan button text on larger phones */
+  .topbar-scan-btn .hide-on-mobile {
+    display: inline !important;
+  }
+}
+
+/* Tablet Landscape & Small Laptops: 769px - 1024px */
+@media (min-width: 769px) and (max-width: 1024px) {
+  /* Sidebar auto-collapse on tablets */
+  .app-sidebar {
+    width: var(--sidebar-width-collapsed) !important;
+  }
+
+  .app-sidebar.collapsed {
+    width: var(--sidebar-width-collapsed) !important;
+  }
+
+  /* Show full sidebar when expanded */
+  .app-sidebar.tablet-expanded {
+    width: var(--sidebar-width) !important;
+    position: fixed !important;
+    z-index: 9998 !important;
+  }
+
+  /* Sidebar overlay backdrop */
+  .sidebar-tablet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+  }
+
+  [data-theme='dark'] .sidebar-tablet-backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  /* Topbar spacing */
+  .topbar {
+    padding: 0 18px !important;
+  }
+
+  /* Hide compact labels on tablets */
+  .hide-on-laptop-compact {
+    display: none !important;
+  }
+}
+
+/* Desktop: 1025px - 1366px */
+@media (min-width: 1025px) and (max-width: 1366px) {
+  .app.layout-has-sidebar:not(.sidebar-is-collapsed) .app-sidebar:not(.collapsed) {
+    width: var(--sidebar-width);
+  }
+
+  .topbar {
+    padding: 0 24px !important;
+  }
+
+  main.main-content {
+    padding: 24px !important;
+  }
+}
+
+/* Large Desktop: 1367px - 1920px */
+@media (min-width: 1367px) and (max-width: 1920px) {
+  main.main-content {
+    padding: 28px 32px !important;
+  }
+}
+
+/* Ultra-wide: > 1920px */
+@media (min-width: 1921px) {
+  main.main-content {
+    padding: 32px 40px !important;
+    max-width: 1920px;
+    margin: 0 auto;
+  }
+}
+
+/* ========================================================
+   CAMERA SCANNER MODAL - Full device responsiveness
+   ======================================================== */
+
+/* Ensure scanner modal is always full-screen on mobile */
+@media (max-width: 768px) {
+  /* Scanner modal full-screen on phones */
+  .fixed.inset-0.z-\[99999\] > div {
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Scanner viewfinder optimized for phones */
+  .fixed.inset-0.z-\[99999\] video {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 50vh !important;
+    object-fit: cover !important;
+  }
+
+  /* Scanner controls spacing on phones */
+  .fixed.inset-0.z-\[99999\] .p-4 {
+    padding: 12px !important;
+  }
+
+  /* Scanner buttons stacked on small screens */
+  .fixed.inset-0.z-\[99999\] .flex.items-center.justify-between.gap-2 {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .fixed.inset-0.z-\[99999\] .flex-1 {
+    min-width: calc(50% - 4px) !important;
+  }
+}
+
+/* Scanner modal tablet optimization */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .fixed.inset-0.z-\[99999\] > div {
+    max-width: 600px !important;
+  }
+}
+
+/* ========================================================
+   SIDEBAR ENHANCED RESPONSIVENESS
+   ======================================================== */
+
+/* Sidebar mobile completely hidden on phones (<= 768px) */
+@media (max-width: 768px) {
+  .app-sidebar.hide-on-mobile {
+    display: none !important;
+  }
+}
+
+/* Sidebar desktop behavior */
+@media (min-width: 1025px) {
+  .app.layout-has-sidebar .app-sidebar {
+    display: flex !important;
+  }
+
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .mobile-hamburger-btn {
+    display: none !important;
+  }
+
+  .show-on-mobile {
+    display: none !important;
+  }
+
+  /* Main content stays centered and fills content wrap without horizontal shift */
+  .main-content {
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 1720px;
+    box-sizing: border-box;
+  }
+}
+
+/* ========================================================
+   TOUCH-FRIENDLY INTERACTIONS
+   ======================================================== */
+
+@media (hover: none) and (pointer: coarse) {
+  /* Larger touch targets on touch devices */
+  .btn,
+  .nav-btn,
+  .sidebar-nav-btn,
+  .mobile-bottom-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  /* Remove hover states on touch devices */
+  .btn:hover,
+  .nav-btn:hover,
+  .sidebar-nav-btn:hover {
+    background: var(--bg) !important;
+  }
+
+  /* Active state only */
+  .btn:active,
+  .nav-btn:active,
+  .sidebar-nav-btn:active {
+    transform: scale(0.98);
+  }
+}
+
+/* ========================================================
+   SAFE AREA INSETS (iPhone notch, etc.)
+   ======================================================== */
+
+@supports (padding: env(safe-area-inset-top)) {
+  .topbar {
+    padding-top: max(8px, env(safe-area-inset-top)) !important;
+  }
+
+  .mobile-bottom-nav {
+    padding-bottom: max(4px, calc(4px + env(safe-area-inset-bottom))) !important;
+  }
+
+  .mobile-drawer {
+    padding-top: env(safe-area-inset-top) !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+}
+
+/* ========================================================
+   LANDSCAPE ORIENTATION FIXES
+   ======================================================== */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Reduce vertical padding in landscape on phones */
+  .topbar {
+    height: 48px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  .mobile-bottom-nav {
+    height: 52px !important;
+  }
+
+  .page-hero {
+    padding: 10px !important;
+  }
+
+  main.main-content {
+    padding-top: 8px !important;
+    padding-bottom: 64px !important;
+  }
+}
+
+/* ========================================================
+   PRINT STYLES - Hide navigation elements
+   ======================================================== */
+
+@media print {
+  .topbar,
+  .app-sidebar,
+  .mobile-bottom-nav,
+  .mobile-hamburger-btn,
+  .mobile-drawer,
+  .topbar-scan-btn,
+  .no-print {
+    display: none !important;
+  }
+
+  main.main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  [data-theme='dark'] {
+    color-scheme: light !important;
+  }
+
+  [data-theme='dark'] body {
+    background: white !important;
+    color: black !important;
+  }
+}
+
+/* ========================================================
+   ACCESSIBILITY ENHANCEMENTS
+   ======================================================== */
+
+/* Focus visible for keyboard navigation */
+.btn:focus-visible,
+.nav-btn:focus-visible,
+.sidebar-nav-btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .btn,
+  .nav-btn,
+  .sidebar-nav-btn {
+    border-width: 2px !important;
+  }
+
+  [data-theme='dark'] {
+    --border: rgba(255, 255, 255, 0.3);
+    --text-muted: #cbd5e1;
+  }
+
+  [data-theme='light'] {
+    --border: rgba(0, 0, 0, 0.3);
+    --text-muted: #475569;
+  }
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ========================================================
+   Z-INDEX MANAGEMENT
+   ======================================================== */
+
+.mobile-drawer-backdrop {
+  z-index: 9999 !important;
+}
+
+.mobile-drawer {
+  z-index: 10000 !important;
+}
+
+.topbar {
+  z-index: 1000 !important;
+}
+
+.app-sidebar {
+  z-index: 900 !important;
+}
+
+.mobile-bottom-nav {
+  z-index: 800 !important;
+}
+
+/* Scanner modal always on top */
+.fixed.inset-0.z-\[99999\] {
+  z-index: 99999 !important;
+}

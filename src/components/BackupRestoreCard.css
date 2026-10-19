@@ -1,0 +1,7 @@
+.backup-scope-note { color:var(--text-muted); font-size:12px; line-height:1.7; padding:12px; border:1px solid var(--border); border-radius:10px; margin:12px 0; }
+.backup-restore-preview { display:grid; gap:12px; margin-top:16px; padding:16px; border:1px solid var(--border); background:var(--surface-sunken); border-radius:12px; color:var(--text); overflow-wrap:anywhere; }
+.backup-restore-preview strong { display:flex; align-items:center; gap:8px; }
+.backup-restore-preview label { display:flex; align-items:flex-start; gap:10px; font-size:13px; line-height:1.6; }
+.backup-restore-preview input { margin-top:5px; }
+.backup-restore-error { color:var(--danger, #dc2626); padding:12px 0; }
+.backup-restore-card .backup-card-actions { display:flex; gap:10px; flex-wrap:wrap; }
