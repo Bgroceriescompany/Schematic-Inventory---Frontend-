@@ -112,19 +112,20 @@ test('role search and administrator filter narrow the directory', () => {
 });
 test('duplicate prepares a separate draft and protects unsaved changes', () => {
   const h = modalHarness();
+  const initialRoleCount = h.provider.api().roles.length;
   h.render().find((n) => n.props?.title === 'Duplicate Designer').props.onClick();
   const draft = h.render();
   assert.ok(draft.some((n) => n.type === 'input' && n.props.value === 'DESIGNER_COPY_1'));
   draft.find((n) => n.props?.['aria-label'] === 'Close').props.onClick();
   assert.equal(h.confirmed(), true);
-  assert.equal(h.provider.api().roles.length, 6);
+  assert.equal(h.provider.api().roles.length, initialRoleCount);
   h.render().find((n) => n.type === 'form').props.onSubmit({ preventDefault() {} });
-  assert.equal(h.provider.api().roles.length, 7);
+  assert.equal(h.provider.api().roles.length, initialRoleCount + 1);
   assert.ok(h.provider.api().roles.some((r) => r.id === 'DESIGNER_COPY_1'));
 });
 test('editing an administrator feature switches to effective custom access', () => {
   const h = modalHarness();
-  h.render().find((n) => n.props?.title === 'Duplicate IT Dev').props.onClick();
+  h.render().find((n) => n.props?.title === 'Duplicate IT').props.onClick();
   h.render().find((n) => n.type === 'button' && n.props.className?.includes('tri-btn no-access')).props.onClick();
   h.render().find((n) => n.type === 'form').props.onSubmit({ preventDefault() {} });
   const copy = h.provider.api().roles.find((r) => r.id === 'IT_DEV_COPY_1');

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { transformSync } = require('esbuild');
 
 // Exercise component actions without a server or changes to real store data.
-function harness(file, imports = {}, stored = {}, browser = {}) {
+function harness(file, imports = {}, stored = {}, browser = {}, development = true) {
   const storage = new Map(Object.entries(stored));
   const states = [];
   const effects = [];
@@ -29,7 +29,7 @@ function harness(file, imports = {}, stored = {}, browser = {}) {
   };
   const module = { exports: {} };
   const source = fs.readFileSync(path.join(__dirname, '../src', file), 'utf8');
-  const compiled = transformSync(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic' }).code;
+  const compiled = transformSync(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic', define: { 'import.meta.env.DEV': String(development) } }).code;
   const localStorage = {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
@@ -99,6 +99,17 @@ test('offline account changes persist, and deleted demo users stay deleted', asy
   await auth.createUser({ username: 'new', fullName: 'New User', password: 'temp123', role: 'SHELF_STAFF' });
   assert.equal((await auth.getUsers()).find((u) => u.username === 'new').mustChangePassword, true);
   await assert.rejects(() => auth.createUser({ username: 'new', fullName: 'New User', password: 'temp123', role: 'SHELF_STAFF' }), /already exists/);
+});
+
+test('production login never falls back to demo credentials when the backend is unavailable', async () => {
+  const h = harness('mapping/auth.jsx', { './api': {
+    api: { login: async () => { throw new Error('Failed to fetch'); } },
+    getToken: () => null, setToken: () => {},
+  } }, {}, {}, false);
+  const result = await h.render('AuthProvider').props.value.login('admin', 'admin123');
+  assert.equal(result.success, false);
+  assert.equal(h.render('AuthProvider').props.value.isAuthenticated, false);
+  assert.equal(h.storage.has('store_mapping_local_users'), false);
 });
 
 test('mapping refresh reuses included locations and saves cache after state updates', async () => {

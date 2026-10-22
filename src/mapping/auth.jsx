@@ -4,6 +4,7 @@ import { api, setToken, getToken } from './api';
 const Ctx = createContext(null);
 const USER_KEY = 'store_mapping_user';
 const LOCAL_USERS_KEY = 'store_mapping_local_users';
+const ALLOW_OFFLINE_LOGIN = import.meta.env.DEV;
 
 const INITIAL_LOCAL_USERS = [
   { id: 1, username: 'admin', password: 'admin123', fullName: 'Store Manager', role: 'STORE_MANAGER', active: true, mustChangePassword: false },
@@ -33,8 +34,12 @@ function saveStoredLocalUsers(users) {
 }
 
 export function AuthProvider({ children }) {
-  const [token, setTokenState] = useState(getToken);
+  const [token, setTokenState] = useState(() => {
+    const saved = getToken();
+    return !ALLOW_OFFLINE_LOGIN && saved === 'offline-demo-token' ? null : saved;
+  });
   const [user, setUser] = useState(() => {
+    if (!ALLOW_OFFLINE_LOGIN && getToken() === 'offline-demo-token') return null;
     try {
       const raw = localStorage.getItem(USER_KEY);
       return raw ? JSON.parse(raw) : null;
@@ -75,7 +80,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       setIsLoading(false);
       // Fallback demo/local logins if backend is unreachable
-      if (err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
+      if (ALLOW_OFFLINE_LOGIN && err.message && (err.message.includes('Failed to fetch') || err.message.includes('NetworkError'))) {
         const localList = getStoredLocalUsers();
         const found = localList.find((u) => u.username.toLowerCase() === cleanUser && u.password === password);
 
@@ -130,7 +135,7 @@ export function AuthProvider({ children }) {
       return { success: true };
     } catch (err) {
       // Local fallback
-      if (token === 'offline-demo-token' || (err.message && err.message.includes('Failed to fetch'))) {
+      if (ALLOW_OFFLINE_LOGIN && (token === 'offline-demo-token' || (err.message && err.message.includes('Failed to fetch')))) {
         const localList = getStoredLocalUsers();
         const idx = localList.findIndex((u) => u.id === user.id || u.username === user.username);
         if (idx !== -1) {
