@@ -7,3 +7,6 @@ dist/
 !.env.production
 *.log
 *.dump
+.wrangler/
+.dev.vars
+.dev.vars.*
