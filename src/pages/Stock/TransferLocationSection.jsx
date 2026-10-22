@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { CameraBarcodeScannerModal } from '../../components/CameraBarcodeScannerModal';
 import { loadAllLocationStock, stockFlowArea } from '../../utils/productLocationStock';
 import { stockAPI } from '../../api/api';
-import { compressProofImage, createAuditPost, safeSaveRefillHistory } from '../../services/auditService';
+import { getAuditAuthor, compressProofImage, createAuditPost, safeSaveRefillHistory } from '../../services/auditService';
 
 // Default sample fallback image
 const DEFAULT_FALLBACK_IMG = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop';
@@ -324,7 +324,7 @@ export default function TransferLocationSection({
             fromArea: sourceArea, toArea: destinationArea, stockBefore: batchStock.source.get(req.productId) || 0,
             stockAfter: (batchStock.source.get(req.productId) || 0) - req.qty, destStockBefore: batchStock.destination.get(req.productId) || 0,
             destStockAfter: (batchStock.destination.get(req.productId) || 0) + req.qty, productImage: p?.imageUrl || DEFAULT_FALLBACK_IMG,
-            photoProof: assignmentProof, operator: user?.fullName || user?.username || 'Stock Operator' };
+            photoProof: assignmentProof, author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName };
         });
         safeSaveRefillHistory([...entries, ...history.filter(row => !entries.some(entry => entry.id === row.id))]);
         entries.forEach(entry => createAuditPost({
@@ -440,7 +440,7 @@ export default function TransferLocationSection({
         reason: reasonLabel,
         notes: notes.trim(),
         photoProof: assignmentProof,
-        operator: user?.fullName || user?.username || 'Stock Operator',
+        author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
       };
 
       try {

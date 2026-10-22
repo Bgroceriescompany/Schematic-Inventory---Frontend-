@@ -1,7 +1,6 @@
 import { exportStyledExcel } from '../utils/excelExport';
 
 const AUDIT_STORAGE_KEY = 'store_mapping_audit_posts_v3';
-const AUDIT_CLEARED_FLAG_KEY = 'store_mapping_audit_explicitly_cleared';
 
 const ZONE_LABELS = {
   GRC: 'Grocery (GRC)',
@@ -189,285 +188,23 @@ export function enrichAuditPost(post) {
   };
 }
 
-// Pre-seeded internal company audit posts with rich operational metadata
-const INITIAL_AUDIT_POSTS = [
-  {
-    id: 'AUD-8921',
-    type: 'REFILL',
-    movementId: 'MOV-892101',
-    author: {
-      id: 2,
-      username: 'staff',
-      fullName: 'Sophea Chan',
-      role: 'SHELF_STAFF',
-      avatarBg: '#10b981',
-    },
-    createdAt: new Date(Date.now() - 1000 * 60 * 18).toISOString(), // 18 mins ago
-    area: 'STORE',
-    locationCode: 'GRC-R01-S-B02-C01-P03',
-    locationName: 'Grocery · Round 01 · South · Bay 02 · Shelf C01 · Pos P03',
-    stockRoomCode: 'R1-G1-S1 (SR-Z1-B02)',
-    sourceLocation: 'Stock Room R1-G1-S1',
-    targetDestination: 'Store Shelf GRC-R01-S-B02-C01-P03',
-    productSku: 'COKE-330',
-    barcode: '8851959132012',
-    brand: 'Coca-Cola Beverages',
-    productName: 'Coca-Cola Original 330ml Sleek Can',
-    productCategory: 'Beverages',
-    productImage: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=600&h=450&fit=crop',
-    photoProof: 'https://images.unsplash.com/photo-1629203851122-3726ecdf080e?w=600&h=450&fit=crop',
-    batchLot: 'LOT-2026-CC09',
-    expiryDate: '2027-12-15',
-    quantityBefore: 4,
-    quantityAfter: 28,
-    quantityChange: 24,
-    unit: 'cans',
-    status: 'VERIFIED',
-    proofBadge: '📸 Shelf Facing Photo Verified',
-    reason: 'Scheduled Floor Shelf Replenishment (1 Full Carton)',
-    sopChecklist: ['FIFO Standard Rotated', 'Expiry Date Verified (Dec 2027)', 'QR Shelf Tag Scanned', 'Front Facing Aligned'],
-    note: 'Restocked 1 full carton (+24 cans) from linked Stock Room R1-G1-S1 (Backroom Bay SR-Z1). Front facings aligned according to FIFO standard, all cans wiped clean, and expiration date confirmed valid through Dec 2027.',
-    tags: ['#Refill', '#Beverage', '#FIFO', '#RestockReady', '#StockRoomLinked'],
-    likes: ['admin', 'stock', 'itdev'],
-    comments: [
-      {
-        id: 'c-1',
-        author: { username: 'admin', fullName: 'Store Manager', role: 'STORE_MANAGER' },
-        text: 'Clean and tidy facing, Sophea! Perfect timing right before noon rush.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
-      },
-      {
-        id: 'c-2',
-        author: { username: 'stock', fullName: 'Dara Som', role: 'STOCK_CONTROLLER' },
-        text: 'Inventory count updated on warehouse ledger. 2 reserve cartons remaining in Stock Room R1-G1-S1.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 6).toISOString(),
-      },
-    ],
-  },
-  {
-    id: 'AUD-8920',
-    type: 'STOCK_AUDIT',
-    movementId: 'MOV-892004',
-    author: {
-      id: 3,
-      username: 'stock',
-      fullName: 'Dara Som',
-      role: 'STOCK_CONTROLLER',
-      avatarBg: '#3b82f6',
-    },
-    createdAt: new Date(Date.now() - 1000 * 60 * 48).toISOString(), // 48 mins ago
-    area: 'STORE',
-    locationCode: 'DD-R02-N-B01-C02-P04',
-    locationName: 'Daily & Dairy · Round 02 · North · Chiller Bay 01 · Tier 2 · Pos P04',
-    stockRoomCode: 'R2-G1-S2 (Cold Room CR-01)',
-    sourceLocation: 'Chiller Bay DD-R02-N-B01',
-    targetDestination: 'Quarantine Write-Off Zone (DMG-412)',
-    productSku: 'MILK-1000',
-    barcode: '8850124003819',
-    brand: 'Farm Fresh Dairy',
-    productName: 'Farm Fresh Pure Pasteurized Whole Milk 1L',
-    productCategory: 'Daily & Dairy',
-    productImage: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=600&h=450&fit=crop',
-    photoProof: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=600&h=450&fit=crop',
-    batchLot: 'LOT-2026-MK42',
-    expiryDate: '2026-11-05',
-    quantityBefore: 20,
-    quantityAfter: 18,
-    quantityChange: -2,
-    unit: 'bottles',
-    status: 'FLAGGED',
-    proofBadge: '⚠️ Discrepancy & Damage Logged',
-    reason: 'Physical Count Variance — 2 Punctured Seals Quarantined',
-    sopChecklist: ['Physical Count Verified', 'Cold Chain Temp Checked (3.8°C)', 'Damaged Units Quarantined', 'Write-Off Claim Filed'],
-    note: 'Physical cycle count revealed 18 intact bottles on chiller shelf vs system expected 20. Found 2 cartons damaged during morning pallet unboxing with top seal puncture. Removed from sales floor and logged in write-off quarantine area.',
-    tags: ['#StockAudit', '#Discrepancy', '#Quarantine', '#ColdChain', '#DamageReport'],
-    likes: ['admin'],
-    comments: [
-      {
-        id: 'c-3',
-        author: { username: 'admin', fullName: 'Store Manager', role: 'STORE_MANAGER' },
-        text: 'Thanks for flagging this with full batch details, Dara. Supplier credit claim #DMG-412 has been submitted.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-      },
-    ],
-  },
-  {
-    id: 'AUD-8919',
-    type: 'RELOCATION',
-    movementId: 'MOV-891902',
-    author: {
-      id: 4,
-      username: 'itdev',
-      fullName: 'Alex Chen',
-      role: 'IT_DEV',
-      avatarBg: '#8b5cf6',
-    },
-    createdAt: new Date(Date.now() - 1000 * 60 * 140).toISOString(), // 2.3 hours ago
-    area: 'STORE',
-    locationCode: 'PRO-R01-S-B04-C03-P01',
-    locationName: 'Special Promotion · Round 01 · Promotional Gondola 04 · Shelf C03',
-    stockRoomCode: 'R1-G3-S1 (Promo Staging)',
-    sourceLocation: 'Aisle GRC-R04 Standard Rack ➔ Promo Island B04',
-    targetDestination: 'Entrance Promotional Island PRO-R01-S-B04-C03-P01',
-    productSku: 'CHIPS-184',
-    barcode: '8850718801943',
-    brand: "Lay's Frito-Lay",
-    productName: "Lay's Classic Salted Crispy Potato Chips 184g",
-    productCategory: 'Special Promotion',
-    productImage: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=600&h=450&fit=crop',
-    photoProof: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=600&h=450&fit=crop',
-    batchLot: 'LOT-2026-LY88',
-    expiryDate: '2027-05-20',
-    quantityBefore: 0,
-    quantityAfter: 35,
-    quantityChange: 35,
-    unit: 'bags',
-    status: 'VERIFIED',
-    proofBadge: '🏷️ QR Barcode Shelf Affixed',
-    reason: 'Weekend Snack Festival Campaign End-Cap Relocation',
-    sopChecklist: ['Planogram Slot Mapped', 'QR Label Printed & Affixed', 'Promo Price Talker Installed', 'Stock Room Link Updated'],
-    note: 'Relocated SKU to entrance promotional island display for Weekend Snack Festival campaign. Printed and affixed high-contrast QR code label on shelf rail. Planogram mapping and stock room link synced in system.',
-    tags: ['#Relocation', '#PromoCampaign', '#Planogram', '#QRTag'],
-    likes: ['staff', 'designer', 'admin'],
-    comments: [
-      {
-        id: 'c-4',
-        author: { username: 'designer', fullName: 'Sarah Miller', role: 'DESIGNER' },
-        text: 'The POP header banner over Gondola 04 looks great with the yellow snack theme!',
-        createdAt: new Date(Date.now() - 1000 * 60 * 95).toISOString(),
-      },
-    ],
-  },
-  {
-    id: 'AUD-8918',
-    type: 'EXPIRY_CHECK',
-    movementId: 'MOV-891807',
-    author: {
-      id: 5,
-      username: 'designer',
-      fullName: 'Sarah Miller',
-      role: 'DESIGNER',
-      avatarBg: '#ec4899',
-    },
-    createdAt: new Date(Date.now() - 1000 * 60 * 270).toISOString(), // 4.5 hours ago
-    area: 'STORE',
-    locationCode: 'GRC-R03-S-B01-C01-P05',
-    locationName: 'Grocery · Round 03 · South · Bay 01 · Tier 1 · Pos P05',
-    stockRoomCode: 'R1-G2-S3 (Dry Reserve)',
-    sourceLocation: 'Store Shelf GRC-R03-S-B01-C01-P05',
-    targetDestination: 'In-Place FIFO Rotation',
-    productSku: 'KETCHUP-500',
-    barcode: '0013000006408',
-    brand: 'Heinz Condiments',
-    productName: 'Heinz Tomato Ketchup Squeeze Bottle 500g',
-    productCategory: 'Grocery',
-    productImage: 'https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?w=600&h=450&fit=crop',
-    photoProof: 'https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?w=600&h=450&fit=crop',
-    batchLot: 'LOT-2026-HZ19',
-    expiryDate: '2027-10-30',
-    quantityBefore: 32,
-    quantityAfter: 32,
-    quantityChange: 0,
-    unit: 'bottles',
-    status: 'COMPLETED',
-    proofBadge: '✅ Quality & Expiry Verified',
-    reason: 'Bi-Weekly Shelf Quality & Expiration Compliance Audit',
-    sopChecklist: ['All 32 Units Inspected', 'Earliest Batch Pulled Forward (FIFO)', 'Caps & Seals Intact', 'Price Rail Clean'],
-    note: 'Conducted bi-weekly shelf quality & expiration date audit. All 32 bottles verified valid through Oct 2027 (Lot #LOT-2026-HZ19). Re-arranged bottles with earliest batch front-facing. Price tag and QR label legible.',
-    tags: ['#ExpiryCheck', '#QualityAssurance', '#FIFO', '#Compliance'],
-    likes: ['admin', 'staff'],
-    comments: [],
-  },
-  {
-    id: 'AUD-8917',
-    type: 'REFILL',
-    movementId: 'MOV-891703',
-    author: {
-      id: 1,
-      username: 'admin',
-      fullName: 'Store Manager',
-      role: 'STORE_MANAGER',
-      avatarBg: '#f59e0b',
-    },
-    createdAt: new Date(Date.now() - 1000 * 60 * 360).toISOString(), // 6 hours ago
-    area: 'STORE',
-    locationCode: 'PERA-R01-N-B02-C01-P01',
-    locationName: 'Perishable · Round 01 · North · Fresh Chiller Table 02 · Pos P01',
-    stockRoomCode: 'CR-G1-S1 (Chiller Reserve)',
-    sourceLocation: 'Cold Storage CR-G1-S1 (Morning Delivery)',
-    targetDestination: 'Fresh Chiller Table PERA-R01-N-B02-C01-P01',
-    productSku: 'APPLE-FUJI',
-    barcode: '2001049004008',
-    brand: 'Fresh Orchard Select',
-    productName: 'Fresh Premium Fuji Apples (Pack of 4)',
-    productCategory: 'Perishable',
-    productImage: 'https://images.unsplash.com/photo-1519996529931-28324d5a630e?w=600&h=450&fit=crop',
-    photoProof: 'https://images.unsplash.com/photo-1519996529931-28324d5a630e?w=600&h=450&fit=crop',
-    batchLot: 'LOT-2026-FJ04',
-    expiryDate: '2026-10-28',
-    quantityBefore: 5,
-    quantityAfter: 30,
-    quantityChange: 25,
-    unit: 'packs',
-    status: 'VERIFIED',
-    proofBadge: '🍎 Fresh Produce Verified',
-    reason: 'Morning Fresh Produce Replenishment (Cold Chain 4°C)',
-    sopChecklist: ['Freshness & Firmness Graded', 'Display Temp Verified (4.0°C)', 'Batch Label Attached', 'FIFO Rotated'],
-    note: 'Early morning refill completed. Fresh batch arrived from supplier cold van at 07:00 AM into Chiller Reserve CR-G1-S1. 25 packs placed on refrigerated display table at optimal 4°C. Excellent color and firmness.',
-    tags: ['#Refill', '#FreshProduce', '#MorningShift', '#DailyRefill'],
-    likes: ['staff', 'stock', 'itdev', 'designer'],
-    comments: [
-      {
-        id: 'c-5',
-        author: { username: 'staff', fullName: 'Sophea Chan', role: 'SHELF_STAFF' },
-        text: 'Checked at 10 AM, customers are buying fast! Will monitor for another top-up from CR-G1-S1 around 3 PM.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 200).toISOString(),
-      },
-    ],
-  },
-  {
-    id: 'AUD-8916',
-    type: 'REFILL',
-    movementId: 'MOV-891609',
-    author: {
-      id: 2,
-      username: 'staff',
-      fullName: 'Sophea Chan',
-      role: 'SHELF_STAFF',
-      avatarBg: '#10b981',
-    },
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 22).toISOString(), // Yesterday
-    area: 'STORE',
-    locationCode: 'NF-R01-S-B03-C02-P02',
-    locationName: 'Non-Food · Round 01 · South · Bay 03 · Tier 2 · Pos P02',
-    stockRoomCode: 'R3-G2-S2 (Non-Food Rack)',
-    sourceLocation: 'Stock Room R3-G2-S2',
-    targetDestination: 'Store Shelf NF-R01-S-B03-C02-P02',
-    productSku: 'SHAMPOO-400',
-    barcode: '4902430754828',
-    brand: 'Pantene Pro-V',
-    productName: 'Pantene Pro-V Daily Moisture Renewal Shampoo 400ml',
-    productCategory: 'Non-Food',
-    productImage: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=600&h=450&fit=crop',
-    photoProof: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=600&h=450&fit=crop',
-    batchLot: 'LOT-2026-PT14',
-    expiryDate: '2028-08-30',
-    quantityBefore: 2,
-    quantityAfter: 16,
-    quantityChange: 14,
-    unit: 'bottles',
-    status: 'VERIFIED',
-    proofBadge: '📸 Shelf Facing Photo Verified',
-    reason: 'Evening Personal Care Shelf Replenishment',
-    sopChecklist: ['FIFO Standard Rotated', 'Acrylic Dividers Aligned', 'Shelf Tray Wiped Clean', 'QR Tag Scanned'],
-    note: 'Evening replenishment: Refilled +14 bottles from Stock Room R3-G2-S2. Cleaned bottom tray dust and adjusted acrylic shelf dividers for proper pump alignment.',
-    tags: ['#Refill', '#PersonalCare', '#EveningRefill', '#StockRoomLinked'],
-    likes: ['admin', 'stock'],
-    comments: [],
-  },
-];
+// Exclude exact demo IDs from older releases without changing real authors.
+const LEGACY_SAMPLE_IDS = new Set(['AUD-8921', 'AUD-8920', 'AUD-8919', 'AUD-8918', 'AUD-8917', 'AUD-8916']);
 
-export { INITIAL_AUDIT_POSTS };
+export function getAuditAuthor(currentUser) {
+  let user = currentUser;
+  if (!user?.username) {
+    try { user = JSON.parse(localStorage.getItem('store_mapping_user') || 'null'); } catch {}
+  }
+  const username = String(user?.username || '').trim();
+  if (!username) throw new Error('Sign in before recording audit activity.');
+  return {
+    id: user.id ?? null,
+    username,
+    fullName: String(user.fullName || user.name || '').trim() || username,
+    role: user.role || '',
+  };
+}
 
 /**
  * Merges live refill/deduct records from bgs_add_product_refill_history and refill_history
@@ -523,10 +260,10 @@ function mergeLiveHistoryIntoPosts(basePosts = []) {
             movementId: item.movementId || item.id,
             type: isDeduct ? 'DEDUCT' : 'REFILL',
             author: {
-              id: 10,
-              username: String(item.operator || 'operator').toLowerCase().replace(/\s+/g, '_'),
-              fullName: item.operator || 'Stock Operator',
-              role: 'STOCK_CONTROLLER',
+              id: item.author?.id ?? null,
+              username: item.author?.username || '',
+              fullName: item.author?.fullName || item.author?.username || item.operator || 'Unknown user',
+              role: item.author?.role || '',
               avatarBg: isDeduct ? '#ef4444' : '#10b981',
             },
             createdAt: ts,
@@ -718,25 +455,16 @@ export function getAuditPosts() {
   try {
     freeRedundantStorageQuota();
     const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
-    const explicitlyCleared = localStorage.getItem(AUDIT_CLEARED_FLAG_KEY) === 'true';
-
-    if (raw !== null) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        // If an earlier purge set it to [], restore INITIAL_AUDIT_POSTS unless user explicitly cleared feed
-        if (parsed.length === 0 && !explicitlyCleared) {
-          localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(INITIAL_AUDIT_POSTS));
-          return mergeLiveHistoryIntoPosts(INITIAL_AUDIT_POSTS);
-        }
-        return mergeLiveHistoryIntoPosts(parsed);
-      }
+    const parsed = raw === null ? [] : JSON.parse(raw);
+    const posts = Array.isArray(parsed) ? parsed.filter(post => !LEGACY_SAMPLE_IDS.has(post.id)) : [];
+    // Persist cleanup so other reports no longer see demo authors either.
+    if (Array.isArray(parsed) && posts.length !== parsed.length) {
+      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(posts));
     }
-    // First time setup: initialize with sample posts so feed isn't blank
-    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(INITIAL_AUDIT_POSTS));
-    return mergeLiveHistoryIntoPosts(INITIAL_AUDIT_POSTS);
+    return mergeLiveHistoryIntoPosts(posts);
   } catch (err) {
     console.error('Failed to load audit posts:', err);
-    return (INITIAL_AUDIT_POSTS || []).map(enrichAuditPost);
+    return [];
   }
 }
 
@@ -771,6 +499,7 @@ function saveAuditPosts(posts) {
  * Creates and posts a new audit report with deduplication check
  */
 export function createAuditPost(data, currentUser) {
+  const authorObj = getAuditAuthor(currentUser);
   const posts = getAuditPosts();
 
   // Deduplication: Check if identical post was just created (within last 2 seconds)
@@ -778,7 +507,8 @@ export function createAuditPost(data, currentUser) {
   const recentDuplicate = posts.find((p) => {
     const timeDiff = now - new Date(p.createdAt).getTime();
     return (
-      timeDiff < 2000 &&
+      timeDiff >= 0 && timeDiff < 2000 &&
+      p.author?.username === authorObj.username &&
       p.locationCode === data.locationCode &&
       p.productSku === data.productSku &&
       p.type === (data.type || 'REFILL') &&
@@ -801,8 +531,7 @@ export function createAuditPost(data, currentUser) {
     DESIGNER: '#ec4899',
   };
 
-  const authorObj = data.author || currentUser || {};
-  const authorRole = authorObj.role || currentUser?.role || 'SHELF_STAFF';
+  const authorRole = authorObj.role;
 
   const qtyBefore = Number(data.quantityBefore) || 0;
   const qtyAfter = Number(data.quantityAfter) || 0;
@@ -822,9 +551,9 @@ export function createAuditPost(data, currentUser) {
     movementId: data.movementId || `MOV-${Date.now().toString().slice(-6)}`,
     type: isDeduction ? 'DEDUCT' : (data.type || 'REFILL'),
     author: {
-      id: authorObj.id || currentUser?.id || Date.now(),
-      username: authorObj.username || currentUser?.username || 'staff',
-      fullName: authorObj.fullName || currentUser?.fullName || currentUser?.username || 'Staff Member',
+      id: authorObj.id,
+      username: authorObj.username,
+      fullName: authorObj.fullName,
       role: authorRole,
       avatarBg: roleColors[authorRole] || '#10b981',
     },
@@ -878,7 +607,6 @@ export function createAuditPost(data, currentUser) {
   };
 
   const newPost = enrichAuditPost(rawPost);
-  localStorage.removeItem(AUDIT_CLEARED_FLAG_KEY);
   const updated = [newPost, ...posts];
   saveAuditPosts(updated);
   return newPost;
@@ -1006,20 +734,6 @@ export function updatePostStatus(postId, newStatus, currentUser = null, reason =
   });
   unmarkAuditPostAsRead(postId, updated);
   saveAuditPosts(updated);
-}
-
-export function resetAuditData(toSample = true) {
-  if (toSample) {
-    localStorage.removeItem(AUDIT_CLEARED_FLAG_KEY);
-    localStorage.removeItem(AUDIT_SEEN_STORAGE_KEY);
-  } else {
-    localStorage.setItem(AUDIT_CLEARED_FLAG_KEY, 'true');
-    localStorage.setItem(AUDIT_SEEN_STORAGE_KEY, JSON.stringify([]));
-  }
-  const target = toSample ? INITIAL_AUDIT_POSTS.map(enrichAuditPost) : [];
-  saveAuditPosts(target);
-  window.dispatchEvent(new CustomEvent('store_audit_seen_updated'));
-  return target;
 }
 
 const AUDIT_SEEN_STORAGE_KEY = 'store_mapping_audit_seen_ids_v1';

@@ -9,7 +9,7 @@ import { blockCode, setBlockProduct } from '../mapping/db';
 import { useLang } from '../mapping/i18n';
 import { useStore } from '../mapping/store';
 import { PageHeader, StatCard, StatGrid, SearchBox, EmptyState } from '../components/ui';
-import { createAuditPost } from '../services/auditService';
+import { getAuditAuthor, createAuditPost } from '../services/auditService';
 import { getProductImage } from '../utils/productMeta';
 import LocationDetailModal from '../components/LocationDetailModal';
 
@@ -686,7 +686,7 @@ export default function LocationProductsPage({
         stockAfter: newStock,
         batchLot: stockUpLot || 'N/A',
         notes: stockUpNotes.trim(),
-        operator: 'Stock Controller',
+        author: getAuditAuthor(), operator: getAuditAuthor().fullName,
       };
 
       const updatedHistory = [historyRecord, ...(Array.isArray(refillHistory) ? refillHistory : []).slice(0, 99)];
@@ -781,7 +781,7 @@ export default function LocationProductsPage({
           stockAfter: newStock,
           batchLot: 'INITIAL-STOCK',
           notes: 'Product assigned and stocked up at location',
-          operator: 'Stock Controller',
+          author: getAuditAuthor(), operator: getAuditAuthor().fullName,
         };
         const updatedHistory = [historyRecord, ...(Array.isArray(refillHistory) ? refillHistory : []).slice(0, 99)];
         setRefillHistory(updatedHistory);

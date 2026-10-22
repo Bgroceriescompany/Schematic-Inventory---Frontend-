@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../mapping/store';
 import { adminLocationCodeAPI, adminProductAPI, adminCategoryAPI, stockAPI, refillAPI } from '../../api/api';
 import { api } from '../../mapping/api';
-import { createAuditPost, compressProofImage, safeSaveRefillHistory } from '../../services/auditService';
+import { getAuditAuthor, createAuditPost, compressProofImage, safeSaveRefillHistory } from '../../services/auditService';
 import {
   parseLocationCode,
   getCategoryInfo,
@@ -765,7 +765,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
             batchLot: batchLot,
             expiryDate: expiryDate,
             notes: notes.trim(),
-            operator: user?.fullName || user?.username || 'Stock Operator',
+            author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
             area: 'STORE',
           });
           const savedLog = resp?.data || resp;
@@ -924,7 +924,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         targetLocation: locCode,
         notes: notes.trim(),
         photoProof,
-        operator: user?.fullName || user?.username || 'Stock Operator',
+        author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
       };
 
       const updatedHistory = [historyRecord, ...refillHistory.slice(0, 99)];
@@ -969,7 +969,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         isWarehouse,
         area: locArea,
         timestamp: new Date().toISOString(),
-        operator: user?.fullName || user?.username || 'Stock Controller',
+        author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
       });
 
       setPhotoProof(null);
@@ -1151,7 +1151,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         targetLocation: deductDestination || (isWarehouse && linkedDetails.primaryCode ? linkedDetails.primaryCode : 'Floor / Disposal'),
         notes: deductNotes.trim() || reasonLabel,
         photoProof: deductPhotoProof,
-        operator: user?.fullName || user?.username || 'Stock Operator',
+        author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
       };
 
       const updatedHistory = [historyRecord, ...refillHistory.slice(0, 99)];
@@ -1428,7 +1428,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
           targetLocation: locCode,
           notes: `Assigned ${p.name || pSku} to ${locArea} slot ${locCode}`,
           photoProof: p.imageUrl || null,
-          operator: user?.fullName || user?.username || 'Stock Operator',
+          author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
         });
       });
 
@@ -1473,7 +1473,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         isWarehouse,
         area: locArea,
         timestamp: new Date().toISOString(),
-        operator: user?.fullName || user?.username || 'Stock Controller',
+        author: getAuditAuthor(user), operator: getAuditAuthor(user).fullName,
       });
     } catch (err) {
       alert('Error assigning product: ' + (err.message || 'Unknown error'));

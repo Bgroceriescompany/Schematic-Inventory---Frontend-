@@ -17,9 +17,7 @@ import {
   deleteAuditPost,
   updatePostStatus,
   exportAuditFeedToExcel,
-  resetAuditData,
   compressProofImage,
-  INITIAL_AUDIT_POSTS,
 } from '../services/auditService';
 import './AuditReport.css';
 
@@ -824,24 +822,6 @@ export default function AuditReportPage({ onNavigateTab }) {
             >
               <span>🖨️</span>
               <span>{isKh ? 'បោះពុម្ព' : 'Print'}</span>
-            </button>
-            <button
-              type="button"
-              className="btn tiny ghost no-print"
-              onClick={() => {
-                const choice = window.confirm(
-                  isKh
-                    ? 'ចុច [យល់ព្រម] ដើម្បីផ្ទុកទិន្នន័យគំរូឡើងវិញ។'
-                    : 'Restore sample company audit posts?'
-                );
-                if (choice) {
-                  resetAuditData(true);
-                  showToast(isKh ? 'បានផ្ទុកទិន្នន័យគំរូឡើងវិញ!' : 'Restored sample audit posts!');
-                }
-              }}
-              title="Restore sample posts"
-            >
-              🔄
             </button>
           </div>
         }

@@ -43,7 +43,7 @@ import {
 } from '../api/api';
 import { exportStyledExcel } from '../utils/excelExport';
 import { enrichProductList } from '../utils/productMeta';
-import { getAuditPosts, INITIAL_AUDIT_POSTS } from '../services/auditService';
+import { getAuditPosts } from '../services/auditService';
 import './ReportsPage.css';
 
 const REPORT_TABS = [
@@ -197,9 +197,7 @@ export default function ReportsPage({ onNavigateTab }) {
       // 8. Refill & Replenishment Logs
       let auditPosts = [];
       try {
-        const saved = JSON.parse(localStorage.getItem('store_mapping_audit_posts_v3') || '[]');
-        const demoIds = new Set(INITIAL_AUDIT_POSTS.map(p => p.id));
-        auditPosts = Array.isArray(saved) ? saved.filter(p => !demoIds.has(p.id) && p.type === 'REFILL') : [];
+        auditPosts = getAuditPosts().filter(p => p.type === 'REFILL');
       } catch {}
 
       let refillHistory = [];
@@ -217,7 +215,7 @@ export default function ReportsPage({ onNavigateTab }) {
           productSku: a.productSku || a.sku || '—',
           productName: a.productName || a.title || 'Product',
           quantityRefilled: a.qtyRefilled ?? a.quantity ?? 0,
-          staffName: a.author?.name || a.userName || 'Floor Staff',
+          staffName: a.author?.fullName || a.author?.username || a.author?.name || a.userName || 'Unknown user',
           status: a.status || 'Verified',
           notes: a.notes || a.content || '',
         })),
