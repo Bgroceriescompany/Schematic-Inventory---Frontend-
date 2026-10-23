@@ -1,5 +1,8 @@
 import BackupRestoreCard from './BackupRestoreCard';
+<<<<<<< HEAD
 import { sessionMinutes } from '../utils/accountSession';
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 import { useEffect, useState } from 'react';
 import { useAuth } from '../mapping/auth';
 import { useLang } from '../mapping/i18n';
@@ -616,8 +619,11 @@ export default function SettingsModal({
               </div>
             </div>
 
+<<<<<<< HEAD
             <p><strong>{t('session.timeout')}:</strong> {t('session.minutes', { count: sessionMinutes(user?.sessionTimeoutMinutes) })}</p>
             <p className="text-muted">{t('session.hint')}</p>
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
             <div className="settings-actions-row flex items-center gap-3 mt-3">
               <button
                 type="button"

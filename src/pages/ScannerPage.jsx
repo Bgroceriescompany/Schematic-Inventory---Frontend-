@@ -11,7 +11,10 @@ import {
   hasMediaDevicesSupport,
   calculateQrBox,
   scanFileOptimized,
+<<<<<<< HEAD
   listActiveCameraDevices,
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 } from '../utils/scannerUtils';
 
 /**
@@ -339,12 +342,20 @@ export default function ScannerPage({ onBack, onApplyScan }) {
         const isSecure = isSecureCameraContext();
         const hasMediaDevices = hasMediaDevicesSupport();
 
+<<<<<<< HEAD
         if (!isSecure || !hasMediaDevices) {
+=======
+        if (!isSecure && !hasMediaDevices) {
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           setIsLoading(false);
           setIsScanning(false);
           setErrorMsg(isKh
             ? 'Apple iOS តម្រូវឱ្យប្រើ HTTPS ដើម្បីបើកកាមេរ៉ាផ្សាយផ្ទាល់លើ Wi-Fi (http://...)។ សូមចុច «📸 បើកកាមេរ៉ា iPhone ស្កេន» ខាងក្រោមដើម្បីថតស្កេនភ្លាមៗ (ដំណើរការ 100% លើ HTTP) ឬដំណើរការ "npm run dev:https" នៅលើកុំព្យូទ័រ។'
+<<<<<<< HEAD
             : 'Live camera scanning needs a trusted HTTPS connection and camera permission. On iPhone, open this page in Safari and allow Camera access. You can also try Scan Photo below.');
+=======
+            : 'Apple iOS requires HTTPS for live camera streaming over Wi-Fi (http://...). Tap "📸 Open iPhone Camera & Scan" below to snap and scan directly (works 100% on HTTP!), or run "npm run dev:https" on your PC.');
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           return;
         }
 
@@ -430,7 +441,10 @@ export default function ScannerPage({ onBack, onApplyScan }) {
             );
             started = true;
           } catch (devErr) {
+<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(devErr?.name || devErr))) throw devErr;
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
             console.warn('Direct deviceId start failed, auto-falling back to facingMode:', devErr);
           }
         }
@@ -447,7 +461,10 @@ export default function ScannerPage({ onBack, onApplyScan }) {
             );
             started = true;
           } catch (err1) {
+<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err1?.name || err1))) throw err1;
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
             console.warn('Attempt 1 standard facingMode failed:', err1);
           }
 
@@ -462,7 +479,10 @@ export default function ScannerPage({ onBack, onApplyScan }) {
               );
               started = true;
             } catch (err2) {
+<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err2?.name || err2))) throw err2;
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               console.warn('Attempt 2 exact facingMode failed:', err2);
             }
           }
@@ -491,7 +511,10 @@ export default function ScannerPage({ onBack, onApplyScan }) {
                 started = true;
               }
             } catch (err3) {
+<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err3?.name || err3))) throw err3;
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               console.warn('Attempt 3 enumerated deviceId failed:', err3);
             }
           }
@@ -509,7 +532,10 @@ export default function ScannerPage({ onBack, onApplyScan }) {
               started = true;
               setFacingMode(fallbackFacing);
             } catch (err4) {
+<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err4?.name || err4))) throw err4;
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               console.warn('Attempt 4 fallback facingMode failed:', err4);
             }
           }
@@ -568,7 +594,11 @@ export default function ScannerPage({ onBack, onApplyScan }) {
 
         // Refresh and sanitize camera list safely AFTER permission is granted
         try {
+<<<<<<< HEAD
           const refreshedList = await listActiveCameraDevices();
+=======
+          const refreshedList = await Html5Qrcode.getCameras();
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           const sanitized = sanitizeCameraList(refreshedList);
           setCameras(sanitized);
         } catch {
@@ -604,10 +634,13 @@ export default function ScannerPage({ onBack, onApplyScan }) {
 
   // Initial camera mount
   useEffect(() => {
+<<<<<<< HEAD
     if (isIOS) {
       setIsLoading(false);
       return () => { stopScanner(); };
     }
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
     const t = setTimeout(() => {
       startScanner();
     }, 80);
@@ -615,7 +648,11 @@ export default function ScannerPage({ onBack, onApplyScan }) {
       clearTimeout(t);
       stopScanner();
     };
+<<<<<<< HEAD
   }, [startScanner, stopScanner, isIOS]);
+=======
+  }, [startScanner, stopScanner]);
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
   // USB Barcode Scanner hardware listener (Rapid typing ending with Enter)
   useEffect(() => {

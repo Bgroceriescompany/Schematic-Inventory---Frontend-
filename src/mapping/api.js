@@ -28,6 +28,7 @@ async function request(endpoint, options = {}) {
 
   const json = await response.json().catch(() => null);
 
+<<<<<<< HEAD
   if (response.status === 401 && token && endpoint !== '/auth/login' && getToken() === token) {
     window.dispatchEvent(new CustomEvent('session_timeout'));
   }
@@ -37,6 +38,11 @@ async function request(endpoint, options = {}) {
     const error = new Error(errorMsg);
     error.status = response.status;
     throw error;
+=======
+  if (!response.ok || (json && json.success === false)) {
+    const errorMsg = json?.message || `Request failed with status ${response.status}`;
+    throw new Error(errorMsg);
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   }
 
   return json?.data !== undefined ? json.data : json;
@@ -54,9 +60,12 @@ export const api = {
     return request('/auth/me');
   },
 
+<<<<<<< HEAD
   activity: () => request('/auth/activity', { method: 'POST' }),
   logout: () => request('/auth/logout', { method: 'POST' }),
 
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   async getState() {
     return request('/mapping/state');
   },

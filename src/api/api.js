@@ -7,7 +7,11 @@ import { toLocationArray } from '../utils/planogramData';
 const API_BASE = import.meta.env?.VITE_API_BASE || '/api'
 
 async function request(path, options = {}) {
+<<<<<<< HEAD
   const token = localStorage.getItem('store_mapping_token') || localStorage.getItem('token')
+=======
+  const token = localStorage.getItem('token') || localStorage.getItem('store_mapping_token')
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   const isValidToken = token && token !== 'offline-demo-token' && token !== 'null' && token !== 'undefined'
   const headers = {
     'Content-Type': 'application/json',
@@ -25,7 +29,11 @@ async function request(path, options = {}) {
     const err = await res.json().catch(() => ({ message: res.statusText }))
 
     // Handle session expiry on 401
+<<<<<<< HEAD
     if (res.status === 401 && isValidToken && (localStorage.getItem('store_mapping_token') || localStorage.getItem('token')) === token) {
+=======
+    if (res.status === 401 && isValidToken) {
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       localStorage.removeItem('token')
       localStorage.removeItem('store_mapping_token')
       localStorage.removeItem('user')

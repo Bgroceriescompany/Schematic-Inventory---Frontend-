@@ -5,6 +5,7 @@ import { useAuth } from '../mapping/auth';
 import { ICONS } from '../components/ui';
 import { useLang } from '../mapping/i18n';
 import { ThemeToggle } from '../mapping/theme';
+<<<<<<< HEAD
 import SessionExpiredDialog from '../components/SessionExpiredDialog';
 import PasswordHelpDialog from '../components/PasswordHelpDialog';
 
@@ -14,11 +15,23 @@ export default function LoginPage() {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+=======
+
+export default function LoginPage() {
+  const { login, isLoading } = useAuth();
+  const { t, lang, setLang } = useLang();
+
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('admin123');
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState(null);
   const [shake, setShake] = useState(false);
+<<<<<<< HEAD
   const [showPasswordHelp, setShowPasswordHelp] = useState(false);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
   const fail = (msg) => {
     setError(msg);
@@ -40,6 +53,23 @@ export default function LoginPage() {
     }
   };
 
+<<<<<<< HEAD
+=======
+  const fillDemo = (u, p) => {
+    setUsername(u);
+    setPassword(p);
+    setError(null);
+  };
+
+  const demos = [
+    { u: 'admin', p: 'admin123', icon: '👑', role: 'STORE_MANAGER', tone: 'green' },
+    { u: 'staff', p: 'staff123', icon: '📦', role: 'SHELF_STAFF', tone: 'orange' },
+    { u: 'stock', p: 'stock123', icon: '🚚', role: 'STOCK_CONTROLLER', tone: 'blue' },
+    { u: 'itdev', p: 'dev123', icon: '💻', role: 'IT_DEV', tone: 'purple' },
+    { u: 'designer', p: 'design123', icon: '🎨', role: 'DESIGNER', tone: 'pink' },
+  ];
+
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   const features = [
     { icon: ICONS.location, text: t('login.feat1') },
     { icon: ICONS.bookmark, text: t('login.feat2') },
@@ -48,12 +78,15 @@ export default function LoginPage() {
 
   return (
     <div className="auth">
+<<<<<<< HEAD
       {showPasswordHelp && <PasswordHelpDialog onClose={() => setShowPasswordHelp(false)} />}
       {sessionExpired && <SessionExpiredDialog onDismiss={() => {
         dismissSessionExpired();
         setPassword('');
         window.requestAnimationFrame(() => document.querySelector('.auth-form input')?.focus());
       }} />}
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       {/* ---------- Left: brand hero ---------- */}
       <aside className="auth-hero" style={{ backgroundImage: `url(${inside})` }}>
         <div className="auth-hero-overlay" />
@@ -135,7 +168,10 @@ export default function LoginPage() {
           <h1 className="auth-title">{t('login.welcome')} 👋</h1>
           <p className="auth-subtitle">{t('login.instructions')}</p>
 
+<<<<<<< HEAD
           {sessionExpired && <div className="notice warning" role="status">{t('session.expired')}</div>}
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           {error && (
             <div className="notice error" role="alert">
               ⚠️ {error}
@@ -199,11 +235,14 @@ export default function LoginPage() {
               </span>
             </div>
 
+<<<<<<< HEAD
             <button type="button" className="auth-forgot-password"
               onClick={() => setShowPasswordHelp(true)}>
               {t('login.forgotPassword')}
             </button>
 
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
             <button type="submit" className="btn primary auth-submit" disabled={isLoading}>
               {isLoading ? (
                 <>
@@ -217,6 +256,30 @@ export default function LoginPage() {
             </button>
           </form>
 
+<<<<<<< HEAD
+=======
+          <div className="auth-divider">
+            <span>{t('login.demoTitle')}</span>
+          </div>
+          <p className="auth-demo-hint">{t('login.demoDesc')}</p>
+
+          <div className="demo-grid">
+            {demos.map((d) => (
+              <button
+                key={d.u}
+                type="button"
+                className={`demo-chip tone-${d.tone} ${username === d.u ? 'active' : ''}`}
+                onClick={() => fillDemo(d.u, d.p)}
+              >
+                <span className="demo-chip-icon">{d.icon}</span>
+                <span className="demo-chip-role">{t(`role.${d.role}`)}</span>
+                <span className="demo-chip-creds">
+                  {d.u} / {d.p}
+                </span>
+              </button>
+            ))}
+          </div>
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
         </div>
 
         <footer className="auth-footer">B'Groceries Retail Management Platform &copy; 2026</footer>

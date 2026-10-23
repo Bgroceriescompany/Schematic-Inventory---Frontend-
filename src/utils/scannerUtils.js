@@ -66,6 +66,7 @@ export function hasMediaDevicesSupport() {
   return Boolean(navigator?.mediaDevices?.getUserMedia);
 }
 
+<<<<<<< HEAD
 // Permission has already been granted by start(); never open another stream here.
 export async function listActiveCameraDevices(mediaDevices = navigator.mediaDevices) {
   if (!mediaDevices?.enumerateDevices) return [];
@@ -74,6 +75,8 @@ export async function listActiveCameraDevices(mediaDevices = navigator.mediaDevi
     .map(device => ({ id: device.deviceId, label: device.label }));
 }
 
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 /**
  * Dynamic rectangular scanning guide box (qrbox)
  * Optimized for wide 1D retail barcodes (Code 128, EAN-13, Code 39)

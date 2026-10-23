@@ -496,9 +496,13 @@ export function RoleBadge({
   const { formatRole } = useRoles();
   const { t } = useLang();
   const meta = formatRole(roleId);
+<<<<<<< HEAD
   const roleKey = `role.${meta.id}`;
   const translatedName = t(roleKey);
   const localizedName = translatedName && translatedName !== roleKey ? translatedName : meta.name;
+=======
+  const localizedName = t(`role.${meta.id}`) || meta.name;
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
   return (
     <span

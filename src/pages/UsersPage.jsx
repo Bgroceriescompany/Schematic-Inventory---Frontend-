@@ -5,8 +5,11 @@ import { Avatar, EmptyState, PageHeader, SearchBox, StatCard, StatGrid } from '.
 import { useLang } from '../mapping/i18n';
 import { RoleBadge, useRoles } from '../mapping/roles';
 import RoleManagementModal from '../components/RoleManagementModal';
+<<<<<<< HEAD
 import { SESSION_TIMEOUT_OPTIONS, sessionMinutes } from '../utils/accountSession';
 import './UsersPage.css';
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
 function generateRandomPassword() {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -43,14 +46,20 @@ export default function UsersPage() {
   const [newUsername, setNewUsername] = useState('');
   const [newFullName, setNewFullName] = useState('');
   const [newRole, setNewRole] = useState('SHELF_STAFF');
+<<<<<<< HEAD
   const [newSessionTimeout, setNewSessionTimeout] = useState(5);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   const [newPassword, setNewPassword] = useState(() => generateRandomPassword());
 
   const [resetPwdValue, setResetPwdValue] = useState(() => generateRandomPassword());
   const [editFullName, setEditFullName] = useState('');
   const [editRole, setEditRole] = useState('SHELF_STAFF');
   const [editActive, setEditActive] = useState(true);
+<<<<<<< HEAD
   const [editSessionTimeout, setEditSessionTimeout] = useState(5);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
   const [notice, setNotice] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -93,13 +102,19 @@ export default function UsersPage() {
         password: newPassword,
         fullName: newFullName,
         role: newRole,
+<<<<<<< HEAD
         sessionTimeoutMinutes: newSessionTimeout,
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       });
       setNotice({ kind: 'success', text: t('users.createdSuccess') });
       setShowCreateModal(false);
       setNewUsername('');
       setNewFullName('');
+<<<<<<< HEAD
       setNewSessionTimeout(5);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       setNewPassword(generateRandomPassword());
       loadUsers();
     } catch (err) {
@@ -140,7 +155,10 @@ export default function UsersPage() {
         fullName: editFullName,
         role: editRole,
         active: editActive,
+<<<<<<< HEAD
         sessionTimeoutMinutes: editSessionTimeout,
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       });
       setNotice({ kind: 'success', text: t('users.updatedSuccess') });
       setUserToEdit(null);
@@ -319,14 +337,21 @@ export default function UsersPage() {
           />
         ) : (
           <div className="table-wrap">
+<<<<<<< HEAD
             <table className="grid users-accounts-table">
+=======
+            <table className="grid">
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               <thead>
                 <tr>
                   <th>{t('users.userCol')}</th>
                   <th>{t('users.role')}</th>
                   <th>{t('users.status')}</th>
                   <th>{t('users.security')}</th>
+<<<<<<< HEAD
                   <th>{t('session.timeout')}</th>
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
                   <th style={{ textAlign: 'right' }}>{t('common.actions')}</th>
                 </tr>
               </thead>
@@ -366,9 +391,13 @@ export default function UsersPage() {
                           </span>
                         )}
                       </td>
+<<<<<<< HEAD
                       <td>{t('session.minutes', { count: sessionMinutes(u.sessionTimeoutMinutes) })}</td>
                       <td className="users-actions-cell">
                         <div className="users-row-actions">
+=======
+                      <td className="actions end">
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
                         {canResetPwd && (
                           <button
                             className="btn small"
@@ -392,7 +421,10 @@ export default function UsersPage() {
                               setEditFullName(u.fullName || '');
                               setEditRole(u.role || 'SHELF_STAFF');
                               setEditActive(u.active !== false);
+<<<<<<< HEAD
                               setEditSessionTimeout(sessionMinutes(u.sessionTimeoutMinutes));
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
                             }}
                           >
                             ✏️
@@ -413,7 +445,10 @@ export default function UsersPage() {
                             👁️ {t('roles.viewOnly')}
                           </span>
                         )}
+<<<<<<< HEAD
                         </div>
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
                       </td>
                     </tr>
                   );
@@ -485,6 +520,7 @@ export default function UsersPage() {
                   })()}
                 </label>
 
+<<<<<<< HEAD
                 <label className="field">
                   <span>{t('session.timeout')}</span>
                   <select value={newSessionTimeout} onChange={e => setNewSessionTimeout(Number(e.target.value))}>
@@ -493,6 +529,8 @@ export default function UsersPage() {
                   <small>{t('session.hint')}</small>
                 </label>
 
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
                 <div className="temp-pwd-box">
                   <div className="temp-pwd-head">
                     <label className="field" style={{ flex: 1 }}>
@@ -667,6 +705,7 @@ export default function UsersPage() {
                   })()}
                 </label>
 
+<<<<<<< HEAD
                 <label className="field">
                   <span>{t('session.timeout')}</span>
                   <select value={editSessionTimeout} onChange={e => setEditSessionTimeout(Number(e.target.value))}>
@@ -675,6 +714,8 @@ export default function UsersPage() {
                   <small>{t('session.hint')}</small>
                 </label>
 
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
                 <label className="checkbox-label" style={{ marginTop: 6 }}>
                   <input
                     type="checkbox"

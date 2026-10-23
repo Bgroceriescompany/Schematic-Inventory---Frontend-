@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { api, setToken, getToken } from './api';
+<<<<<<< HEAD
 import { beginAccountSession, watchAccountSession, SESSION_ACTIVITY_KEY, sessionMinutes } from '../utils/accountSession';
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
 const Ctx = createContext(null);
 const USER_KEY = 'store_mapping_user';
@@ -49,6 +52,7 @@ export function AuthProvider({ children }) {
     }
   });
   const [isLoading, setIsLoading] = useState(false);
+<<<<<<< HEAD
   const [sessionExpired, setSessionExpired] = useState(() => localStorage.getItem('sessionExpired') === 'true');
 
   const expireSession = () => {
@@ -115,6 +119,23 @@ export function AuthProvider({ children }) {
         });
     }
     return () => { active = false; };
+=======
+
+  useEffect(() => {
+    if (token && token !== 'offline-demo-token') {
+      api.getMe()
+        .then((userData) => {
+          setUser(userData);
+          localStorage.setItem(USER_KEY, JSON.stringify(userData));
+        })
+        .catch(() => {
+          // Token expired or invalid
+          if (!user) {
+            logout();
+          }
+        });
+    }
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   }, [token]);
 
   const login = async (username, password) => {
@@ -123,9 +144,12 @@ export function AuthProvider({ children }) {
 
     try {
       const res = await api.login(cleanUser, password);
+<<<<<<< HEAD
       beginAccountSession(res.token);
       localStorage.removeItem('sessionExpired');
       setSessionExpired(false);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       setTokenState(res.token);
       setToken(res.token);
       setUser(res.user);
@@ -150,12 +174,17 @@ export function AuthProvider({ children }) {
             role: found.role,
             active: found.active,
             mustChangePassword: found.mustChangePassword,
+<<<<<<< HEAD
             sessionTimeoutMinutes: sessionMinutes(found.sessionTimeoutMinutes),
           };
           const fakeToken = 'offline-demo-token';
           beginAccountSession(fakeToken);
           localStorage.removeItem('sessionExpired');
           setSessionExpired(false);
+=======
+          };
+          const fakeToken = 'offline-demo-token';
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           setTokenState(fakeToken);
           setToken(fakeToken);
           setUser(sessionUser);
@@ -167,17 +196,24 @@ export function AuthProvider({ children }) {
     }
   };
 
+<<<<<<< HEAD
   const logout = (revoke = true) => {
     if (revoke && getToken() && getToken() !== 'offline-demo-token') api.logout().catch(() => {});
+=======
+  const logout = () => {
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
     setTokenState(null);
     setToken(null);
     setUser(null);
     localStorage.removeItem(USER_KEY);
+<<<<<<< HEAD
     localStorage.removeItem(SESSION_ACTIVITY_KEY);
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('sessionExpired');
     setSessionExpired(false);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   };
 
   const changePassword = async (currentPassword, newPassword) => {
@@ -240,7 +276,10 @@ export function AuthProvider({ children }) {
         role: u.role,
         active: u.active,
         mustChangePassword: u.mustChangePassword,
+<<<<<<< HEAD
         sessionTimeoutMinutes: sessionMinutes(u.sessionTimeoutMinutes),
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       }));
     }
   };
@@ -265,7 +304,10 @@ export function AuthProvider({ children }) {
         role: data.role.toUpperCase(),
         active: true,
         mustChangePassword: true, // Required password change on first login!
+<<<<<<< HEAD
         sessionTimeoutMinutes: sessionMinutes(data.sessionTimeoutMinutes),
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       };
       list.push(newRec);
       saveStoredLocalUsers(list);
@@ -276,7 +318,10 @@ export function AuthProvider({ children }) {
         role: newRec.role,
         active: newRec.active,
         mustChangePassword: newRec.mustChangePassword,
+<<<<<<< HEAD
         sessionTimeoutMinutes: newRec.sessionTimeoutMinutes,
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       };
     }
   };
@@ -313,7 +358,10 @@ export function AuthProvider({ children }) {
         role: list[idx].role,
         active: list[idx].active,
         mustChangePassword: list[idx].mustChangePassword,
+<<<<<<< HEAD
         sessionTimeoutMinutes: sessionMinutes(list[idx].sessionTimeoutMinutes),
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       };
     }
   };
@@ -334,7 +382,10 @@ export function AuthProvider({ children }) {
       if (data.fullName !== undefined) list[idx].fullName = data.fullName;
       if (data.role !== undefined) list[idx].role = data.role;
       if (data.active !== undefined) list[idx].active = data.active;
+<<<<<<< HEAD
       if (data.sessionTimeoutMinutes !== undefined) list[idx].sessionTimeoutMinutes = sessionMinutes(data.sessionTimeoutMinutes);
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       saveStoredLocalUsers(list);
 
       if (user && user.id === userId) {
@@ -343,7 +394,10 @@ export function AuthProvider({ children }) {
           fullName: list[idx].fullName,
           role: list[idx].role,
           active: list[idx].active,
+<<<<<<< HEAD
           sessionTimeoutMinutes: sessionMinutes(list[idx].sessionTimeoutMinutes),
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
         };
         setUser(updated);
         localStorage.setItem(USER_KEY, JSON.stringify(updated));
@@ -356,7 +410,10 @@ export function AuthProvider({ children }) {
         role: list[idx].role,
         active: list[idx].active,
         mustChangePassword: list[idx].mustChangePassword,
+<<<<<<< HEAD
         sessionTimeoutMinutes: sessionMinutes(list[idx].sessionTimeoutMinutes),
+=======
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       };
     }
   };
@@ -380,6 +437,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         token,
+<<<<<<< HEAD
         isAuthenticated: !!user && !!token,
         mustChangePassword: !!user?.mustChangePassword,
         isLoading,
@@ -388,6 +446,11 @@ export function AuthProvider({ children }) {
           localStorage.removeItem('sessionExpired');
           setSessionExpired(false);
         },
+=======
+        isAuthenticated: !!user,
+        mustChangePassword: !!user?.mustChangePassword,
+        isLoading,
+>>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
         login,
         logout,
         changePassword,
