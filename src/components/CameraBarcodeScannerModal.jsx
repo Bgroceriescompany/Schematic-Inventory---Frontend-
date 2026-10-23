@@ -7,10 +7,7 @@ import {
   hasMediaDevicesSupport,
   calculateQrBox,
   scanFileOptimized,
-<<<<<<< HEAD
   listActiveCameraDevices,
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 } from '../utils/scannerUtils'
 
 /**
@@ -293,17 +290,10 @@ export function CameraBarcodeScannerModal({
         const isSecure = isSecureCameraContext()
         const hasMediaDevices = hasMediaDevicesSupport()
 
-<<<<<<< HEAD
         if (!isSecure || !hasMediaDevices) {
           setIsLoading(false)
           setErrorMsg(
             'Live camera scanning needs a trusted HTTPS connection and camera permission. On iPhone, open this page in Safari and allow Camera access. You can also try Scan Photo below.'
-=======
-        if (!isSecure && !hasMediaDevices) {
-          setIsLoading(false)
-          setErrorMsg(
-            'Apple iOS requires HTTPS for live camera streaming over Wi-Fi (http://...). Tap "📸 Open iPhone Camera & Scan" below to snap and scan directly (works 100% on HTTP!), or launch with "npm run dev:https" on your PC.'
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           )
           return
         }
@@ -406,10 +396,7 @@ export function CameraBarcodeScannerModal({
             )
             started = true
           } catch (devErr) {
-<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(devErr?.name || devErr))) throw devErr;
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
             console.warn('Direct deviceId start failed, auto-falling back to facingMode:', devErr)
           }
         }
@@ -426,10 +413,7 @@ export function CameraBarcodeScannerModal({
             )
             started = true
           } catch (err1) {
-<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err1?.name || err1))) throw err1;
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
             console.warn('Attempt 1 standard facingMode failed:', err1)
           }
 
@@ -444,10 +428,7 @@ export function CameraBarcodeScannerModal({
               );
               started = true
             } catch (err2) {
-<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err2?.name || err2))) throw err2;
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               console.warn('Attempt 2 exact facingMode failed:', err2)
             }
           }
@@ -476,10 +457,7 @@ export function CameraBarcodeScannerModal({
                 started = true
               }
             } catch (err3) {
-<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err3?.name || err3))) throw err3;
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               console.warn('Attempt 3 enumerated deviceId failed:', err3)
             }
           }
@@ -497,10 +475,7 @@ export function CameraBarcodeScannerModal({
               started = true;
               setFacingMode(fallbackFacing);
             } catch (err4) {
-<<<<<<< HEAD
             if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err4?.name || err4))) throw err4;
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
               console.warn('Attempt 4 fallback facingMode failed:', err4);
             }
           }
@@ -559,11 +534,7 @@ export function CameraBarcodeScannerModal({
 
         // Refresh and sanitize camera list safely AFTER permission is granted
         try {
-<<<<<<< HEAD
           const refreshedList = await listActiveCameraDevices()
-=======
-          const refreshedList = await Html5Qrcode.getCameras()
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
           const sanitized = sanitizeCameraList(refreshedList)
           setCameras(sanitized)
         } catch {
@@ -716,13 +687,10 @@ export function CameraBarcodeScannerModal({
   useEffect(() => {
     let mounted = true
     if (isOpen) {
-<<<<<<< HEAD
       if (isIOS) {
         setIsLoading(false);
         return () => { mounted = false; stopScanner(); };
       }
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       const t = setTimeout(() => {
         if (mounted) startScanner()
       }, 60)
@@ -738,11 +706,7 @@ export function CameraBarcodeScannerModal({
       mounted = false
       stopScanner()
     }
-<<<<<<< HEAD
   }, [isOpen, startScanner, stopScanner, isIOS])
-=======
-  }, [isOpen, startScanner, stopScanner])
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 
   // Keydown Escape
   useEffect(() => {

@@ -41,15 +41,12 @@ function harness(file, imports = {}, stored = {}, browser = {}, development = tr
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name in imports) return imports[name];
-<<<<<<< HEAD
       if (name === '../utils/accountSession') {
         const sessionModule = { exports: {} };
         const code = transformSync(fs.readFileSync(path.join(__dirname, '../src/utils/accountSession.js'), 'utf8'), { format: 'cjs' }).code;
         vm.runInNewContext(code, { module: sessionModule, exports: sessionModule.exports, localStorage });
         return sessionModule.exports;
       }
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       throw new Error(`Unexpected import: ${name}`);
     },
   });
@@ -85,11 +82,7 @@ test('online user operations surface server failures without changing a local di
 });
 
 test('successful edits and resets of the signed-in user refresh the session', async () => {
-<<<<<<< HEAD
   const updated = { ...session, fullName: 'Updated Operator', sessionTimeoutMinutes: 10 };
-=======
-  const updated = { ...session, fullName: 'Updated Operator' };
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   const h = authHarness('real-token', {
     updateUser: async () => updated,
     resetPassword: async () => ({ ...updated, mustChangePassword: true }),
@@ -97,15 +90,11 @@ test('successful edits and resets of the signed-in user refresh the session', as
   const auth = h.render('AuthProvider').props.value;
   await auth.updateUser(7, { fullName: updated.fullName });
   assert.equal(JSON.parse(h.storage.get('store_mapping_user')).fullName, updated.fullName);
-<<<<<<< HEAD
   assert.equal(JSON.parse(h.storage.get('store_mapping_user')).sessionTimeoutMinutes, 10);
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   await auth.resetUserPassword(7, 'temp123');
   assert.equal(JSON.parse(h.storage.get('store_mapping_user')).mustChangePassword, true);
 });
 
-<<<<<<< HEAD
 test('timeout events clear the live auth state and show an expired-session message', () => {
   const listeners = new Map();
   const h = harness('mapping/auth.jsx', { './api': { api: {}, getToken: () => 'real-token', setToken() {} } }, {
@@ -122,8 +111,6 @@ test('timeout events clear the live auth state and show an expired-session messa
   cleanup(); assert.equal(listeners.size, 0);
 });
 
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
 test('offline account changes persist, and deleted demo users stay deleted', async () => {
   const h = authHarness('offline-demo-token', {}, [
     { ...session, password: 'temp123' },
@@ -132,14 +119,9 @@ test('offline account changes persist, and deleted demo users stay deleted', asy
   const auth = h.render('AuthProvider').props.value;
   await auth.deleteUser(2);
   assert.equal((await auth.getUsers()).some((u) => u.username === 'staff'), false);
-<<<<<<< HEAD
   await auth.createUser({ username: 'new', fullName: 'New User', password: 'temp123', role: 'SHELF_STAFF', sessionTimeoutMinutes: 1 });
   assert.equal((await auth.getUsers()).find((u) => u.username === 'new').mustChangePassword, true);
   assert.equal((await auth.getUsers()).find((u) => u.username === 'new').sessionTimeoutMinutes, 1);
-=======
-  await auth.createUser({ username: 'new', fullName: 'New User', password: 'temp123', role: 'SHELF_STAFF' });
-  assert.equal((await auth.getUsers()).find((u) => u.username === 'new').mustChangePassword, true);
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   await assert.rejects(() => auth.createUser({ username: 'new', fullName: 'New User', password: 'temp123', role: 'SHELF_STAFF' }), /already exists/);
 });
 

@@ -17,10 +17,7 @@ export const purgeAllOperationalData = () => {
     const preservedExactKeys = new Set([
       'store_mapping_token',
       'store_mapping_user',
-<<<<<<< HEAD
       'store_mapping_session_activity',
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
       'store_mapping_local_users',
       'token',
       'user',

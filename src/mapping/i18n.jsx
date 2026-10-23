@@ -7,7 +7,6 @@ const dict = {
   'app.title': { en: "B'Groceries", km: "B'Groceries" },
   'app.subtitle': { en: 'Store Location Mapping & Refill System', km: 'ប្រព័ន្ធកំណត់ទីតាំង និងបំពេញស្តុកទំនិញ' },
   'app.subtitleShort': { en: 'Location Mapping & Refill', km: 'កំណត់ទីតាំង & បំពេញស្តុក' },
-<<<<<<< HEAD
   'session.timeout': { en: 'Session timeout', km: 'រយៈពេលផុតកំណត់សម័យ' },
   'session.expiredTitle': { en: 'Session timed out', km: 'សម័យបានផុតកំណត់' },
   'session.expiredPopup': { en: 'Your session has expired and you have been signed out. Please sign in again to continue.', km: 'សម័យរបស់អ្នកបានផុតកំណត់ ហើយអ្នកបានចាកចេញពីប្រព័ន្ធ។ សូមចូលម្តងទៀតដើម្បីបន្ត។' },
@@ -15,8 +14,6 @@ const dict = {
   'session.minutes': { en: '{count} min', km: '{count} នាទី' },
   'session.hint': { en: 'Automatically sign out after this period of inactivity. Applies to this account on every device.', km: 'ចាកចេញដោយស្វ័យប្រវត្តិបន្ទាប់ពីអសកម្មតាមរយៈពេលនេះ។ អនុវត្តចំពោះគណនីនេះលើគ្រប់ឧបករណ៍។' },
   'session.expired': { en: 'Your session has expired. Please sign in again.', km: 'សម័យរបស់អ្នកបានផុតកំណត់។ សូមចូលម្តងទៀត។' },
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   'nav.dashboard': { en: 'Dashboard', km: 'ផ្ទាំងគ្រប់គ្រង' },
   'nav.locations': { en: 'Locations', km: 'ទីតាំង' },
   'nav.stock': { en: 'Stock', km: 'ស្តុកទំនិញ' },
@@ -43,7 +40,6 @@ const dict = {
   },
   'login.username': { en: 'Username', km: 'ឈ្មោះគណនី' },
   'login.password': { en: 'Password', km: 'ពាក្យសម្ងាត់' },
-<<<<<<< HEAD
   'login.forgotPassword': { en: 'Forgot password?', km: 'ភ្លេចពាក្យសម្ងាត់?' },
   'login.accountSupport': { en: 'Account support', km: 'ជំនួយគណនី' },
   'login.closeHelp': { en: 'Close password help', km: 'បិទជំនួយពាក្យសម្ងាត់' },
@@ -53,8 +49,6 @@ const dict = {
   'login.shareUsername': { en: 'Have your username ready so Admin IT can find your account.', km: 'សូមត្រៀមឈ្មោះអ្នកប្រើប្រាស់ ដើម្បីឱ្យ Admin IT អាចស្វែងរកគណនីរបស់អ្នក។' },
   'login.backToSignIn': { en: 'Back to sign in', km: 'ត្រឡប់ទៅចូលប្រព័ន្ធ' },
   'login.contactAdminIT': { en: 'Please contact Admin IT to reset your password.', km: 'សូមទាក់ទង Admin IT ដើម្បីកំណត់ពាក្យសម្ងាត់របស់អ្នកឡើងវិញ។' },
-=======
->>>>>>> 44da3db26ead1f1006817e6ed1f5c02072001278
   'login.showPassword': { en: 'Show password', km: 'បង្ហាញពាក្យសម្ងាត់' },
   'login.hidePassword': { en: 'Hide password', km: 'លាក់ពាក្យសម្ងាត់' },
   'login.rememberMe': { en: 'Remember me', km: 'ចងចាំខ្ញុំ' },
