@@ -1,0 +1,30 @@
+.roles-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.roles-overview > span { padding: 14px; border: 1px solid var(--border, #dbe2ea); border-radius: 12px; }
+.roles-overview strong { display: block; font-size: 24px; }
+.roles-directory-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.roles-directory-toolbar input { flex: 1 1 220px; min-width: 0; }
+.roles-directory-toolbar input, .roles-directory-toolbar select { padding: 10px 12px; border: 1px solid var(--border, #dbe2ea); border-radius: 8px; color: inherit; background: var(--surface, #fff); font: inherit; }
+.roles-members { margin: 12px 0; font-size: 13px; }
+.roles-members summary { cursor: pointer; font-weight: 600; }
+.roles-members ul { list-style: none; padding: 0; max-height: 180px; overflow: auto; }
+.roles-members li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border, #dbe2ea); }
+.roles-members small { opacity: .75; }
+.roles-empty { padding: 28px; text-align: center; }
+.roles-modal-card .roles-list-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.roles-modal-card .role-item-card { min-width: 0; }
+.roles-modal-card .role-item-head { flex-direction: column; align-items: stretch; gap: 14px; }
+.roles-modal-card .role-item-badge-wrap { min-width: 0; align-items: flex-start; }
+.roles-modal-card .role-item-badge-wrap .role-chip { max-width: 100%; min-width: 0; white-space: normal; }
+.roles-modal-card .role-item-badge-wrap .role-name { min-width: 0; overflow-wrap: anywhere; }
+.roles-modal-card .role-item-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.roles-modal-card .role-item-actions button { min-height: 34px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface, #fff); }
+.roles-modal-card .role-item-actions .btn { padding: 6px 12px; font-size: 12px; }
+.roles-modal-card .role-item-actions .icon-btn { width: 34px; height: 34px; }
+.roles-modal-card .role-item-meta { flex-wrap: wrap; align-items: flex-start; }
+.roles-modal-card .role-id-code { min-width: 0; overflow-wrap: anywhere; }
+.roles-modal-card .role-item-desc { overflow-wrap: anywhere; }
+.roles-modal-card .roles-directory-toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(130px, .55fr) minmax(130px, .55fr) auto; margin-bottom: 14px; }
+.roles-modal-card .roles-directory-toolbar > * { min-width: 0; width: 100%; }
+@media (max-width: 800px) { .roles-modal-card .roles-directory-toolbar { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .roles-modal-card .roles-directory-toolbar { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .roles-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } .roles-directory-toolbar > * { width: 100%; } }

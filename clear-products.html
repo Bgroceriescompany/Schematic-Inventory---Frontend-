@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clear Products Data - B'Groceries</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .warning {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      padding: 15px;
+      border-radius: 4px;
+      margin: 20px 0;
+      color: #856404;
+    }
+    .info {
+      background: #d1ecf1;
+      border: 1px solid #17a2b8;
+      padding: 15px;
+      border-radius: 4px;
+      margin: 20px 0;
+      color: #0c5460;
+    }
+    .success {
+      background: #d4edda;
+      border: 1px solid #28a745;
+      padding: 15px;
+      border-radius: 4px;
+      margin: 20px 0;
+      color: #155724;
+    }
+    button {
+      background: #dc3545;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 10px 10px 10px 0;
+    }
+    button:hover {
+      background: #c82333;
+    }
+    button.secondary {
+      background: #6c757d;
+    }
+    button.secondary:hover {
+      background: #5a6268;
+    }
+    .stats {
+      margin: 20px 0;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 4px;
+    }
+    .stats div {
+      margin: 8px 0;
+      font-family: 'Courier New', monospace;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🗑️ Clear Products Data</h1>
+    <p>This utility will clear all products data from localStorage while preserving other data.</p>
+
+    <div class="warning">
+      <strong>⚠️ Warning:</strong> This action will clear all products from the database. This operation cannot be undone unless you have a backup.
+    </div>
+
+    <div id="currentStats" class="stats">
+      <strong>Current Data:</strong>
+      <div id="statsContent">Loading...</div>
+    </div>
+
+    <div class="info">
+      <strong>What will be cleared:</strong>
+      <ul>
+        <li>All products from the main database (store-mapping-db-v2)</li>
+        <li>Product assignments from blocks</li>
+        <li>Product assignments from location codes</li>
+        <li>Extended product metadata (bg_products_extended_meta_v1)</li>
+        <li>Stock module collections (bgs-stock-* keys)</li>
+      </ul>
+      <strong>What will be preserved:</strong>
+      <ul>
+        <li>Zones, Tables, Floors, Blocks structure</li>
+        <li>Location codes (structure only)</li>
+        <li>Mappings between store and stock areas</li>
+        <li>User authentication and settings</li>
+      </ul>
+    </div>
+
+    <button id="clearBtn" onclick="clearProducts()">Clear Products Data</button>
+    <button class="secondary" onclick="showBackup()">Show Backup JSON</button>
+    <button class="secondary" onclick="location.reload()">Refresh Stats</button>
+
+    <div id="result" class="hidden"></div>
+    <div id="backup" class="hidden"></div>
+  </div>
+
+  <script>
+    // Display current stats
+    function displayStats() {
+      try {
+        const dbRaw = localStorage.getItem('store-mapping-db-v2');
+        const db = dbRaw ? JSON.parse(dbRaw) : null;
+
+        const productMeta = localStorage.getItem('bg_products_extended_meta_v1');
+        const metaCount = productMeta ? Object.keys(JSON.parse(productMeta)).length : 0;
+
+        // Count stock collections
+        const stockKeys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith('bgs-stock-')) {
+            stockKeys.push(key);
+          }
+        }
+
+        let html = '<div>📦 Products in database: ' + (db ? db.products.length : 0) + '</div>';
+        html += '<div>🏷️ Blocks with products assigned: ' + (db ? db.blocks.filter(b => b.productId).length : 0) + '</div>';
+        html += '<div>📍 Location codes with products: ' + (db && db.locationCodes ? db.locationCodes.filter(l => l.productId).length : 0) + '</div>';
+        html += '<div>📋 Extended metadata entries: ' + metaCount + '</div>';
+        html += '<div>🗃️ Stock collections: ' + stockKeys.length + '</div>';
+        html += '<div style="margin-top:10px; color: #6c757d;">Zones: ' + (db ? db.zones.length : 0) + ' | Tables: ' + (db ? db.tables.length : 0) + ' | Floors: ' + (db ? db.floors.length : 0) + ' | Blocks: ' + (db ? db.blocks.length : 0) + '</div>';
+
+        document.getElementById('statsContent').innerHTML = html;
+      } catch (e) {
+        document.getElementById('statsContent').innerHTML = '<div style="color: red;">Error loading stats: ' + e.message + '</div>';
+      }
+    }
+
+    function clearProducts() {
+      if (!confirm('Are you sure you want to clear all products data? This cannot be undone!')) {
+        return;
+      }
+
+      try {
+        // 1. Clear products from main database
+        const dbRaw = localStorage.getItem('store-mapping-db-v2');
+        if (dbRaw) {
+          const db = JSON.parse(dbRaw);
+          const originalProductCount = db.products.length;
+          const blocksWithProducts = db.blocks.filter(b => b.productId).length;
+          const locationCodesWithProducts = db.locationCodes ? db.locationCodes.filter(l => l.productId).length : 0;
+
+          // Clear products array
+          db.products = [];
+
+          // Remove product assignments from blocks
+          db.blocks.forEach(block => {
+            if (block.productId) {
+              delete block.productId;
+            }
+          });
+
+          // Remove product assignments from location codes
+          if (db.locationCodes) {
+            db.locationCodes.forEach(loc => {
+              if (loc.productId) {
+                delete loc.productId;
+              }
+            });
+          }
+
+          // Save back to localStorage
+          localStorage.setItem('store-mapping-db-v2', JSON.stringify(db));
+
+          // 2. Clear extended product metadata
+          localStorage.removeItem('bg_products_extended_meta_v1');
+
+          // 3. Clear stock module collections
+          const stockKeys = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('bgs-stock-')) {
+              stockKeys.push(key);
+            }
+          }
+          stockKeys.forEach(key => localStorage.removeItem(key));
+
+          // Show success message
+          const result = document.getElementById('result');
+          result.className = 'success';
+          result.innerHTML = '<strong>✅ Products cleared successfully!</strong><br><br>' +
+            'Cleared:<br>' +
+            '- ' + originalProductCount + ' products<br>' +
+            '- ' + blocksWithProducts + ' product assignments from blocks<br>' +
+            '- ' + locationCodesWithProducts + ' product assignments from location codes<br>' +
+            '- Extended product metadata<br>' +
+            '- ' + stockKeys.length + ' stock collection(s)<br><br>' +
+            'Preserved:<br>' +
+            '- ' + db.zones.length + ' zones<br>' +
+            '- ' + db.tables.length + ' tables<br>' +
+            '- ' + db.floors.length + ' floors<br>' +
+            '- ' + db.blocks.length + ' blocks<br>' +
+            '- ' + db.mappings.length + ' mappings<br>' +
+            '- ' + (db.locationCodes ? db.locationCodes.length : 0) + ' location codes';
+
+          // Refresh stats
+          displayStats();
+        } else {
+          alert('No database found in localStorage');
+        }
+      } catch (e) {
+        const result = document.getElementById('result');
+        result.className = 'warning';
+        result.innerHTML = '<strong>❌ Error:</strong> ' + e.message;
+      }
+
+      document.getElementById('result').classList.remove('hidden');
+    }
+
+    function showBackup() {
+      try {
+        const dbRaw = localStorage.getItem('store-mapping-db-v2');
+        const backup = document.getElementById('backup');
+
+        if (dbRaw) {
+          const db = JSON.parse(dbRaw);
+          backup.innerHTML = '<h3>Current Database Backup (JSON)</h3>' +
+            '<textarea style="width:100%;height:300px;font-family:monospace;font-size:12px;">' +
+            JSON.stringify(db, null, 2) + '</textarea>' +
+            '<p><small>Copy this JSON to save a backup before clearing products.</small></p>';
+          backup.classList.remove('hidden');
+        } else {
+          alert('No database found');
+        }
+      } catch (e) {
+        alert('Error creating backup: ' + e.message);
+      }
+    }
+
+    // Load stats on page load
+    displayStats();
+  </script>
+</body>
+</html>

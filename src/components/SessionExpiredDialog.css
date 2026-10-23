@@ -1,0 +1,18 @@
+.session-expired-dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #172b24;
+  box-shadow: 0 24px 80px #0005;
+}
+.session-expired-dialog::backdrop { background: #0f172ab3; }
+.session-expired-dialog .modal-header,
+.session-expired-dialog .modal-body,
+.session-expired-dialog .modal-footer { padding: 20px 24px; }
+.session-expired-dialog h2 { margin: 0; font-size: 22px; }
+.session-expired-dialog p { margin: 0; line-height: 1.6; }
+.session-expired-dialog .modal-footer { display: flex; justify-content: flex-end; }

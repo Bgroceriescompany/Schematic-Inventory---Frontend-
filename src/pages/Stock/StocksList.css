@@ -1,0 +1,112 @@
+/* ===== STOCKS LIST - STYLES ===== */
+
+/* Scrollbar for list sections */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Horizontal scroll for table */
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+
+/* Focus styles */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #FF9900;
+  outline-offset: 2px;
+}
+
+/* Low stock indicator */
+.low-stock-badge {
+  animation: pulse-low-stock 2s ease-in-out infinite;
+}
+
+@keyframes pulse-low-stock {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Stock row hover */
+.stock-row {
+  transition: background-color 0.1s;
+}
+
+/* Column chooser modal */
+.column-chooser-item {
+  transition: background-color 0.1s;
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .stocks-filter-bar {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .stocks-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+
+/* ===== LIGHT MODE ENHANCEMENTS ===== */
+.light-theme .scrollbar-thin::-webkit-scrollbar-track,
+[data-theme="light"] .scrollbar-thin::-webkit-scrollbar-track,
+.light-theme .overflow-x-auto::-webkit-scrollbar-track,
+[data-theme="light"] .overflow-x-auto::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.light-theme .scrollbar-thin::-webkit-scrollbar-thumb,
+[data-theme="light"] .scrollbar-thin::-webkit-scrollbar-thumb,
+.light-theme .overflow-x-auto::-webkit-scrollbar-thumb,
+[data-theme="light"] .overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.light-theme .scrollbar-thin::-webkit-scrollbar-thumb:hover,
+[data-theme="light"] .scrollbar-thin::-webkit-scrollbar-thumb:hover,
+.light-theme .overflow-x-auto::-webkit-scrollbar-thumb:hover,
+[data-theme="light"] .overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Crisp high-contrast text in light mode for all products catalog */
+.light-theme table th,
+[data-theme="light"] table th {
+  color: #0f172a !important;
+  font-weight: 800;
+}
+
+.light-theme table td,
+[data-theme="light"] table td {
+  color: #0f172a !important;
+}
+

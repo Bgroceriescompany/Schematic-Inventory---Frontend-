@@ -1,0 +1,24 @@
+/* Keep the header and body in one native table layout despite the grid utility. */
+table.users-accounts-table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+.users-accounts-table thead { display: table-header-group; }
+.users-accounts-table tbody { display: table-row-group; }
+.users-accounts-table tr { display: table-row; }
+.users-accounts-table th,
+.users-accounts-table td {
+  display: table-cell;
+  text-align: left;
+  vertical-align: middle;
+}
+.users-accounts-table th:last-child,
+.users-accounts-table .users-actions-cell { text-align: right; }
+.users-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}

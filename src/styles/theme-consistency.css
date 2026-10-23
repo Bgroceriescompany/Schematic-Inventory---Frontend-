@@ -1,0 +1,106 @@
+/* Final shared theme contract. Screen-only rules preserve label and report paper colours. */
+@media screen {
+  html[data-theme='light'], body[data-theme='light'] {
+    --background: #f3f6fa;
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-sunken: #edf2f7;
+    --card-bg: #ffffff;
+    --text: #243247;
+    --foreground: #18263b;
+    --text-heading: #18263b;
+    --text-muted: #52647b;
+    --text-subtle: #566880;
+    --border: #d5deea;
+    --border-strong: #a9b8cc;
+    --border-subtle: #e5ebf3;
+    --primary-dark: #426d0a;
+    --primary-light: #edf6df;
+    --focus-color: #527f10;
+    --on-primary: #162600;
+    --hover-bg: #e8eff5;
+    --hover-border: #a9b8cc;
+    --scroll-track: #edf2f7;
+    --scroll-thumb: #a4b3c7;
+    --ring: 0 0 0 3px #77bc1f35;
+  }
+  html[data-theme='dark'], body[data-theme='dark'] {
+    --background: #0c1420;
+    --bg: #0c1420;
+    --surface: #152132;
+    --surface-elevated: #1c2b3e;
+    --surface-sunken: #101b2a;
+    --card-bg: #152132;
+    --text: #dce6f3;
+    --foreground: #edf3fc;
+    --text-heading: #f1f6ff;
+    --text-muted: #adbed3;
+    --text-subtle: #9bafc7;
+    --border: #30435b;
+    --border-strong: #536b88;
+    --border-subtle: #26374c;
+    --primary-dark: #afe16b;
+    --primary-light: #233619;
+    --focus-color: #a8dd60;
+    --on-primary: #162600;
+    --hover-bg: #22344b;
+    --hover-border: #536b88;
+    --scroll-track: #101b2a;
+    --scroll-thumb: #536b88;
+    --ring: 0 0 0 3px #a8dd6038;
+  }
+  html[data-theme] body { background: var(--background); color: var(--text); }
+  html[data-theme] :is(.card, .panel, .dash-panel, .stat-card, .modal-panel, .modal-content, .dropdown-menu, .popover) {
+    background-color: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  html[data-theme] :is(.modal-overlay, .modal-backdrop) { background: #020617a6; }
+  html[data-theme] :is(.modal-panel, .modal-content) { box-shadow: var(--shadow-xl); }
+  html[data-theme] :is(.text-muted, .text-subtle, .muted, .subtle) { color: var(--text-muted); }
+  /* Older stock pages use neutral utilities directly; map them to the current palette. */
+  html[data-theme] :is(.text-slate-400, .text-slate-500, .text-gray-400, .text-gray-500) { color: var(--text-muted); }
+  html[data-theme] :is(.text-slate-600, .text-slate-700, .text-slate-800, .text-slate-900, .text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900) { color: var(--text); }
+  html[data-theme='light'] :is(.text-slate-200, .text-slate-300, .text-gray-200, .text-gray-300) { color: var(--text-muted); }
+  html[data-theme] :is(.bg-white, .bg-slate-800, .bg-slate-900) { background-color: var(--surface); }
+  html[data-theme] :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background-color: var(--surface-sunken); }
+  html[data-theme] :is(.bg-slate-800, .bg-slate-900).text-white { color: var(--text); }
+  html[data-theme] :is(.border-slate-100, .border-slate-200, .border-slate-700, .border-slate-800, .border-gray-200, .border-gray-700) { border-color: var(--border); }
+  html[data-theme] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']), textarea, select) {
+    background-color: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+    caret-color: var(--foreground);
+  }
+  html[data-theme] :is(input, textarea)::placeholder { color: var(--text-subtle); opacity: 1; }
+  html[data-theme] select option, html[data-theme] select optgroup { background: var(--surface) !important; color: var(--text) !important; }
+  html[data-theme] :is(input, textarea, select):disabled { background-color: var(--surface-sunken); color: var(--text-muted); cursor: not-allowed; }
+  html[data-theme] :is(input, textarea)[readonly] { background-color: var(--surface-sunken); }
+  html[data-theme] :is(input[type='checkbox'], input[type='radio'], input[type='range']) { accent-color: var(--primary-dark); }
+  html[data-theme] :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
+  html[data-theme] :is(input, select, textarea):focus-visible { box-shadow: var(--ring); }
+  html[data-theme] :is(.btn.primary, .primary-btn, .area-action.primary) { color: var(--on-primary); }
+  html[data-theme] :is(.ghost-btn, .data-table-row):hover { background-color: var(--hover-bg); color: var(--text); border-color: var(--border-strong); }
+  html[data-theme] :is(.scrollbar-thin, .overflow-x-auto, .table-responsive, .rar-scrollbar) { scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+  html[data-theme] :is(.scrollbar-thin, .overflow-x-auto, .table-responsive, .rar-scrollbar)::-webkit-scrollbar-track { background: var(--scroll-track); }
+  html[data-theme] :is(.scrollbar-thin, .overflow-x-auto, .table-responsive, .rar-scrollbar)::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 8px; }
+  html[data-theme] .reports-page-container { --report-panel: var(--surface); --report-muted: var(--text-muted); --report-line: var(--border); --report-ink: var(--foreground); }
+  html[data-theme] .dashboard-stock-overview { background: var(--surface); color: var(--text); border-color: var(--border); }
+  html[data-theme] :is(.report-reading-guide p, .report-reading-guide span, .report-detail-grid span) { color: var(--text-muted); }
+  html[data-theme] .product-picture-dialog { background: var(--surface-elevated); color: var(--text); }
+  html[data-theme] .product-picture-dialog-heading button { background: var(--surface-sunken); color: var(--text); }
+  html[data-theme] .product-picture.placeholder { background: var(--surface-sunken); color: var(--text-muted); }
+  html[data-theme='dark'] :is(.report-area-badge.store, .report-view-switch button[aria-pressed='true']) { color: #b2e67a; }
+  html[data-theme='dark'] .report-area-badge.stock_room { color: #95c6ff; }
+  html[data-theme='dark'] .report-area-badge.warehouse { color: #d4b1ff; }
+  html[data-theme='light'] .report-area-badge.store { color: #426d0a; }
+  html[data-theme='light'] .report-area-badge.stock_room { color: #1d4ed8; }
+  html[data-theme='light'] .report-area-badge.warehouse { color: #7e22ce; }
+  html[data-theme] .dashboard-stock-error { color: var(--warning-text); }
+  ::selection { background: #77bc1f55; color: inherit; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

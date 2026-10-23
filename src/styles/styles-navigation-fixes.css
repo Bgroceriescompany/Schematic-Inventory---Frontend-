@@ -1,0 +1,556 @@
+/* ========================================================
+   NAVIGATION BAR LAYOUT FIXES - Desktop & Mobile
+   Fixed: Container overflow, element clipping, z-index overlaps
+   ======================================================== */
+
+/* ========================================================
+   DESKTOP NAVIGATION BAR FIXES
+   ======================================================== */
+
+/* Topbar container - prevent overflow and ensure proper flex layout */
+.topbar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  position: relative;
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: clamp(12px, 2vw, 24px);
+  flex-wrap: nowrap;
+}
+
+/* Topbar right section - prevent overflow and clipping */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 12px);
+  margin-left: auto;
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+
+/* User profile section - prevent detachment */
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 8px);
+  cursor: pointer;
+  transition: background 0.15s var(--ease, ease);
+  border: 1px solid transparent;
+  flex-shrink: 0;
+  min-width: fit-content;
+  white-space: nowrap;
+}
+
+.user-profile:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .user-profile:hover {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+/* User info text - prevent overflow */
+.user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  max-width: 180px;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+  font-family: var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .user-name {
+  color: var(--text-heading, #232F3F);
+}
+
+.user-role-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted, #94a3b8);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Logout button - ensure visibility */
+.topbar-logout-btn,
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 13px;
+  font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+/* ========================================================
+   MOBILE DRAWER NAVIGATION FIXES
+   ======================================================== */
+
+/* Mobile drawer backdrop */
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeInDrawer 0.2s ease-out;
+}
+
+[data-theme='light'] .mobile-drawer-backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/* Mobile drawer container */
+.mobile-drawer {
+  width: min(320px, 86vw);
+  height: 100%;
+  background: var(--card-bg, #ffffff);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.35);
+  animation: slideInDrawer 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+  position: relative;
+}
+
+[data-theme='dark'] .mobile-drawer {
+  background: #131824;
+  border-left-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Mobile drawer header - clean flex layout */
+.mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  min-height: 64px;
+  gap: 12px;
+}
+
+[data-theme='dark'] .mobile-drawer-head {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.mobile-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Mobile drawer body - proper scroll containment */
+.mobile-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* User card in mobile drawer - clean layout */
+.mobile-drawer-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+  position: relative;
+  min-height: 76px;
+}
+
+[data-theme='dark'] .mobile-drawer-user {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.mobile-drawer-user.clickable:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme='dark'] .mobile-drawer-user.clickable:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mobile-drawer-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-drawer-user strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-heading, #232F3F);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-theme='dark'] .mobile-drawer-user strong {
+  color: #ffffff;
+}
+
+.mobile-drawer-role {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Settings button in user card */
+.mobile-drawer-user .settings-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Mobile quick actions - organized flex layout, NO overlapping */
+.mobile-quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+[data-theme='dark'] .mobile-quick-actions {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Top row: Theme toggle and language switcher */
+.mobile-quick-actions > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Language switcher in mobile drawer - proper sizing */
+.mobile-quick-actions .lang-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 8px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  flex: 1;
+  min-width: 120px;
+  max-width: 200px;
+}
+
+[data-theme='dark'] .mobile-quick-actions .lang-switcher {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.mobile-quick-actions .lang-btn {
+  flex: 1;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.mobile-quick-actions .lang-btn.active {
+  background: var(--primary, #77BC1F);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.mobile-quick-actions .lang-btn:hover:not(.active) {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--text);
+}
+
+[data-theme='dark'] .mobile-quick-actions .lang-btn:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Status indicator in mobile drawer */
+.mobile-quick-actions .status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+[data-theme='dark'] .mobile-quick-actions .status-indicator {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Mobile navigation links */
+.mobile-drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 12px 0;
+}
+
+.mobile-nav-title {
+  padding: 8px 18px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #64748b);
+}
+
+.mobile-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+
+.mobile-nav-item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme='dark'] .mobile-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mobile-nav-item.active {
+  background: rgba(119, 188, 31, 0.08);
+  color: var(--primary-dark, #4f8a12);
+  font-weight: 700;
+}
+
+[data-theme='dark'] .mobile-nav-item.active {
+  background: rgba(163, 230, 53, 0.12);
+  color: #a3e635;
+}
+
+.mobile-nav-ico {
+  flex-shrink: 0;
+}
+
+.mobile-nav-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-nav-item .active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary, #77BC1F);
+  flex-shrink: 0;
+}
+
+/* Mobile drawer footer */
+.mobile-drawer-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.02);
+  flex-shrink: 0;
+}
+
+[data-theme='dark'] .mobile-drawer-foot {
+  background: rgba(255, 255, 255, 0.02);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ========================================================
+   RESPONSIVE BREAKPOINTS
+   ======================================================== */
+
+/* Desktop: Large screens */
+@media (min-width: 1367px) {
+  .topbar-inner {
+    gap: 24px;
+  }
+
+  .topbar-right {
+    gap: 14px;
+  }
+}
+
+/* Desktop: Standard screens */
+@media (min-width: 1025px) and (max-width: 1366px) {
+  .topbar-inner {
+    gap: 18px;
+  }
+
+  .topbar-right {
+    gap: 10px;
+  }
+
+  .user-info {
+    max-width: 140px;
+  }
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .topbar-inner {
+    gap: 12px;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .user-info {
+    max-width: 120px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .topbar-inner {
+    gap: 8px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  /* Ensure mobile drawer is properly sized */
+  .mobile-drawer {
+    max-width: 90vw;
+  }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+  .mobile-drawer {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .mobile-drawer-head,
+  .mobile-drawer-user,
+  .mobile-quick-actions,
+  .mobile-drawer-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .mobile-nav-item {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .mobile-nav-title {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* ========================================================
+   ANIMATION KEYFRAMES
+   ======================================================== */
+
+@keyframes fadeInDrawer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInDrawer {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ========================================================
+   PRINT STYLES - Hide navigation elements
+   ======================================================== */
+
+@media print {
+  .mobile-drawer-backdrop,
+  .mobile-drawer {
+    display: none !important;
+  }
+}
