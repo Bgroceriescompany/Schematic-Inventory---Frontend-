@@ -579,7 +579,7 @@ export default function ReportsPage({ onNavigateTab }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('Search by code, barcode, product, location, or note…', 'ស្វែងរកតាមកូដ បារកូដ ឈ្មោះ ទីតាំង ឬចំណាំ…')}
-              className={`w-full h-10 rounded-xl border pl-10 pr-9 text-xs font-medium outline-none transition focus:border-[#77BC1F] ${
+              className={`w-full h-10 rounded-xl border pl-10 pr-9 text-xs font-medium outline-none transition focus:border-primary ${
                 isDark ? 'border-slate-700 bg-slate-900 text-white placeholder:text-slate-500' : 'border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400'
               }`}
             />
@@ -604,7 +604,7 @@ export default function ReportsPage({ onNavigateTab }) {
                   onClick={() => setDateFilter(d)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border ${
                     dateFilter === d
-                      ? 'bg-[#77BC1F] text-white border-[#77BC1F]'
+                      ? 'bg-primary text-white border-primary'
                       : isDark
                       ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -627,7 +627,7 @@ export default function ReportsPage({ onNavigateTab }) {
                 type="date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                className={`h-9 px-2.5 rounded-lg border text-xs outline-none focus:border-[#77BC1F] ${
+                className={`h-9 px-2.5 rounded-lg border text-xs outline-none focus:border-primary ${
                   isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-900'
                 }`}
               />
@@ -636,7 +636,7 @@ export default function ReportsPage({ onNavigateTab }) {
                 type="date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
-                className={`h-9 px-2.5 rounded-lg border text-xs outline-none focus:border-[#77BC1F] ${
+                className={`h-9 px-2.5 rounded-lg border text-xs outline-none focus:border-primary ${
                   isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-900'
                 }`}
               />
@@ -648,7 +648,7 @@ export default function ReportsPage({ onNavigateTab }) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className={`h-10 px-3 rounded-xl border text-xs font-semibold outline-none focus:border-[#77BC1F] ${
+              className={`h-10 px-3 rounded-xl border text-xs font-semibold outline-none focus:border-primary ${
                 isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'
               }`}
             >
@@ -786,7 +786,7 @@ export default function ReportsPage({ onNavigateTab }) {
                           onClick={() => setSelectedItem({ type: 'product', data: row })}
                           className={`transition cursor-pointer ${isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}`}
                         >
-                          <td className="font-mono text-xs font-bold text-[#77BC1F]">{row.code || `#${row.id}`}</td>
+                          <td className="font-mono text-xs font-bold text-primary">{row.code || `#${row.id}`}</td>
                           <td className="font-mono text-xs text-slate-400">{row.barCode || row.barcode || '—'}</td>
                           <td className="font-medium text-slate-800 dark:text-slate-200">
                             {productCell(row)}
@@ -819,7 +819,7 @@ export default function ReportsPage({ onNavigateTab }) {
                           onClick={() => setSelectedItem({ type: 'receive', data: row })}
                           className={`transition cursor-pointer ${isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}`}
                         >
-                          <td className="font-mono text-xs font-bold text-[#77BC1F]">{row.code || '—'}</td>
+                          <td className="font-mono text-xs font-bold text-primary">{row.code || '—'}</td>
                           <td className="font-mono text-xs text-slate-400">{row.date ? String(row.date).slice(0, 10) : '—'}</td>
                           <td><div className="report-receive-products">{(row.lines || []).slice(0, 2).map((line, i) => <div key={i}>{productCell(line)}<small>Quantity: {line.qty ?? '—'}</small></div>)}{row.lines?.length > 2 && <small>+{row.lines.length - 2} more products</small>}</div></td><td className="font-semibold text-slate-800 dark:text-slate-200">{row.receiveType || row.type || 'Goods Receive'}</td>
                           <td className="text-slate-500 text-xs">{row.outlet || '—'}</td>
@@ -866,7 +866,7 @@ export default function ReportsPage({ onNavigateTab }) {
                           <td className="font-mono text-xs text-slate-400">
                             {row.timestamp ? String(row.timestamp).replace('T', ' ').slice(0, 16) : '—'}
                           </td>
-                          <td className="font-mono text-xs font-bold text-[#77BC1F]">{row.productSku}</td>
+                          <td className="font-mono text-xs font-bold text-primary">{row.productSku}</td>
                           <td className="font-medium text-slate-800 dark:text-slate-200">{productCell(row)}</td>
                           <td className="font-mono text-xs text-slate-500">{row.locationCode}</td>
                           <td className="text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -936,7 +936,7 @@ export default function ReportsPage({ onNavigateTab }) {
             {/* Modal Header */}
             <div className={`p-4 sm:p-5 border-b flex items-center justify-between ${isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-100 bg-slate-50'}`}>
               <div className="flex items-center gap-2.5">
-                <FileText className="text-[#77BC1F]" size={20} />
+                <FileText className="text-primary" size={20} />
                 <div>
                   <h3 className="text-sm font-black">
                     {selectedItem.data.code || selectedItem.data.sku || 'Record Details'}

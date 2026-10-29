@@ -84,7 +84,8 @@ function modalHarness() {
   const states = [];
   let cursor = 0;
   let confirmed = false;
-  const react = { useState(initial) { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial; return [states[i], (v) => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; }, useMemo: (fn) => fn() };
+  const react = { useState(initial) { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial; return [states[i], (v) => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; }, useMemo: (fn) => fn(),
+    useRef(initial) { const i = cursor++; if (!(i in states)) states[i] = { current: initial }; return states[i]; } };
   const compile = (file, imports) => {
     const module = { exports: {} };
     vm.runInNewContext(transformSync(fs.readFileSync(path.join(__dirname, '../src', file), 'utf8'), { loader: 'jsx', format: 'cjs', jsx: 'automatic' }).code, {
@@ -98,6 +99,8 @@ function modalHarness() {
     '../mapping/i18n': { useLang: () => ({ t: (key) => key, lang: 'en' }) },
     '../mapping/roles': { useRoles: () => provider.api(), RoleBadge: 'badge' },
     '../data/rolePrivilegesData': data, './RoleManagementModal.css': {},
+    '../api/api': { roleActivityAPI: { report: async () => ({ success: true }) } },
+    '../utils/roleActivity': compile('utils/roleActivity.js', {}),
   }).default;
   const flatten = (node) => Array.isArray(node) ? node.flatMap(flatten) : node && typeof node === 'object' ? [node, ...flatten(node.props?.children)] : [];
   return { provider, confirmed: () => confirmed, render: () => { cursor = 0; return flatten(component({ isOpen: true, onClose() {}, users: [] })); } };

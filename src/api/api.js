@@ -54,6 +54,15 @@ async function request(path, options = {}) {
   return res.json()
 }
 
+export const auditPostAPI = {
+  create: data => request('/audit-posts', { method: 'POST', body: JSON.stringify(data) }),
+  remove: id => request(`/audit-posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+}
+
+export const roleActivityAPI = {
+  report: data => request('/activity/roles', { method: 'POST', body: JSON.stringify(data) }),
+}
+
 // ===== AUTH =====
 // Backend contract (B-backend AuthController): login by username / full name / email /
 // telegram / facebook (identifier + password); OTP login and forgot-password are phone-based
@@ -800,9 +809,9 @@ export const loadStockLocationCodes = () => {
   return [];
 };
 
-function removeWarehouseLocationFromPlanogram(id) {
-  const item = loadStockLocationCodes().find(loc => String(loc.id) === String(id));
-  if (!item || locationArea(item) !== 'WAREHOUSE') return;
+function removeLocationFromPlanogram(id) {
+  const item = loadStockLocationCodes().find(loc => String(loc.id) === String(id) || String(loc.code) === String(id));
+  if (!item) return;
   const raw = localStorage.getItem('store-mapping-db-v2') || localStorage.getItem('store_mapping_db');
   if (!raw) return;
   const db = JSON.parse(raw);
@@ -1110,7 +1119,7 @@ export const adminLocationCodeAPI = {
       assignedProductSkus: payload.assignedProductSkus || payload.assignedProducts || backendRes.data.assignedProductSkus || [],
     };
     const previous = loadStockLocationCodes().find(item => String(item.id) === String(id));
-    if (previous && locationArea(previous) === 'WAREHOUSE' && previous.code !== saved.code) removeWarehouseLocationFromPlanogram(id);
+    if (previous && locationArea(previous) === 'WAREHOUSE' && previous.code !== saved.code) removeLocationFromPlanogram(id);
     const local = loadStockLocationCodes();
     const updated = local.filter(item => String(item.id) !== String(id) && item.code !== saved.code);
     updated.push(saved);
@@ -1123,7 +1132,7 @@ export const adminLocationCodeAPI = {
   delete: async (id) => {
     const response = await request(`/locations/${id}`, { method: 'DELETE' });
     if (response?.success === false) throw new Error(response.message || 'Location deletion failed');
-    removeWarehouseLocationFromPlanogram(id);
+    removeLocationFromPlanogram(id);
 
     const local = loadStockLocationCodes();
     const updated = local.filter((item) => String(item.id) !== String(id) && String(item.code) !== String(id));
@@ -3226,6 +3235,7 @@ export const dualDisplayAPI = {
 
 // ===== STOCK & MOVEMENT LEDGER API (Phase 1) =====
 export const stockAPI = {
+  deduct: data => request('/stock/deduct', { method: 'POST', body: JSON.stringify(data) }),
   // Query stock on hand per location: GET /api/stock?productId=...&locationId=...&page=...&size=...
   getOnHand: (params = {}) => {
     const query = new URLSearchParams()

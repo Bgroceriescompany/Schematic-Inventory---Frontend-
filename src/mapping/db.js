@@ -97,6 +97,7 @@ export const blocksOfArea = (db, area) => {
 
 const purge = (db, s) => {
   const dead = (id) => s.blocks.has(id);
+  const deletedCodes = new Set(db.blocks.filter(x => dead(x.id)).map(x => blockCode(db, x).toUpperCase()));
   const remainingBlocks = db.blocks.filter((x) => !s.blocks.has(x.id));
   const remainingBlockIds = new Set(remainingBlocks.map((b) => b.id));
   return {
@@ -106,7 +107,8 @@ const purge = (db, s) => {
     floors: db.floors.filter((x) => !s.floors.has(x.id)),
     blocks: remainingBlocks,
     mappings: db.mappings.filter((m) => !dead(m.storeBlockId) && !dead(m.stockBlockId)),
-    locationCodes: (db.locationCodes || []).filter((l) => !l.blockId || remainingBlockIds.has(l.blockId)),
+    locationCodes: (db.locationCodes || []).filter((l) =>
+      (!l.blockId || remainingBlockIds.has(l.blockId)) && !deletedCodes.has(String(l.code || l.fullCode || '').toUpperCase())),
   };
 };
 

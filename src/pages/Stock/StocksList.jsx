@@ -29,8 +29,8 @@ import './StocksList.css'
 import { PRODUCTS as DEMO_PRODUCTS, CATEGORIES, formatPrice } from '../../../data/products'
 
 // Theme constants — B'Groceries dark admin palette.
-const GREEN = '#77BC1F'
-const ORANGE = '#FF9900'
+const GREEN = 'var(--primary)'
+const ORANGE = 'var(--accent)'
 const LOW_STOCK_THRESHOLD = 5
 const PAGE_SIZE = 10
 
@@ -1415,8 +1415,8 @@ export const StocksList = () => {
   }
 
   const STATUS_META = {
-    in: { label: { en: 'In Stock', kh: 'មានស្តុក' }, color: '#A3E635', bg: 'rgba(119,188,31,0.15)' },
-    low: { label: { en: 'Low Stock', kh: 'ស្តុកតិច' }, color: ORANGE, bg: 'rgba(255,153,0,0.15)' },
+    in: { label: { en: 'In Stock', kh: 'មានស្តុក' }, color: 'var(--primary-400)', bg: 'rgba(var(--primary-rgb),0.15)' },
+    low: { label: { en: 'Low Stock', kh: 'ស្តុកតិច' }, color: ORANGE, bg: 'rgba(var(--accent-rgb),0.15)' },
     out: { label: { en: 'Out of Stock', kh: 'អស់ស្តុក' }, color: '#FB7185', bg: 'rgba(244,63,94,0.15)' },
   }
 
@@ -1538,11 +1538,11 @@ export const StocksList = () => {
                 alt=""
                 className={`h-11 w-11 flex-shrink-0 rounded-xl object-cover ring-2 transition-all group-hover:scale-105 group-hover:shadow-md ${isDark ? 'ring-slate-700 group-hover:ring-green-500/50' : 'ring-slate-200 group-hover:ring-green-400/60'}`}
                 onError={(e) => {
-                  e.currentTarget.outerHTML = '<span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-lg ring-2 ring-slate-700" style="background-color:rgba(119,188,31,0.15)">🥫</span>'
+                  e.currentTarget.outerHTML = '<span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-lg ring-2 ring-slate-700" style="background-color:rgba(var(--primary-rgb),0.15)">🥫</span>'
                 }}
               />
             ) : (
-              <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-lg ring-2 ${isDark ? 'ring-slate-700' : 'ring-slate-200'}`} style={{ backgroundColor: 'rgba(119,188,31,0.15)' }}>🥫</span>
+              <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-lg ring-2 ${isDark ? 'ring-slate-700' : 'ring-slate-200'}`} style={{ backgroundColor: 'rgba(var(--primary-rgb),0.15)' }}>🥫</span>
             )}
             <span className="min-w-0 flex-1">
               <span className={`block max-w-[280px] truncate font-bold text-sm transition-colors ${isDark ? 'text-white group-hover:text-green-300' : 'text-slate-950 group-hover:text-green-700'}`}>
@@ -1685,8 +1685,8 @@ export const StocksList = () => {
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
               style={source === 'live'
-                ? { backgroundColor: 'rgba(119,188,31,0.15)', color: GREEN }
-                : { backgroundColor: 'rgba(255,153,0,0.15)', color: ORANGE }}
+                ? { backgroundColor: 'rgba(var(--primary-rgb),0.15)', color: GREEN }
+                : { backgroundColor: 'rgba(var(--accent-rgb),0.15)', color: ORANGE }}
             >
               ● {source === 'live' ? TEXTS.liveData[lang] : TEXTS.demoData[lang]}
             </span>
@@ -1723,7 +1723,7 @@ export const StocksList = () => {
           <Link
             to="/admin/products/add"
             style={{ backgroundColor: GREEN }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-[#77BC1F]/20 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95"
+            className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-primary/20 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95"
           >
             <PlusIcon /> {TEXTS.createProduct[lang]}
           </Link>
@@ -1764,10 +1764,10 @@ export const StocksList = () => {
               className="flex h-12 w-12 min-w-[48px] items-center justify-center rounded-xl"
               style={{
                 backgroundColor:
-                  kpi.tone === 'orange' ? 'rgba(255,153,0,0.15)'
+                  kpi.tone === 'orange' ? 'rgba(var(--accent-rgb),0.15)'
                     : kpi.tone === 'red' ? 'rgba(244,63,94,0.15)'
-                      : kpi.tone === 'navy' ? (isDark ? 'rgba(148,163,184,0.12)' : 'rgba(35,47,63,0.08)')
-                        : 'rgba(119,188,31,0.15)',
+                      : kpi.tone === 'navy' ? (isDark ? 'rgba(148,163,184,0.12)' : 'rgba(var(--navy-rgb),0.08)')
+                        : 'rgba(var(--primary-rgb),0.15)',
                 color:
                   kpi.tone === 'orange' ? ORANGE
                     : kpi.tone === 'red' ? '#FB7185'
@@ -1907,7 +1907,7 @@ export const StocksList = () => {
                       {item.image ? (
                         <img src={item.image} alt="" className="h-9 w-9 flex-shrink-0 rounded-lg object-cover ring-1 ring-slate-300 dark:ring-slate-700" />
                       ) : (
-                        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-base ring-1 ring-slate-300 dark:ring-slate-700" style={{ backgroundColor: 'rgba(119,188,31,0.15)' }}>🥫</span>
+                        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-base ring-1 ring-slate-300 dark:ring-slate-700" style={{ backgroundColor: 'rgba(var(--primary-rgb),0.15)' }}>🥫</span>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -2392,7 +2392,7 @@ export const StocksList = () => {
               ? `${TEXTS.showing[lang]} ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, filtered.length)} ${TEXTS.of[lang]} ${filtered.length} ${TEXTS.productsWord[lang]}`
               : ''}
             {selected.size > 0 && (
-              <span className="ml-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'rgba(119,188,31,0.15)', color: GREEN }}>
+              <span className="ml-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'rgba(var(--primary-rgb),0.15)', color: GREEN }}>
                 {selected.size} {TEXTS.selected[lang]}
               </span>
             )}
@@ -2420,7 +2420,7 @@ export const StocksList = () => {
                     style={safePage === n ? { backgroundColor: GREEN } : undefined}
                     className={`h-8 min-w-8 rounded-lg px-2 text-xs font-bold transition ${
                       safePage === n
-                        ? 'text-white shadow-md shadow-[#77BC1F]/20'
+                        ? 'text-white shadow-md shadow-primary/20'
                         : isDark
                           ? 'border border-slate-700 text-slate-300 hover:bg-slate-800'
                           : 'border border-slate-300 bg-white text-slate-950 hover:bg-slate-100 shadow-xs'
@@ -2529,7 +2529,7 @@ export const StocksList = () => {
                 type="button"
                 onClick={applyColumns}
                 style={{ backgroundColor: GREEN }}
-                className="rounded-lg px-5 py-2 text-sm font-black text-white shadow-md shadow-[#77BC1F]/20 transition hover:brightness-110 active:scale-95"
+                className="rounded-lg px-5 py-2 text-sm font-black text-white shadow-md shadow-primary/20 transition hover:brightness-110 active:scale-95"
               >
                 {TEXTS.apply[lang]}
               </button>
@@ -2628,10 +2628,10 @@ export const StocksList = () => {
                     onError={(e) => { e.currentTarget.style.display = 'none' }}
                   />
                 ) : (
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl" style={{ background: 'rgba(119,188,31,0.15)' }}>📍</span>
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl" style={{ background: 'rgba(var(--primary-rgb),0.15)' }}>📍</span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: '#77BC1F' }}>
+                  <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
                     {tr('Stock On Hand per Location', 'ស្តុកនៅសល់តាមទីតាំង')}
                   </p>
                   <h3 className="mt-0.5 truncate text-lg font-black" title={productTitle}>{productTitle}</h3>
@@ -2678,7 +2678,7 @@ export const StocksList = () => {
                       </div>
                     </div>
                   ))}
-                  <div className="rounded-xl p-3 text-white" style={{ background: 'linear-gradient(135deg, #77BC1F, #4d8a0f)' }}>
+                  <div className="rounded-xl p-3 text-white" style={{ background: 'linear-gradient(135deg, var(--primary), var(--primary-600))' }}>
                     <div className="text-[11px] font-bold opacity-90">∑ {tr('Total On Hand', 'សរុប')}</div>
                     <div className="mt-1 text-xl font-black">{grandTotal}</div>
                     <div className="text-[10px] opacity-90">{unit || tr('units', 'ឯកតា')} · {locs.length} {tr('rows', 'ជួរ')}</div>
@@ -2726,7 +2726,7 @@ export const StocksList = () => {
                             <div>
                               <span
                                 className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold"
-                                style={{ color, background: `${color}1f` }}
+                                style={{ color, background: `color-mix(in srgb, ${color} 12%, transparent)` }}
                               >
                                 {ar?.icon || '📍'} {ar?.[lang] || ar?.en || tr('Unknown', 'មិនស្គាល់')}
                               </span>
@@ -2778,7 +2778,7 @@ export const StocksList = () => {
                   type="button"
                   onClick={() => setStockLocationsModalOpen(false)}
                   className="rounded-xl px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
-                  style={{ background: '#77BC1F', width: 'auto' }}
+                  style={{ background: 'var(--primary)', width: 'auto' }}
                 >
                   {tr('Close', 'បិទ')}
                 </button>

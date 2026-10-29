@@ -366,7 +366,7 @@ export const ToolsSection = ({ sectionKey }) => {
                         {imgUrl && !imgUrl.startsWith('blob:') ? (
                           <img src={imgUrl} alt="" className="h-9 w-9 flex-shrink-0 rounded-lg object-cover ring-1 ring-slate-700" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                         ) : (
-                          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-base ring-1 ring-slate-700" style={{ backgroundColor: 'rgba(119,188,31,0.1)' }}>🥫</span>
+                          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-base ring-1 ring-slate-700" style={{ backgroundColor: 'rgba(var(--primary-rgb),0.1)' }}>🥫</span>
                         )}
                         <span className="font-semibold text-white">{pName(p)}</span>
                       </div>

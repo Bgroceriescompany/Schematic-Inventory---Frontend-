@@ -5,8 +5,8 @@ import { adminLocationCodeAPI, adminProductAPI } from '../../api/api'
 import { toLocationArray } from '../../utils/planogramData'
 import './RefillManagement.css'
 
-const ORANGE = '#FF9900'
-const GREEN = '#77BC1F'
+const ORANGE = 'var(--accent)'
+const GREEN = 'var(--primary)'
 
 const T = {
   title: { en: 'Refill Management', kh: 'ការគ្រប់គ្រងការបំពេញស្តុក' },

@@ -527,6 +527,11 @@ const dict = {
   'settings.themeLight': { en: 'Light Mode', km: 'ទម្រង់ភ្លឺ' },
   'settings.themeDark': { en: 'Dark Mode', km: 'ទម្រង់ងងឹត' },
   'settings.language': { en: 'Language', km: 'ភាសា' },
+  'settings.colorThemeSection': { en: 'Workspace Color Theme', km: 'ក្ដារពណ៌ចម្រុះប្រព័ន្ធ' },
+  'settings.colorThemeDesc': {
+    en: 'Choose your preferred brand color palette applied across all pages and components',
+    km: 'ជ្រើសរើសក្ដារពណ៌ចម្រុះដែលអ្នកពេញចិត្តសម្រាប់អនុវត្តលើគ្រប់ទំព័រ និងផ្ទាំងទាំងអស់',
+  },
   'settings.securitySection': { en: 'Security & Session', km: 'សុវត្ថិភាព & វគ្គប្រើប្រាស់' },
   'settings.statusOnline': { en: 'Spring Boot API Connected', km: 'បានភ្ជាប់ Spring Boot API' },
   'settings.statusLocal': { en: 'Local Browser Storage Mode', km: 'ទម្រង់ផ្ទុកក្នុង Browser (Local)' },

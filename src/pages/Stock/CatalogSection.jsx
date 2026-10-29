@@ -33,9 +33,9 @@ export const CatalogSection = () => {
     <div className="space-y-6">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-6 shadow-2xl"
-        style={{ borderColor: `${section.color}33`, boxShadow: `0 25px 50px -12px ${section.color}1a` }}
+        style={{ borderColor: `color-mix(in srgb, ${section.color} 20%, transparent)`, boxShadow: `0 25px 50px -12px color-mix(in srgb, ${section.color} 10%, transparent)` }}
       >
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full blur-3xl" style={{ background: `${section.color}33` }} />
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full blur-3xl" style={{ background: `color-mix(in srgb, ${section.color} 20%, transparent)` }} />
         <div className="relative">
           <Link to="/admin/products" className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-950/50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] transition hover:bg-slate-950"
             style={{ color: section.color }}

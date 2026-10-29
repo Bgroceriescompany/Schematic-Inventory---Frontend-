@@ -40,7 +40,7 @@
 }
 
 .sidebar-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #77BC1F;
+  background: var(--primary);
 }
 
 /* Accessible focus rings */
@@ -49,7 +49,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #77BC1F;
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -76,7 +76,7 @@ textarea:focus-visible {
 .light-theme .modal-panel h3,
 .light .modal-panel h3,
 [data-theme='light'] .modal-panel h3 {
-  color: #232F3F !important;
+  color: var(--navy) !important;
 }
 
 .light-theme .modal-panel div.border-slate-800,

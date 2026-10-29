@@ -1,3 +1,5 @@
+import { dashboardDateRange, inDashboardDateRange, dashboardActivityTrend } from '../utils/dashboardDateRange';
+import { AUDIT_FEED_ENABLED } from '../data/systemFeatures';
 import DashboardStockOverview from '../components/DashboardStockOverview';
 import ProductPicture from '../components/ProductPicture';
 import { useLocationStock } from '../hooks/useLocationStock';
@@ -40,7 +42,14 @@ export default function DashboardPage({ onNavigateTab }) {
 
   // Audit service state
   const [auditPosts, setAuditPosts] = useState(getAuditPosts);
-  const [metrics, setMetrics] = useState(() => getAuditMetrics());
+  const [activityPeriod, setActivityPeriod] = useState('today');
+  const [periodClock, setPeriodClock] = useState(() => new Date());
+  useEffect(() => { const timer = setInterval(() => setPeriodClock(new Date()), 60_000); return () => clearInterval(timer); }, []);
+  const activityRange = useMemo(() => dashboardDateRange(activityPeriod, periodClock), [activityPeriod, periodClock]);
+  const periodPosts = useMemo(() => auditPosts.filter(post => inDashboardDateRange(post.createdAt, activityRange)), [auditPosts, activityRange]);
+  const metrics = useMemo(() => getAuditMetrics(periodPosts, { isInPeriod: date => inDashboardDateRange(date, activityRange) }), [periodPosts, activityRange]);
+  const periodLabels = isKh ? { today: 'ថ្ងៃនេះ', yesterday: 'ម្សិលមិញ', week: 'សប្ដាហ៍នេះ', month: 'ខែនេះ' } : { today: 'Today', yesterday: 'Yesterday', week: 'This Week', month: 'This Month' };
+  const activityPeriodLabel = periodLabels[activityPeriod];
   const [unreadInfo, setUnreadInfo] = useState(() => getUnreadAuditInfo());
 
   // Listen to audit and refill history updates
@@ -48,7 +57,6 @@ export default function DashboardPage({ onNavigateTab }) {
     const handleUpdate = () => {
       const posts = getAuditPosts();
       setAuditPosts(posts);
-      setMetrics(getAuditMetrics(posts));
       setUnreadInfo(getUnreadAuditInfo(posts));
     };
     window.addEventListener('store_audit_updated', handleUpdate);
@@ -134,33 +142,7 @@ export default function DashboardPage({ onNavigateTab }) {
   // Refill alerts use Main Store balances, summed across batches at each location.
   const urgentRefillItems = useMemo(() => stockError || stockLoading ? [] : buildShelfAlerts(stockReportRows, db.blocks || []), [stockReportRows, db.blocks, stockError, stockLoading]);
 
-  // Weekly operations velocity calculated dynamically from real audit posts
-  const weeklyVelocity = useMemo(() => {
-    const days = isKh
-      ? ['អាទិត្យ', 'ចន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហ', 'សុក្រ', 'សៅរ៍']
-      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const now = new Date();
-    const result = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(now.getDate() - i);
-      const dayName = days[d.getDay()];
-      const dateStr = d.toDateString();
-
-      let refill = 0;
-      let audit = 0;
-      for (const p of auditPosts) {
-        if (!p.createdAt) continue;
-        const postDate = new Date(p.createdAt).toDateString();
-        if (postDate === dateStr) {
-          if (p.type === 'REFILL') refill++;
-          else audit++;
-        }
-      }
-      result.push({ day: dayName, refill, audit });
-    }
-    return result;
-  }, [auditPosts, isKh]);
+  const weeklyVelocity = useMemo(() => dashboardActivityTrend(periodPosts, activityRange, isKh ? 'km' : 'en'), [periodPosts, activityRange, isKh]);
 
   const maxVelocity = useMemo(() => {
     let max = 5;
@@ -171,9 +153,9 @@ export default function DashboardPage({ onNavigateTab }) {
     return max;
   }, [weeklyVelocity]);
 
-  // Navigate directly to Add & Refill Location module with pre-selected location, product and quantity
+  // Navigate directly to Transfer Stock module with pre-selected location, product and quantity
   const handleNavigateToRefill = (item = null) => {
-    const targetRoute = '/admin/products/add-product-refill-location';
+    const targetRoute = '/admin/products/stock-transfer';
     const locCode = item?.location || '';
     const prodId = item?.productId || (typeof item?.id === 'string' && item.id.startsWith('urg-') ? item.id.replace('urg-', '') : item?.id) || '';
     const prodSku = item?.sku || '';
@@ -181,7 +163,7 @@ export default function DashboardPage({ onNavigateTab }) {
 
     sessionStorage.setItem('stock_target_route', targetRoute);
     if (locCode) sessionStorage.setItem('stock_target_location', locCode);
-    sessionStorage.setItem('stock_target_mode', 'REFILL');
+    sessionStorage.setItem('stock_target_mode', 'TRANSFER');
     if (prodId) sessionStorage.setItem('stock_target_product_id', String(prodId));
     if (prodSku) sessionStorage.setItem('stock_target_product_sku', String(prodSku));
     if (qty) sessionStorage.setItem('stock_target_quantity', String(qty));
@@ -201,7 +183,7 @@ export default function DashboardPage({ onNavigateTab }) {
         detail: {
           route: targetRoute,
           locationCode: locCode,
-          mode: 'REFILL',
+          mode: 'TRANSFER',
           productId: prodId,
           productSku: prodSku,
           quantity: qty,
@@ -221,7 +203,7 @@ export default function DashboardPage({ onNavigateTab }) {
 
     createAuditPost(
       {
-        type: 'REFILL',
+        type: 'TRANSFER',
         locationCode: refillFormData.locationCode,
         locationName: `Shelf Location ${refillFormData.locationCode}`,
         productSku: refillFormData.productSku,
@@ -242,7 +224,7 @@ export default function DashboardPage({ onNavigateTab }) {
   };
 
   // Recent 3 posts for the mini social widget
-  const recentPosts = auditPosts.slice(0, 3);
+  const recentPosts = periodPosts.slice(0, 3);
 
   // Pluralization helper
   const pluralize = (count, singular, plural) => {
@@ -282,14 +264,20 @@ export default function DashboardPage({ onNavigateTab }) {
         }
         actions={
           <div className="dashboard-hero-actions">
-            <button
+            <label className="dashboard-period-filter">
+              <span>{isKh ? 'រយៈពេលសកម្មភាព' : 'Activity period'}</span>
+              <select aria-label="Dashboard activity period" value={activityPeriod} onChange={event => setActivityPeriod(event.target.value)}>
+                {Object.entries(periodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            {AUDIT_FEED_ENABLED && (<button
               type="button"
               className="btn primary"
               onClick={() => onNavigateTab && onNavigateTab('audit')}
             >
               <span>📰</span>
               <span>{isKh ? 'របាយការណ៍សវនកម្ម (Social Feed)' : 'Audit Social Feed'}</span>
-            </button>
+            </button>)}
             <button
               type="button"
               className="btn ghost"
@@ -323,9 +311,9 @@ export default function DashboardPage({ onNavigateTab }) {
         />
 
         <StatCard
-          label={isKh ? 'ការបំពេញស្តុកថ្ងៃនេះ' : "Today's Refills Logged"}
+          label={isKh ? 'ការបំពេញស្តុក' : 'Refills Logged'}
           value={metrics.todayRefillsCount !== undefined ? metrics.todayRefillsCount : metrics.totalRefills}
-          hint={isKh ? `+${metrics.unitsReplenishedToday} ឯកតាបានបញ្ចូល` : `+${metrics.unitsReplenishedToday} units replenished`}
+          hint={isKh ? `+${metrics.unitsReplenishedToday} ឯកតាបានបញ្ចូល` : `${activityPeriodLabel} · +${metrics.unitsReplenishedToday} units replenished`}
           tone="blue"
           icon="cube"
         />
@@ -360,9 +348,9 @@ export default function DashboardPage({ onNavigateTab }) {
                     className="btn tiny ghost"
                     style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                     onClick={() => handleNavigateToRefill(urgentRefillItems[0] || null)}
-                    title={isKh ? 'ទៅកាន់ Add & Refill Location' : 'Open Add & Refill Location'}
+                    title={isKh ? 'ទៅកាន់ Transfer Stock' : 'Open Transfer Stock'}
                   >
-                    🔄 {isKh ? 'បន្ថែម & បំពេញ' : 'Add & Refill'} →
+                    🔄 {isKh ? 'បន្ថែម & បំពេញ' : 'Transfer Stock'} →
                   </button>
                 )}
               </div>
@@ -396,7 +384,7 @@ export default function DashboardPage({ onNavigateTab }) {
                             style={{ marginTop: 6 }}
                             onClick={() => handleNavigateToRefill(null)}
                           >
-                            🔄 {isKh ? 'ទៅកាន់ Add & Refill Location' : 'Go to Add & Refill Location'}
+                            🔄 {isKh ? 'ទៅកាន់ Transfer Stock' : 'Go to Transfer Stock'}
                           </button>
                         </div>
                       </td>
@@ -421,8 +409,8 @@ export default function DashboardPage({ onNavigateTab }) {
                             style={{ cursor: 'pointer' }}
                             title={
                               isKh
-                                ? `ទៅកាន់ Add & Refill Location សម្រាប់ទីតាំង ${item.location}`
-                                : `Go to Add & Refill Location for ${item.location}`
+                                ? `ទៅកាន់ Transfer Stock សម្រាប់ទីតាំង ${item.location}`
+                                : `Go to Transfer Stock for ${item.location}`
                             }
                             onClick={() => handleNavigateToRefill(item)}
                           >
@@ -445,8 +433,8 @@ export default function DashboardPage({ onNavigateTab }) {
                               className="btn tiny primary"
                               title={
                                 isKh
-                                  ? `បំពេញទំនិញ ${item.name} នៅទីតាំង ${item.location} ក្នុង Add & Refill Location`
-                                  : `Refill ${item.name} at ${item.location} in Add & Refill Location`
+                                  ? `បំពេញទំនិញ ${item.name} នៅទីតាំង ${item.location} ក្នុង Transfer Stock`
+                                  : `Refill ${item.name} at ${item.location} in Transfer Stock`
                               }
                               onClick={() => handleNavigateToRefill(item)}
                             >
@@ -577,11 +565,11 @@ export default function DashboardPage({ onNavigateTab }) {
             <div className="dash-panel-header">
               <div className="dash-panel-title">
                 <span>📊</span>
-                <span>{isKh ? 'សកម្មភាពបំពេញ និងសវនកម្មប្រចាំសប្តាហ៍' : 'Weekly Operations Velocity'}</span>
+                <span>{isKh ? 'សកម្មភាពបំពេញ និងសវនកម្មប្រចាំសប្តាហ៍' : 'Activity by Day'}</span>
               </div>
               <div className="dash-chart-legend">
                 <div className="dash-legend-item">
-                  <span className="dash-legend-dot" style={{ background: '#77BC1F' }} />
+                  <span className="dash-legend-dot" style={{ background: 'var(--primary)' }} />
                   <span>{isKh ? 'បំពេញស្តុក (Refills)' : 'Refills'}</span>
                 </div>
                 <div className="dash-legend-item">
@@ -616,7 +604,7 @@ export default function DashboardPage({ onNavigateTab }) {
         {/* Right Column: Live Social Audit Feed Preview & Team Leaderboard */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           {/* Live Social Audit Feed Preview */}
-          <div className="dash-panel">
+          {AUDIT_FEED_ENABLED && (<div className="dash-panel">
             <div className="dash-panel-header">
               <div className="dash-panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span>📱</span>
@@ -730,7 +718,7 @@ export default function DashboardPage({ onNavigateTab }) {
                             className={`dash-feed-action-pill ${
                               isDeduct
                                 ? 'deduction'
-                                : post.type === 'REFILL'
+                                : post.type === 'TRANSFER'
                                 ? 'refill'
                                 : post.status === 'FLAGGED'
                                 ? 'flagged'
@@ -739,7 +727,7 @@ export default function DashboardPage({ onNavigateTab }) {
                           >
                             {isDeduct
                               ? `-${qtyVal} ${post.unit || 'units'}`
-                              : post.type === 'REFILL'
+                              : post.type === 'TRANSFER'
                               ? `+${qtyVal} ${post.unit || 'units'}`
                               : post.type.replace('_', ' ')}
                           </span>
@@ -801,7 +789,7 @@ export default function DashboardPage({ onNavigateTab }) {
             >
               📢 {isKh ? 'បើកផ្ទាំងរបាយការណ៍សវនកម្ម (Social Wall)' : 'Open Full Audit Social Feed'}
             </button>
-          </div>
+          </div>)}
 
           {/* Operations Team Leaderboard */}
           <div className="dash-panel">
@@ -810,7 +798,7 @@ export default function DashboardPage({ onNavigateTab }) {
                 <span>🏆</span>
                 <span>{isKh ? 'បុគ្គលិកឆ្នើមប្រចាំសប្តាហ៍' : 'Team Ops Leaderboard'}</span>
               </div>
-              <span className="dash-section-badge">Weekly Standings</span>
+              <span className="dash-section-badge">{activityPeriodLabel}</span>
             </div>
 
             <div className="dash-leaderboard">
@@ -855,7 +843,7 @@ export default function DashboardPage({ onNavigateTab }) {
           </div>
 
           {/* Quick Operations Checklist */}
-          <div className="dash-panel" style={{ background: 'rgba(119, 188, 31, 0.05)', borderColor: 'rgba(119, 188, 31, 0.25)' }}>
+          <div className="dash-panel" style={{ background: 'rgba(var(--primary-rgb), 0.05)', borderColor: 'rgba(var(--primary-rgb), 0.25)' }}>
             <div className="dash-panel-header">
               <div className="dash-panel-title" style={{ color: 'var(--primary-dark)' }}>
                 <span>✅</span>
@@ -865,7 +853,7 @@ export default function DashboardPage({ onNavigateTab }) {
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6, color: 'var(--text)' }}>
               <li><strong>FIFO First:</strong> Pull older expiry batches to front facing.</li>
               <li><strong>Refill Threshold:</strong> Review shelves at or below their reorder level; default is 5 units.</li>
-              <li><strong>Discrepancies:</strong> Flag damaged/missing items in Audit Feed immediately.</li>
+              <li><strong>Discrepancies:</strong> Record damaged or missing items using Deduct / Issue.</li>
               <li><strong>Tag Verification:</strong> Ensure QR barcode labels are clean and scannable.</li>
             </ul>
           </div>
@@ -873,7 +861,7 @@ export default function DashboardPage({ onNavigateTab }) {
       </div>
 
       {/* Quick Refill Modal */}
-      {refillModalOpen && (
+      {AUDIT_FEED_ENABLED && refillModalOpen && (
         <div className="modal-overlay" onClick={() => setRefillModalOpen(false)}>
           <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">

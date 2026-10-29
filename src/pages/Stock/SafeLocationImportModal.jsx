@@ -152,7 +152,7 @@ export default function SafeLocationImportModal({ isOpen, onClose, onImportCompl
           {!report && !confirmedSuccess && (
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#77BC1F] rounded-2xl p-10 text-center cursor-pointer transition bg-slate-50/50 dark:bg-slate-800/30 group"
+              className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-primary rounded-2xl p-10 text-center cursor-pointer transition bg-slate-50/50 dark:bg-slate-800/30 group"
             >
               <input
                 ref={fileInputRef}
@@ -254,7 +254,7 @@ export default function SafeLocationImportModal({ isOpen, onClose, onImportCompl
                 <div className="flex gap-2">
                   <button
                     onClick={() => setFilterMode('ALL')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${filterMode === 'ALL' ? 'bg-[#232F3F] text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600'}`}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${filterMode === 'ALL' ? 'bg-navy text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600'}`}
                   >
                     All Rows ({report.rows.length})
                   </button>
@@ -375,7 +375,7 @@ export default function SafeLocationImportModal({ isOpen, onClose, onImportCompl
                 onClick={handleConfirmImport}
                 className={`px-5 py-2 text-xs font-black rounded-xl text-white shadow-sm transition flex items-center gap-1.5 ${
                   report.canConfirm
-                    ? 'bg-[#77BC1F] hover:bg-[#68a619] cursor-pointer'
+                    ? 'bg-primary hover:bg-primary-600 cursor-pointer'
                     : 'bg-slate-400 opacity-60 cursor-not-allowed'
                 }`}
               >

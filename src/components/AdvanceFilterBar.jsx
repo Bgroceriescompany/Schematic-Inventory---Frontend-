@@ -157,8 +157,8 @@ export default function AdvanceFilterBar({
               }}
               title={t('filter.scanCameraTitle') || 'Open camera to scan QR Code or Barcode'}
               style={{
-                background: 'rgba(119, 188, 31, 0.12)',
-                border: '1px solid rgba(119, 188, 31, 0.3)',
+                background: 'rgba(var(--primary-rgb), 0.12)',
+                border: '1px solid rgba(var(--primary-rgb), 0.3)',
                 color: 'var(--primary-dark, #166534)',
                 fontSize: '0.78rem',
                 fontWeight: 700,
@@ -191,7 +191,7 @@ export default function AdvanceFilterBar({
             fontSize: '0.85rem',
             fontWeight: 700,
             cursor: 'pointer',
-            boxShadow: panelOpen || activeFilterKeys.length > 0 ? '0 2px 8px rgba(119, 188, 31, 0.25)' : 'none',
+            boxShadow: panelOpen || activeFilterKeys.length > 0 ? '0 2px 8px rgba(var(--primary-rgb), 0.25)' : 'none',
           }}
         >
           <span>⚡</span>
@@ -313,8 +313,8 @@ export default function AdvanceFilterBar({
               fontSize: '0.8rem',
               fontWeight: selectedCategory === 'ALL' ? 700 : 500,
               cursor: 'pointer',
-              border: selectedCategory === 'ALL' ? '1.5px solid var(--primary, #77BC1F)' : '1px solid var(--border, #e2e8f0)',
-              background: selectedCategory === 'ALL' ? 'var(--primary-light, #f1f9e8)' : 'var(--bg, #f8fafc)',
+              border: selectedCategory === 'ALL' ? '1.5px solid var(--primary)' : '1px solid var(--border, #e2e8f0)',
+              background: selectedCategory === 'ALL' ? 'var(--primary-light, var(--primary-50))' : 'var(--bg, #f8fafc)',
               color: selectedCategory === 'ALL' ? 'var(--primary-dark, #166534)' : 'var(--text, #0f172a)',
               display: 'inline-flex',
               alignItems: 'center',
@@ -332,7 +332,7 @@ export default function AdvanceFilterBar({
                 opacity: 0.85,
                 padding: '0 5px',
                 borderRadius: '8px',
-                background: selectedCategory === 'ALL' ? 'rgba(119, 188, 31, 0.2)' : 'rgba(0,0,0,0.06)',
+                background: selectedCategory === 'ALL' ? 'rgba(var(--primary-rgb), 0.2)' : 'rgba(0,0,0,0.06)',
                 fontWeight: 700,
               }}
             >
@@ -360,8 +360,8 @@ export default function AdvanceFilterBar({
                   fontSize: '0.8rem',
                   fontWeight: isSelected ? 700 : 500,
                   cursor: 'pointer',
-                  border: isSelected ? `2px solid ${meta.color || '#77BC1F'}` : '1px solid var(--border, #e2e8f0)',
-                  background: isSelected ? (meta.bg || 'rgba(119, 188, 31, 0.15)') : 'var(--bg, #f8fafc)',
+                  border: isSelected ? `2px solid ${meta.color || 'var(--primary)'}` : '1px solid var(--border, #e2e8f0)',
+                  background: isSelected ? (meta.bg || 'rgba(var(--primary-rgb), 0.15)') : 'var(--bg, #f8fafc)',
                   color: isSelected ? (meta.color || '#166534') : 'var(--text, #0f172a)',
                   display: 'inline-flex',
                   alignItems: 'center',

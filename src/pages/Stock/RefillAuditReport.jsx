@@ -540,7 +540,7 @@ export default function RefillAuditReport() {
           </button>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#77BC1F]/20 text-[#77BC1F] text-lg font-black shadow-xs">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/20 text-primary text-lg font-black shadow-xs">
                 📜
               </span>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight font-['Montserrat'] text-slate-900 dark:text-white">
@@ -562,11 +562,11 @@ export default function RefillAuditReport() {
         <div className="flex items-center gap-2 flex-wrap self-start md:self-center">
           <button
             type="button"
-            onClick={() => navigate('/admin/products/add-product-refill-location')}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#77BC1F] hover:brightness-110 text-white font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
+            onClick={() => navigate('/admin/products/stock-transfer')}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:brightness-110 text-white font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
           >
             <span>➕</span>
-            <span>{isKh ? 'បំពេញស្តុកថ្មី' : 'New Refill Op'}</span>
+            <span>{isKh ? 'បំពេញស្តុកថ្មី' : 'Transfer Stock'}</span>
           </button>
 
           <button
@@ -631,7 +631,7 @@ export default function RefillAuditReport() {
             <span>{isKh ? 'សរុបប្រតិបត្តិការ' : 'Total Refills'}</span>
             <span className="text-base">📋</span>
           </div>
-          <div className="text-2xl font-black font-mono text-[#77BC1F] mt-2">
+          <div className="text-2xl font-black font-mono text-primary mt-2">
             {stats.totalOps}
           </div>
           <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 truncate">
@@ -785,7 +785,7 @@ export default function RefillAuditReport() {
               {stats.topProducts.map(([name, units], idx) => (
                 <div key={name} className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 truncate pr-2">
-                    <span className="h-5 w-5 rounded-md bg-[#77BC1F]/15 text-[#77BC1F] text-[10px] font-black flex items-center justify-center shrink-0">
+                    <span className="h-5 w-5 rounded-md bg-primary/15 text-primary text-[10px] font-black flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
                     <span className="truncate font-semibold text-slate-800 dark:text-slate-200">{name}</span>
@@ -843,7 +843,7 @@ export default function RefillAuditReport() {
                 onClick={() => setDateFilter(pill.key)}
                 className={`px-3 py-1.5 rounded-xl font-bold text-xs transition active:scale-95 shrink-0 cursor-pointer ${
                   dateFilter === pill.key
-                    ? 'bg-[#77BC1F] text-white shadow-sm'
+                    ? 'bg-primary text-white shadow-sm'
                     : isDark
                     ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                     : 'bg-slate-100 border border-slate-200/80 text-slate-700 hover:bg-slate-200'
@@ -861,7 +861,7 @@ export default function RefillAuditReport() {
               value={areaFilter}
               onChange={(e) => setAreaFilter(e.target.value)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none cursor-pointer transition ${
-                isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-white focus:bg-white focus:border-[#77BC1F]'
+                isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-white focus:bg-white focus:border-primary'
               }`}
             >
               <option value="ALL">🏢 All Areas (Store, Stock Room & Warehouse)</option>
@@ -875,7 +875,7 @@ export default function RefillAuditReport() {
               value={verificationFilter}
               onChange={(e) => setVerificationFilter(e.target.value)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none cursor-pointer transition ${
-                isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-white focus:bg-white focus:border-[#77BC1F]'
+                isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-white focus:bg-white focus:border-primary'
               }`}
             >
               <option value="ALL"> All Verification Types</option>
@@ -921,8 +921,8 @@ export default function RefillAuditReport() {
                 ? 'ស្វែងរកតាម SKU, ឈ្មោះផលិតផល, កូដទីតាំង, អ្នកប្រតិបត្តិ ឬលេខបាច់...'
                 : 'Search audit records by SKU, Product Name, Location Code, Operator, Batch / Lot #, or Remarks…'
             }
-            className={`w-full rounded-xl border pl-9 pr-4 py-2 text-xs font-mono outline-none transition focus:ring-2 focus:ring-[#77BC1F]/30 ${
-              isDark ? 'bg-slate-950/80 border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#77BC1F]'
+            className={`w-full rounded-xl border pl-9 pr-4 py-2 text-xs font-mono outline-none transition focus:ring-2 focus:ring-primary/30 ${
+              isDark ? 'bg-slate-950/80 border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-primary'
             }`}
           />
         </div>
@@ -938,7 +938,7 @@ export default function RefillAuditReport() {
               Real Audit Entries ({filteredRecords.length})
             </strong>
             {selectedIds.size > 0 && (
-              <span className="text-xs bg-[#77BC1F]/20 text-[#77BC1F] font-bold px-2 py-0.5 rounded-lg">
+              <span className="text-xs bg-primary/20 text-primary font-bold px-2 py-0.5 rounded-lg">
                 {selectedIds.size} selected
               </span>
             )}
@@ -979,7 +979,7 @@ export default function RefillAuditReport() {
               {isLoading ? (
                 <tr>
                   <td colSpan="11" className="p-12 text-center text-xs text-slate-400">
-                    <div className="inline-block h-6 w-6 border-2 border-[#77BC1F] border-t-transparent rounded-full animate-spin mb-2" />
+                    <div className="inline-block h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
                     <p>Loading real audit records…</p>
                   </td>
                 </tr>
@@ -1001,8 +1001,8 @@ export default function RefillAuditReport() {
                     </p>
                     <button
                       type="button"
-                      onClick={() => navigate('/admin/products/add-product-refill-location')}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#77BC1F] hover:brightness-110 text-white font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
+                      onClick={() => navigate('/admin/products/stock-transfer')}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-white font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
                     >
                       <span>➕</span>
                       <span>{isKh ? 'បំពេញស្តុកជាក់ស្តែងឥឡូវនេះ' : 'Perform First Refill Operation'}</span>
@@ -1217,7 +1217,7 @@ export default function RefillAuditReport() {
               </div>
               <div>
                 <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Quantity:</span>
-                <strong className="text-[#77BC1F]">+{lightboxPhoto.quantity} {lightboxPhoto.unit}</strong>
+                <strong className="text-primary">+{lightboxPhoto.quantity} {lightboxPhoto.unit}</strong>
               </div>
               <div>
                 <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Batch/Lot:</span>
@@ -1295,7 +1295,7 @@ export default function RefillAuditReport() {
               </div>
               <div>
                 <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Replenished Qty:</span>
-                <span className="font-mono font-bold text-[#77BC1F] text-sm">
+                <span className="font-mono font-bold text-primary text-sm">
                   +{selectedRecord.quantity} {selectedRecord.unit}
                 </span>
               </div>

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useLang } from '../mapping/i18n';
 
 const areas = {
-  STORE: { name: 'Main Store', km: 'ហាងសំខាន់', icon: '🏬', color: '#65a30d', background: 'rgba(119,188,31,0.1)' },
-  STOCK_ROOM: { name: 'Stock Room', km: 'ឃ្លាំងស្តុក', icon: '📦', color: '#b45309', background: 'rgba(255,153,0,0.1)' },
+  STORE: { name: 'Main Store', km: 'ហាងសំខាន់', icon: '🏬', color: 'var(--primary-600)', background: 'rgba(var(--primary-rgb),0.1)' },
+  STOCK_ROOM: { name: 'Stock Room', km: 'ឃ្លាំងស្តុក', icon: '📦', color: '#b45309', background: 'rgba(var(--accent-rgb),0.1)' },
   WAREHOUSE: { name: 'Warehouse', km: 'ឃ្លាំង', icon: '🏭', color: '#0284c7', background: 'rgba(14,165,233,0.1)' },
 };
 

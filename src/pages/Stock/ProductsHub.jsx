@@ -29,8 +29,8 @@ export const PRODUCT_SECTIONS = [
     kh: 'ផលិតផល',
     descEn: 'Create, edit and delete products in the shop catalog.',
     descKh: 'បង្កើត កែប្រែ និងលុបផលិតផលក្នុងកាតាឡុកហាង។',
-    color: '#77BC1F',
-    bg: 'rgba(119, 188, 31, 0.12)',
+    color: 'var(--primary)',
+    bg: 'rgba(var(--primary-rgb), 0.12)',
     category: 'master',
     tag: 'Core',
   },
@@ -63,8 +63,8 @@ export const PRODUCT_SECTIONS = [
     kh: 'កូដទីតាំង',
     descEn: 'Create, edit and manage store physical shelf slots & location codes.',
     descKh: 'បង្កើត កែសម្រួល និងគ្រប់គ្រងកូដទីតាំងធ្នើទំនិញក្នុងហាង។',
-    color: '#77BC1F',
-    bg: 'rgba(119, 188, 31, 0.12)',
+    color: 'var(--primary)',
+    bg: 'rgba(var(--primary-rgb), 0.12)',
     category: 'master',
     tag: 'Slots',
   },
@@ -111,9 +111,9 @@ export const STOCK_OPERATIONS = [
   {
     key: 'issue-products',
     icon: callOutIcon,
-    en: 'Issue Products',
-    kh: 'បញ្ចេញផលិតផល',
-    descEn: 'View for issue of product',
+    en: 'Deduct / Issue',
+    kh: 'កាត់ស្តុក / បញ្ចេញផលិតផល',
+    descEn: 'Deduct or issue products from a location code.',
     descKh: 'មើលសម្រាប់ការបញ្ចេញផលិតផលចេញពីឃ្លាំងសម្រាប់ការបញ្ជាទិញ ឬការប្រើប្រាស់។',
     color: '#f97316',
     bg: 'rgba(249, 115, 22, 0.12)',
@@ -132,18 +132,6 @@ export const STOCK_OPERATIONS = [
     color: '#3b82f6',
     bg: 'rgba(59, 130, 246, 0.12)',
     category: 'ops',
-  },
-  {
-    key: 'add-product-refill-location',
-    icon: linkIcon,
-    en: 'Add Product & Refill With Location Code',
-    kh: 'បន្ថែមផលិតផល & បំពេញស្តុកតាមកូដទីតាំង',
-    descEn: 'Assign products to physical shelf slots and execute warehouse refills with location codes.',
-    descKh: 'កំណត់ផលិតផលទៅកាន់កូដទីតាំងធ្នើ និងបំពេញស្តុកពីឃ្លាំងដោយប្រើកូដទីតាំង។',
-    color: '#77BC1F',
-    bg: 'rgba(119, 188, 31, 0.12)',
-    category: 'ops',
-    tag: 'New',
   },
   {
     key: 'stock-transfer',
@@ -202,8 +190,8 @@ export const ProductsHub = () => {
           ? 'border-green-500/20 bg-gradient-to-br from-[#1e293b] via-[#0f172a] to-[#0b0f17] shadow-green-500/10'
           : 'border-green-500/20 bg-gradient-to-br from-green-50/70 via-white to-slate-50 shadow-slate-200/50'
       }`}>
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#77BC1F]/15 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 left-1/4 h-px w-2/3 bg-gradient-to-r from-transparent via-[#77BC1F]/40 to-transparent" />
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 left-1/4 h-px w-2/3 bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-4">
@@ -211,19 +199,19 @@ export const ProductsHub = () => {
               to="/admin"
               className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] transition active:scale-95 ${
                 isDark
-                  ? 'border-slate-700/80 bg-slate-950/60 text-green-300 hover:border-[#77BC1F] hover:text-white'
-                  : 'border-slate-200 bg-white text-green-700 hover:border-[#77BC1F] hover:text-slate-950 shadow-xs'
+                  ? 'border-slate-700/80 bg-slate-950/60 text-green-300 hover:border-primary hover:text-white'
+                  : 'border-slate-200 bg-white text-green-700 hover:border-primary hover:text-slate-950 shadow-xs'
               }`}
             >
               <ChevronLeftIcon />
             </Link>
 
             <div className="flex items-center gap-3.5">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#77BC1F]/15 p-2 ring-1 ring-[#77BC1F]/30 shadow-lg shadow-[#77BC1F]/20">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 p-2 ring-1 ring-primary/30 shadow-lg shadow-primary/20">
                 <img src={bagIcon} alt="" className="h-9 w-9 object-contain drop-shadow-md" />
               </span>
               <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.25em] text-[#77BC1F]">
+                <p className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">
                   {lang === 'en' ? "B'Groceries Stocks Hub" : 'មជ្ឈមណ្ឌលគ្រប់គ្រងស្តុក'}
                 </p>
                 <h1 className={`text-2xl sm:text-3xl font-black tracking-tight font-['Montserrat'] ${isDark ? 'text-white' : 'text-slate-950'}`}>
@@ -255,7 +243,7 @@ export const ProductsHub = () => {
                 </div>
                 <div className="h-7 w-px bg-slate-700/40" />
                 <div>
-                  <p className={`font-mono text-xl font-black ${isDark ? 'text-[#77BC1F]' : 'text-emerald-700'}`}>
+                  <p className={`font-mono text-xl font-black ${isDark ? 'text-primary' : 'text-emerald-700'}`}>
                     {stats.loading ? '…' : stats.totalLocations}
                   </p>
                   <span className="text-[10px] opacity-60">Locations</span>
@@ -268,8 +256,8 @@ export const ProductsHub = () => {
               onClick={() => { if (canImportAll) setShowImportModal(true) }}
               className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black text-white shadow-md transition-all duration-300 hover:brightness-110 active:scale-95"
               style={{
-                backgroundColor: '#77BC1F',
-                boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+                backgroundColor: 'var(--primary)',
+                boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
               }}
             >
               <span>📥</span>
@@ -327,13 +315,13 @@ export const ProductsHub = () => {
         to="/admin/products/all"
         className={`hub-hero-card group relative overflow-hidden flex flex-col gap-4 rounded-3xl border p-5 sm:p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:flex-row sm:items-center sm:justify-between ${
           isDark
-            ? 'border-[#77BC1F]/30 bg-gradient-to-r from-[#77BC1F]/15 via-slate-900/90 to-[#0f172a]/90 hover:border-[#77BC1F]/60 shadow-lg shadow-black/40 hover:shadow-[#77BC1F]/10'
-            : 'border-[#77BC1F]/40 bg-gradient-to-r from-emerald-50/90 via-green-50/50 to-white hover:border-[#77BC1F] shadow-md shadow-emerald-500/5 hover:shadow-xl hover:shadow-emerald-500/15'
+            ? 'border-primary/30 bg-gradient-to-r from-primary/15 via-slate-900/90 to-[#0f172a]/90 hover:border-primary/60 shadow-lg shadow-black/40 hover:shadow-primary/10'
+            : 'border-primary/40 bg-gradient-to-r from-emerald-50/90 via-green-50/50 to-white hover:border-primary shadow-md shadow-emerald-500/5 hover:shadow-xl hover:shadow-emerald-500/15'
         }`}
       >
         <div className="flex items-center gap-4">
           <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl ring-1 shadow-md transition-transform duration-300 group-hover:scale-110 ${
-            isDark ? 'bg-[#77BC1F]/20 ring-[#77BC1F]/40 text-[#77BC1F] shadow-[#77BC1F]/20' : 'bg-white ring-[#77BC1F]/30 text-[#77BC1F] shadow-sm'
+            isDark ? 'bg-primary/20 ring-primary/40 text-primary shadow-primary/20' : 'bg-white ring-primary/30 text-primary shadow-sm'
           }`}>
             📋
           </span>
@@ -344,7 +332,7 @@ export const ProductsHub = () => {
               </h3>
               <span
                 className="hero-tag rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-xs"
-                style={{ backgroundColor: '#77BC1F' }}
+                style={{ backgroundColor: 'var(--primary)' }}
               >
                 Full Catalog
               </span>
@@ -360,8 +348,8 @@ export const ProductsHub = () => {
         <div
           className="inline-flex items-center gap-2 self-start sm:self-center rounded-xl px-4 py-2.5 text-xs font-black text-white shadow-md transition-all duration-300 shrink-0 hover:brightness-110 active:scale-95"
           style={{
-            backgroundColor: '#77BC1F',
-            boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+            backgroundColor: 'var(--primary)',
+            boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
           }}
         >
           <span>{lang === 'en' ? 'Open Catalog' : 'បើកកាតាឡុក'}</span>
@@ -375,7 +363,7 @@ export const ProductsHub = () => {
       }`}>
         <div className={`flex items-center justify-between pb-2 border-b ${isDark ? 'border-slate-800/80' : 'border-slate-200'}`}>
           <div className="flex items-center gap-3">
-            <div className="h-5 w-1.5 rounded-full bg-[#77BC1F]" />
+            <div className="h-5 w-1.5 rounded-full bg-primary" />
             <div>
               <h2 className={`text-base font-bold font-['Montserrat'] ${isDark ? 'text-white' : 'text-slate-950'}`}>
                 {lang === 'en' ? 'Catalog Master Data' : 'ទិន្នន័យគោលកាតាឡុក'}
@@ -444,7 +432,7 @@ const ModuleCard = ({ section, lang }) => {
       className={`group relative flex flex-col justify-between rounded-2xl border p-4 sm:p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg active:scale-[0.98] ${
         isDark
           ? 'border-slate-700/60 bg-slate-950/60 hover:border-slate-500 hover:bg-slate-950 hover:shadow-black/40'
-          : 'border-slate-200/90 bg-white hover:border-[#77BC1F]/50 hover:shadow-slate-200/80 shadow-xs'
+          : 'border-slate-200/90 bg-white hover:border-primary/50 hover:shadow-slate-200/80 shadow-xs'
       }`}
     >
       <div>
@@ -467,7 +455,7 @@ const ModuleCard = ({ section, lang }) => {
               className={`rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-xs border ${
                 isDark ? 'border-transparent' : 'border-slate-200/60'
               }`}
-              style={{ background: `${section.color}20`, color: section.color }}
+              style={{ background: `color-mix(in srgb, ${section.color} 13%, transparent)`, color: section.color }}
             >
               {section.tag}
             </span>

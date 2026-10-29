@@ -262,7 +262,7 @@ export const ProductsQuantitiesSection = () => {
     <PageLoader loading={loading} message={lang === 'en' ? 'Loading inventory…' : 'កំពុងផ្ទុកស្តុក…'}>
     <SectionShell
       icon={chartIcon}
-      color="#77BC1F"
+      color="var(--primary)"
       title={{ en: 'Products Quantities', kh: 'បរិមាណផលិតផល' }}
       subtitle={{
         en: 'Live inventory stock levels, barcode tracking, pricing, and moving average costs across the catalog.',
@@ -297,7 +297,7 @@ export const ProductsQuantitiesSection = () => {
           isDark ? 'border-slate-700/60 bg-slate-900/80 shadow-black/20' : 'border-slate-200 bg-white'
         }`}>
           <p className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('Inventory Retail Value', 'តម្លៃលក់សរុប')}</p>
-          <p className="mt-1 font-mono text-xl font-extrabold text-[#77BC1F]">${totalRetailValue.toFixed(2)}</p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-primary">${totalRetailValue.toFixed(2)}</p>
         </div>
 
         <div className={`rounded-2xl border p-3.5 shadow-sm transition ${
@@ -332,7 +332,7 @@ export const ProductsQuantitiesSection = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('Search by Barcode, Description, or Second Language...', 'ស្វែងរកតាមបារកូដ ការពិពណ៌នា ឬភាសាខ្មែរ...')}
-                className={`w-full rounded-xl border py-2.5 pl-10 pr-8 text-sm outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+                className={`w-full rounded-xl border py-2.5 pl-10 pr-8 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                   isDark
                     ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder-slate-500'
                     : 'border-slate-200 bg-slate-50/70 text-slate-900 placeholder-slate-400'
@@ -359,7 +359,7 @@ export const ProductsQuantitiesSection = () => {
               <select
                 value={searchBy}
                 onChange={(e) => setSearchBy(e.target.value)}
-                className={`rounded-xl border pl-3 pr-9 py-2.5 text-xs font-bold outline-none focus:border-[#77BC1F] cursor-pointer transition ${
+                className={`rounded-xl border pl-3 pr-9 py-2.5 text-xs font-bold outline-none focus:border-primary cursor-pointer transition ${
                   isDark
                     ? 'border-slate-700/70 bg-slate-950/60 text-slate-200'
                     : 'border-slate-200 bg-slate-50/70 text-slate-800'
@@ -390,7 +390,7 @@ export const ProductsQuantitiesSection = () => {
               className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-bold transition disabled:opacity-50 ${
                 isDark
                   ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:border-slate-600 hover:bg-slate-700 hover:text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#77BC1F] hover:bg-slate-50 hover:text-[#77BC1F] shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-slate-50 hover:text-primary shadow-sm'
               }`}
             >
               🔄 {loading ? t('Loading…', 'កំពុងផ្ទុក…') : t('Refresh', 'ផ្ទុកឡើងវិញ')}
@@ -401,7 +401,7 @@ export const ProductsQuantitiesSection = () => {
               className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-bold transition ${
                 isDark
                   ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:border-slate-600 hover:bg-slate-700 hover:text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#77BC1F] hover:bg-slate-50 hover:text-[#77BC1F] shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-slate-50 hover:text-primary shadow-sm'
               }`}
             >
               📊 {t('Export Excel', 'នាំចេញ Excel')}
@@ -509,7 +509,7 @@ export const ProductsQuantitiesSection = () => {
                       {visibleCols.has('qty') && (
                         <td className="px-4 py-3 text-right">
                           <span className={`font-mono text-base font-black ${
-                            qty <= 0 ? (isDark ? 'text-red-400' : 'text-red-600') : qty <= 5 ? (isDark ? 'text-orange-400' : 'text-orange-600') : 'text-[#77BC1F]'
+                            qty <= 0 ? (isDark ? 'text-red-400' : 'text-red-600') : qty <= 5 ? (isDark ? 'text-orange-400' : 'text-orange-600') : 'text-primary'
                           }`}>
                             {qty.toFixed(2)}
                           </span>
@@ -523,7 +523,7 @@ export const ProductsQuantitiesSection = () => {
                             <select
                               value={p.uom || p.unit || ''}
                               onChange={(e) => updateProductUOM(p.id, e.target.value)}
-                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none focus:border-[#77BC1F] cursor-pointer transition ${
+                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none focus:border-primary cursor-pointer transition ${
                                 isDark
                                   ? 'border-slate-700/80 bg-slate-950 text-slate-200 hover:border-slate-500'
                                   : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
@@ -553,7 +553,7 @@ export const ProductsQuantitiesSection = () => {
 
                       {/* Price */}
                       {visibleCols.has('price') && (
-                        <td className="px-4 py-3 text-right font-mono font-bold text-[#77BC1F]">
+                        <td className="px-4 py-3 text-right font-mono font-bold text-primary">
                           ${price.toFixed(2)}
                         </td>
                       )}
@@ -612,7 +612,7 @@ export const ProductsQuantitiesSection = () => {
             <label className={`flex items-center gap-3 rounded-xl border p-3 opacity-60 ${
               isDark ? 'border-slate-700/80 bg-slate-950/60' : 'border-slate-200 bg-slate-100'
             }`}>
-              <input type="checkbox" checked disabled className="rounded text-[#77BC1F] accent-[#77BC1F]" />
+              <input type="checkbox" checked disabled className="rounded text-primary accent-primary" />
               <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{BARCODE_COL.label[lang]} ({t('Always on', 'ថេរ')})</span>
             </label>
 
@@ -629,7 +629,7 @@ export const ProductsQuantitiesSection = () => {
                   type="checkbox"
                   checked={colDraft.has(col.key)}
                   onChange={() => toggleCol(col.key)}
-                  className="rounded text-[#77BC1F] focus:ring-[#77BC1F] accent-[#77BC1F]"
+                  className="rounded text-primary focus:ring-primary accent-primary"
                 />
                 <span className={`text-xs font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{col.label[lang]}</span>
               </label>
@@ -643,7 +643,7 @@ export const ProductsQuantitiesSection = () => {
               <button
                 type="button"
                 onClick={selectAllCols}
-                className="text-xs font-bold text-[#77BC1F] hover:underline"
+                className="text-xs font-bold text-primary hover:underline"
               >
                 {t('Select All', 'ជ្រើសរើសទាំងអស់')}
               </button>

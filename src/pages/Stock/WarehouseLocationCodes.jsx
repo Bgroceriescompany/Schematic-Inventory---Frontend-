@@ -6,7 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ListPagination, useListPagination } from '../../components/ListPagination';
 import { useStockAccess } from '../../mapping/useStockAccess';
 import { locationArea } from '../../utils/locationArea';
-import { SectionShell, Modal, Field, TextInput, SelectInput, PrimaryButton, GhostButton } from './stockUI';
+import { SectionShell, Modal, Field, TextInput, SelectInput, PrimaryButton, GhostButton, ConfirmModal } from './stockUI';
 import locationIcon from '../../assets/icon/3dicons-location-dynamic-color.png';
 import './LocationCodes.css';
 import LocationLinkField from './LocationLinkField';
@@ -44,6 +44,7 @@ export default function WarehouseLocationCodes() {
   const [selectedRack, setSelectedRack] = useState('all');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -99,9 +100,12 @@ export default function WarehouseLocationCodes() {
   const remove = async (item) => {
     if (!canDelete || busy) return;
     if (!canLink && toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length) { setError('Deleting a linked location requires link and edit access to Stock Room.'); return; }
-    if (!window.confirm(tr(`Delete warehouse location ${item.code}?`, `លុបទីតាំងឃ្លាំង ${item.code}?`))) return;
+    setPendingDelete(item);
+  };
+  const performDelete = async () => {
+    if (!pendingDelete || busy || !canDelete) return;
     setBusy(true); setError(''); setMessage('');
-    try { await adminLocationCodeAPI.delete(item.id); await refresh(); }
+    try { await adminLocationCodeAPI.delete(pendingDelete.id); setPendingDelete(null); setMessage(tr('Location deleted.', 'បានលុបទីតាំង។')); await refresh(); }
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };
@@ -118,6 +122,12 @@ export default function WarehouseLocationCodes() {
   const selectCls = `w-full rounded-lg border px-3 py-2 text-sm font-medium outline-none transition ${isDark ? 'border-slate-700/80 bg-slate-950/80 text-white' : 'border-slate-300 bg-white text-slate-800'} focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20`;
   const openCreate = () => { setError(''); setForm(blank()); };
   return (
+    <>
+    <ConfirmModal open={!!pendingDelete} onClose={() => { if (!busy) setPendingDelete(null); }}
+      onConfirm={performDelete} loading={busy}
+      title={tr('Delete warehouse location?', 'លុបទីតាំងឃ្លាំង?')}
+      message={tr(`Delete ${pendingDelete?.code || ''}?`, `លុប ${pendingDelete?.code || ''}?`)}
+      confirmText={tr('Confirm Delete', 'បញ្ជាក់ការលុប')} />
     <SectionShell icon={locationIcon} color="#0ea5e9"
       title={{ en: 'Warehouse Location Codes', kh: 'កូដទីតាំងឃ្លាំង' }}
       subtitle={{ en: 'Warehouse ↔ Stock Room ↔ Main Store. Link warehouse codes to stock room locations.', kh: 'ឃ្លាំង ↔ ឃ្លាំងស្តុក ↔ ហាងសំខាន់។ ភ្ជាប់កូដឃ្លាំងទៅទីតាំងឃ្លាំងស្តុក។' }}
@@ -126,10 +136,10 @@ export default function WarehouseLocationCodes() {
       {message && <p role="status" className="mb-4 rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-2 text-sm font-semibold text-green-600">{message}</p>}
 
       {canRefillOps && (
-        <div className={`mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-2xl border p-2.5 shadow-sm ${isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-white'}`}>
+        <div className={`mb-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 rounded-2xl border p-2.5 shadow-sm ${isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-white'}`}>
           <button
             type="button"
-            onClick={() => openWarehouseWorkflow('REFILL')}
+            onClick={() => openWarehouseWorkflow('TRANSFER')}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-black transition cursor-pointer ${
               isDark
                 ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500 hover:text-white'
@@ -137,7 +147,7 @@ export default function WarehouseLocationCodes() {
             }`}
           >
             <span className="text-base">🔄</span>
-            <span>{tr('1. Refill Inventory (+)', '១. បំពេញស្តុក (Refill)')}</span>
+            <span>{tr('1. Transfer Stock', '១. ផ្ទេរស្តុក')}</span>
           </button>
 
           <button
@@ -153,18 +163,7 @@ export default function WarehouseLocationCodes() {
             <span>{tr('2. Deduct / Issue (-)', '២. កាត់ស្តុក / បញ្ចេញ (Deduct)')}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => openWarehouseWorkflow('ADD_PRODUCT')}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-black transition cursor-pointer ${
-              isDark
-                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-600 hover:text-white'
-                : 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-600 hover:text-white'
-            }`}
-          >
-            <span className="text-base">🏷️</span>
-            <span>{tr('3. Assign Product', '៣. កំណត់ផលិតផល (Assign)')}</span>
-          </button>
+          
 
           <button
             type="button"
@@ -176,7 +175,7 @@ export default function WarehouseLocationCodes() {
             }`}
           >
             <span className="text-base">📜</span>
-            <span>{tr('4. Activity History', '៤. ប្រវត្តិប្រតិបត្តិការ')}</span>
+            <span>{tr('3. Activity History', '៣. ប្រវត្តិប្រតិបត្តិការ')}</span>
           </button>
         </div>
       )}
@@ -225,11 +224,11 @@ export default function WarehouseLocationCodes() {
                     <>
                       <button
                         type="button"
-                        onClick={() => openWarehouseWorkflow('REFILL', item.code)}
-                        title={tr('Refill Inventory (+)', 'បំពេញស្តុក (+)')}
+                        onClick={() => openWarehouseWorkflow('TRANSFER', item.code)}
+                        title={tr('Transfer Stock', 'ផ្ទេរស្តុក')}
                         className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs font-bold text-emerald-500 hover:bg-emerald-500 hover:text-white transition cursor-pointer"
                       >
-                        🔄 {tr('Refill', 'បំពេញ')}
+                        🔄 {tr('Transfer', 'ផ្ទេរ')}
                       </button>
                       <button
                         type="button"
@@ -239,14 +238,7 @@ export default function WarehouseLocationCodes() {
                       >
                         📤 {tr('Deduct', 'កាត់ស្តុក')}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => openWarehouseWorkflow('ADD_PRODUCT', item.code)}
-                        title={tr('Assign Product', 'កំណត់ផលិតផល')}
-                        className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-xs font-bold text-sky-500 hover:bg-sky-500 hover:text-white transition cursor-pointer"
-                      >
-                        🏷️ {tr('Assign', 'ដាក់ទំនិញ')}
-                      </button>
+                      
                     </>
                   )}
                   {(canEdit || canDelete) && (
@@ -287,5 +279,6 @@ export default function WarehouseLocationCodes() {
         </form>}
       </Modal>
     </SectionShell>
+    </>
   );
 }

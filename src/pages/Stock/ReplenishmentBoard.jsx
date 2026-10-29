@@ -328,7 +328,7 @@ export default function ReplenishmentBoard() {
             zIndex: 9999,
             padding: '12px 20px',
             borderRadius: 10,
-            background: toastMessage.type === 'error' ? '#ef4444' : '#77BC1F',
+            background: toastMessage.type === 'error' ? '#ef4444' : 'var(--primary)',
             color: '#fff',
             fontWeight: 700,
             boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
@@ -363,7 +363,7 @@ export default function ReplenishmentBoard() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 28 }}>⚡</span>
             <div>
-              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--text-heading, #232F3F)' }}>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--text-heading, var(--navy))' }}>
                 {isKh ? 'ផ្ទាំងបំពេញស្តុកធ្នើស្វ័យប្រវត្ត & ភារកិច្ច' : 'Refill Suggestions & Replenishment Tasks'}
               </h1>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted, #64748b)' }}>
@@ -410,7 +410,7 @@ export default function ReplenishmentBoard() {
               setShowCreateModal(true);
             }}
             style={{
-              background: '#77BC1F',
+              background: 'var(--primary)',
               color: '#fff',
               border: 'none',
               fontWeight: 700,
@@ -433,9 +433,9 @@ export default function ReplenishmentBoard() {
           style={{
             padding: '10px 20px',
             borderRadius: 10,
-            border: activeTab === 'BOARD' ? '2px solid #77BC1F' : '1px solid var(--border, #cbd5e1)',
-            background: activeTab === 'BOARD' ? 'rgba(119, 188, 31, 0.12)' : 'var(--card-bg, #fff)',
-            color: activeTab === 'BOARD' ? '#77BC1F' : 'inherit',
+            border: activeTab === 'BOARD' ? '2px solid var(--primary)' : '1px solid var(--border, #cbd5e1)',
+            background: activeTab === 'BOARD' ? 'rgba(var(--primary-rgb), 0.12)' : 'var(--card-bg, #fff)',
+            color: activeTab === 'BOARD' ? 'var(--primary)' : 'inherit',
             fontWeight: 800,
             fontSize: 14,
             cursor: 'pointer',
@@ -450,7 +450,7 @@ export default function ReplenishmentBoard() {
             style={{
               padding: '2px 8px',
               borderRadius: 12,
-              background: activeTab === 'BOARD' ? '#77BC1F' : 'var(--badge-bg, #e2e8f0)',
+              background: activeTab === 'BOARD' ? 'var(--primary)' : 'var(--badge-bg, #e2e8f0)',
               color: activeTab === 'BOARD' ? '#fff' : 'inherit',
               fontSize: 12,
               fontWeight: 800,
@@ -466,9 +466,9 @@ export default function ReplenishmentBoard() {
           style={{
             padding: '10px 20px',
             borderRadius: 10,
-            border: activeTab === 'SUGGESTIONS' ? '2px solid #FF9900' : '1px solid var(--border, #cbd5e1)',
-            background: activeTab === 'SUGGESTIONS' ? 'rgba(255, 153, 0, 0.12)' : 'var(--card-bg, #fff)',
-            color: activeTab === 'SUGGESTIONS' ? '#FF9900' : 'inherit',
+            border: activeTab === 'SUGGESTIONS' ? '2px solid var(--accent)' : '1px solid var(--border, #cbd5e1)',
+            background: activeTab === 'SUGGESTIONS' ? 'rgba(var(--accent-rgb), 0.12)' : 'var(--card-bg, #fff)',
+            color: activeTab === 'SUGGESTIONS' ? 'var(--accent)' : 'inherit',
             fontWeight: 800,
             fontSize: 14,
             cursor: 'pointer',
@@ -483,7 +483,7 @@ export default function ReplenishmentBoard() {
             style={{
               padding: '2px 8px',
               borderRadius: 12,
-              background: activeTab === 'SUGGESTIONS' ? '#FF9900' : 'var(--badge-bg, #e2e8f0)',
+              background: activeTab === 'SUGGESTIONS' ? 'var(--accent)' : 'var(--badge-bg, #e2e8f0)',
               color: activeTab === 'SUGGESTIONS' ? '#fff' : 'inherit',
               fontSize: 12,
               fontWeight: 800,
@@ -655,7 +655,7 @@ export default function ReplenishmentBoard() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#77BC1F' }} />
+                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--primary)' }} />
                   <strong style={{ fontSize: 14 }}>{isKh ? 'បានបញ្ចប់ (DONE)' : 'DONE'}</strong>
                 </div>
                 <span style={{ fontSize: 12, fontWeight: 800, padding: '2px 8px', borderRadius: 10, background: '#dcfce7', color: '#15803d' }}>
@@ -809,7 +809,7 @@ export default function ReplenishmentBoard() {
                         }}
                       >
                         <td style={{ padding: '12px 14px' }}>
-                          <strong style={{ display: 'block', color: 'var(--text-heading, #232F3F)' }}>
+                          <strong style={{ display: 'block', color: 'var(--text-heading, var(--navy))' }}>
                             {sug.productNameEn || sug.productSku}
                           </strong>
                           <span style={{ fontSize: 11, color: 'var(--text-muted, #64748b)' }}>
@@ -822,8 +822,8 @@ export default function ReplenishmentBoard() {
                             style={{
                               fontFamily: 'monospace',
                               fontWeight: 700,
-                              background: 'rgba(119, 188, 31, 0.1)',
-                              color: '#77BC1F',
+                              background: 'rgba(var(--primary-rgb), 0.1)',
+                              color: 'var(--primary)',
                               padding: '2px 8px',
                               borderRadius: 6,
                             }}
@@ -856,7 +856,7 @@ export default function ReplenishmentBoard() {
                           <span
                             style={{
                               fontWeight: 800,
-                              color: '#FF9900',
+                              color: 'var(--accent)',
                               fontSize: 14,
                             }}
                           >
@@ -908,7 +908,7 @@ export default function ReplenishmentBoard() {
                             className="btn small"
                             onClick={() => handleCreateFromSuggestion(sug)}
                             style={{
-                              background: '#77BC1F',
+                              background: 'var(--primary)',
                               color: '#fff',
                               border: 'none',
                               fontWeight: 700,
@@ -960,7 +960,7 @@ export default function ReplenishmentBoard() {
             <div
               style={{
                 padding: '16px 20px',
-                background: '#232F3F',
+                background: 'var(--navy)',
                 color: '#fff',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -1025,9 +1025,9 @@ export default function ReplenishmentBoard() {
                   textAlign: 'center',
                   fontWeight: 700,
                   fontSize: 12,
-                  color: scanStep === 3 ? '#77BC1F' : 'var(--text-muted, #94a3b8)',
-                  borderBottom: scanStep === 3 ? '3px solid #77BC1F' : 'none',
-                  background: scanStep === 3 ? 'rgba(119, 188, 31, 0.08)' : 'transparent',
+                  color: scanStep === 3 ? 'var(--primary)' : 'var(--text-muted, #94a3b8)',
+                  borderBottom: scanStep === 3 ? '3px solid var(--primary)' : 'none',
+                  background: scanStep === 3 ? 'rgba(var(--primary-rgb), 0.08)' : 'transparent',
                 }}
               >
                 3. {isKh ? 'បញ្ជាក់ & បញ្ចប់' : '3. Complete'}
@@ -1053,7 +1053,7 @@ export default function ReplenishmentBoard() {
                     width: 44,
                     height: 44,
                     borderRadius: 10,
-                    background: '#77BC1F',
+                    background: 'var(--primary)',
                     color: '#fff',
                     display: 'flex',
                     alignItems: 'center',
@@ -1172,7 +1172,7 @@ export default function ReplenishmentBoard() {
                     </label>
                     <div style={{ fontSize: 12, color: 'var(--text-muted, #64748b)' }}>
                       Expected Shelf Label:{' '}
-                      <strong style={{ fontFamily: 'monospace', color: '#77BC1F', fontSize: 14 }}>
+                      <strong style={{ fontFamily: 'monospace', color: 'var(--primary)', fontSize: 14 }}>
                         {selectedTask.shelfLocationCode}
                       </strong>
                     </div>
@@ -1191,7 +1191,7 @@ export default function ReplenishmentBoard() {
                         flex: 1,
                         padding: '10px 14px',
                         borderRadius: 10,
-                        border: '2px solid #77BC1F',
+                        border: '2px solid var(--primary)',
                         fontSize: 14,
                         fontFamily: 'monospace',
                         background: 'var(--card-bg, #fff)',
@@ -1204,7 +1204,7 @@ export default function ReplenishmentBoard() {
                       className="btn primary"
                       onClick={() => handleConfirmShelfLabel()}
                       disabled={isVerifying}
-                      style={{ background: '#77BC1F', color: '#fff', fontWeight: 700, padding: '0 16px' }}
+                      style={{ background: 'var(--primary)', color: '#fff', fontWeight: 700, padding: '0 16px' }}
                     >
                       {isKh ? 'ផ្ទៀងផ្ទាត់' : 'Verify'}
                     </button>
@@ -1291,7 +1291,7 @@ export default function ReplenishmentBoard() {
                       width: '100%',
                       padding: '12px',
                       borderRadius: 12,
-                      background: '#77BC1F',
+                      background: 'var(--primary)',
                       color: '#fff',
                       fontSize: 15,
                       fontWeight: 800,
@@ -1489,7 +1489,7 @@ export default function ReplenishmentBoard() {
                   <button
                     type="submit"
                     className="btn primary"
-                    style={{ background: '#77BC1F', color: '#fff', fontWeight: 700 }}
+                    style={{ background: 'var(--primary)', color: '#fff', fontWeight: 700 }}
                   >
                     {isKh ? 'រក្សាទុក & បង្កើត' : 'Create Task'}
                   </button>
@@ -1539,7 +1539,7 @@ function TaskCard({ task, isKh, isDark, onStart, onScanModal, onCancel }) {
           <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted, #64748b)' }}>
             #{task.id?.substring(0, 14)}...
           </span>
-          <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--text-heading, #232F3F)', marginTop: 2 }}>
+          <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--text-heading, var(--navy))', marginTop: 2 }}>
             {task.productNameEn || task.productSku}
           </div>
         </div>
@@ -1575,7 +1575,7 @@ function TaskCard({ task, isKh, isDark, onStart, onScanModal, onCancel }) {
           {task.sourceLocationCode || 'STOCK_ROOM'}
         </span>
         <ArrowRight size={12} color="#94a3b8" />
-        <span style={{ color: '#77BC1F', fontWeight: 700 }} title="Target Store Shelf">
+        <span style={{ color: 'var(--primary)', fontWeight: 700 }} title="Target Store Shelf">
           {task.shelfLocationCode}
         </span>
       </div>
@@ -1664,7 +1664,7 @@ function TaskCard({ task, isKh, isDark, onStart, onScanModal, onCancel }) {
             onClick={onScanModal}
             style={{
               flex: 1,
-              background: '#77BC1F',
+              background: 'var(--primary)',
               color: '#fff',
               border: 'none',
               fontWeight: 700,

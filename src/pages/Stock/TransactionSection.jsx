@@ -16,18 +16,18 @@ import { SectionShell, PrimaryButton, Modal, DataTable, Pill } from './stockUI'
 import { exportStyledExcel } from '../../../utils/excelExport'
 import './TransactionSection.css'
 
-const ORANGE = '#FF9900'
+const ORANGE = 'var(--accent)'
 
 // Per-operation configuration.
 const OPS = {
   'receive-products': {
-    icon: fileNewIcon, color: '#77BC1F', kind: 'receive',
+    icon: fileNewIcon, color: 'var(--primary)', kind: 'receive',
     title: { en: 'Receive Products', kh: 'ទទួលទំនិញ' },
     subtitle: { en: 'Goods receipt from a supplier or PO — raises on-hand and recalculates moving average cost.', kh: 'ការទទួលទំនិញពីអ្នកផ្គត់ផ្គង់ ឬ PO — បង្កើនស្តុក និងគណនាចំណាយមធ្យមឡើងវិញ។' },
     docPrefix: 'GRN',
   },
   'issue-products': {
-    icon: callOutIcon, color: '#FF9900', kind: 'issue',
+    icon: callOutIcon, color: 'var(--accent)', kind: 'issue',
     title: { en: 'Issue Products', kh: 'ដកទំនិញចេញ' },
     subtitle: { en: 'Deduct stock for internal use, write-offs, samples or other non-sale outflows.', kh: 'ដកស្តុកសម្រាប់ប្រើប្រាស់ខាងក្នុង ជាគំរូ ឬការដកចេញផ្សេងទៀត។' },
     docPrefix: 'GI',
@@ -37,7 +37,7 @@ const OPS = {
     searchFields: ['type', 'outlet'],
   },
   'adjustment-products': {
-    icon: toolsIcon, color: '#FF9900', kind: 'adjust',
+    icon: toolsIcon, color: 'var(--accent)', kind: 'adjust',
     title: { en: 'Adjustment Products', kh: 'កែតម្រូវស្តុក' },
     subtitle: { en: 'Reconcile physical counts with system quantities (breakage, theft, counting errors).', kh: 'តម្រឹមការរាប់ជាមួយបរិមាណក្នុងប្រព័ន្ធ (ខូច បាត់បង់ កំហុសរាប់)។' },
     docPrefix: 'ADJ',
@@ -112,7 +112,7 @@ const ProductChips = ({ lines, products }) => {
           <span key={i} className="inline-flex items-center gap-2" title={`${desc}${qty != null ? ` × ${qty}` : ''}`}>
             {img
               ? <img src={img} alt="" className={`h-8 w-8 rounded-lg object-cover ring-1 ${isDark ? 'ring-slate-700' : 'ring-slate-200'}`} onError={(e) => { e.currentTarget.style.display = 'none' }} />
-              : <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm ring-1 ${isDark ? 'ring-slate-700' : 'ring-slate-200'}`} style={{ backgroundColor: 'rgba(119,188,31,0.12)' }}>🥫</span>}
+              : <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm ring-1 ${isDark ? 'ring-slate-700' : 'ring-slate-200'}`} style={{ backgroundColor: 'rgba(var(--primary-rgb),0.12)' }}>🥫</span>}
             <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{desc}</span>
             {qty != null && <span className={`font-mono text-xs ${isDark ? 'text-emerald-400' : 'text-emerald-600 font-bold'}`}>×{qty}</span>}
           </span>
@@ -272,7 +272,7 @@ export const TransactionSection = ({ sectionKey }) => {
   if (!op) return null
 
   const t = (en, kh) => (lang === 'en' ? en : kh)
-  const selectCls = `w-full rounded-lg border pl-3 pr-10 py-2.5 text-sm font-medium outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 cursor-pointer ${
+  const selectCls = `w-full rounded-lg border pl-3 pr-10 py-2.5 text-sm font-medium outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 cursor-pointer ${
     isDark
       ? 'border-slate-700/70 bg-slate-950/60 text-white focus:bg-slate-950 hover:border-slate-600'
       : 'border-slate-200 bg-white text-slate-800 focus:bg-white hover:border-slate-300 shadow-sm'
@@ -568,7 +568,7 @@ export const TransactionSection = ({ sectionKey }) => {
       case 'outlet': return <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>{locLabel(d.outlet)}</span>
       case 'route': return (
         <span className={`inline-flex items-center gap-2 whitespace-nowrap ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
-          {locLabel(d.fromLoc)} <span className="font-bold text-[#77BC1F]">→</span> {locLabel(d.toLoc)}
+          {locLabel(d.fromLoc)} <span className="font-bold text-primary">→</span> {locLabel(d.toLoc)}
         </span>
       )
       case 'qty': return (
@@ -696,7 +696,7 @@ export const TransactionSection = ({ sectionKey }) => {
               value={receiveSearchBy}
               onChange={(e) => setReceiveSearchBy(e.target.value)}
               aria-label={t('Search By', 'ស្វែងរកដោយ')}
-              className={`tx-filter-select border outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 cursor-pointer ${
+              className={`tx-filter-select border outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 cursor-pointer ${
                 isDark
                   ? 'border-slate-700/80 bg-slate-950/70 text-white hover:border-slate-600'
                   : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 shadow-xs'
@@ -717,7 +717,7 @@ export const TransactionSection = ({ sectionKey }) => {
                 value={receiveQuery}
                 onChange={(e) => setReceiveQuery(e.target.value)}
                 placeholder={t('Type to search receive list…', 'បញ្ចូលដើម្បីស្វែងរកបញ្ជីទទួល…')}
-                className={`tx-filter-search-input border outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+                className={`tx-filter-search-input border outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                   isDark
                     ? 'border-slate-700/80 bg-slate-950/70 text-white placeholder:text-slate-500 focus:bg-slate-950'
                     : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-white shadow-xs'
@@ -840,7 +840,7 @@ export const TransactionSection = ({ sectionKey }) => {
                       isDark ? 'border-slate-800/60 hover:bg-slate-800/40' : 'border-slate-100 hover:bg-slate-50'
                     }`}>
                       <td className="whitespace-nowrap px-4 py-3">
-                        <span className="font-mono font-semibold text-[#77BC1F]">{d.code}</span>
+                        <span className="font-mono font-semibold text-primary">{d.code}</span>
                       </td>
                       {RECEIVE_OPTIONAL_COLS.filter((col) => receiveVisibleCols.has(col.key)).map((col) => {
                         const renderReceiveCell = (key) => {
@@ -891,7 +891,7 @@ export const TransactionSection = ({ sectionKey }) => {
               value={docSearchBy}
               onChange={(e) => setDocSearchBy(e.target.value)}
               aria-label={t('Search By', 'ស្វែងរកដោយ')}
-              className={`tx-filter-select border outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 cursor-pointer ${
+              className={`tx-filter-select border outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 cursor-pointer ${
                 isDark
                   ? 'border-slate-700/80 bg-slate-950/70 text-white hover:border-slate-600'
                   : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 shadow-xs'
@@ -913,7 +913,7 @@ export const TransactionSection = ({ sectionKey }) => {
                 value={docQuery}
                 onChange={(e) => setDocQuery(e.target.value)}
                 placeholder={t('Type to search…', 'បញ្ចូលដើម្បីស្វែងរក…')}
-                className={`tx-filter-search-input border outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+                className={`tx-filter-search-input border outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                   isDark
                     ? 'border-slate-700/80 bg-slate-950/70 text-white placeholder:text-slate-500 focus:bg-slate-950'
                     : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-white shadow-xs'
@@ -1051,7 +1051,7 @@ export const TransactionSection = ({ sectionKey }) => {
                       isDark ? 'border-slate-800/60 hover:bg-slate-800/40' : 'border-slate-100 hover:bg-slate-50'
                     }`}>
                       <td className="whitespace-nowrap px-4 py-3">
-                        <span className="font-mono font-semibold text-[#77BC1F]">{d.code}</span>
+                        <span className="font-mono font-semibold text-primary">{d.code}</span>
                       </td>
                       {visibleDocCols.map((col) => (
                         <td key={col.key} className="whitespace-nowrap px-4 py-3">{renderCell(d, col.key)}</td>
@@ -1083,7 +1083,7 @@ export const TransactionSection = ({ sectionKey }) => {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleReceiveCol(col.key)}
-                    className="h-4 w-4 cursor-pointer rounded accent-[#77BC1F]"
+                    className="h-4 w-4 cursor-pointer rounded accent-primary"
                     style={{ width: '16px', height: '16px', padding: 0 }}
                   />
                   {col.label[lang]}
@@ -1118,7 +1118,7 @@ export const TransactionSection = ({ sectionKey }) => {
               <button
                 type="button"
                 onClick={() => { setReceiveVisibleCols(new Set(receiveColDraft)); setShowReceiveCols(false) }}
-                className="rounded-lg bg-[#77BC1F] px-5 py-2 text-sm font-black text-white shadow-md shadow-[#77BC1F]/20 transition hover:bg-[#68a71b]"
+                className="rounded-lg bg-primary px-5 py-2 text-sm font-black text-white shadow-md shadow-primary/20 transition hover:bg-primary-600"
               >
                 {t('Apply', 'អនុវត្ត')}
               </button>
@@ -1148,7 +1148,7 @@ export const TransactionSection = ({ sectionKey }) => {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleDocCol(col.key)}
-                    className="h-4 w-4 cursor-pointer rounded accent-[#77BC1F]"
+                    className="h-4 w-4 cursor-pointer rounded accent-primary"
                     style={{ width: '16px', height: '16px', padding: 0 }}
                   />
                   {col.label[lang]}
@@ -1183,7 +1183,7 @@ export const TransactionSection = ({ sectionKey }) => {
               <button
                 type="button"
                 onClick={() => { setDocVisibleCols(new Set(docColDraft)); setShowDocCols(false) }}
-                className="rounded-lg bg-[#77BC1F] px-5 py-2 text-sm font-black text-white shadow-md shadow-[#77BC1F]/20 transition hover:bg-[#68a71b]"
+                className="rounded-lg bg-primary px-5 py-2 text-sm font-black text-white shadow-md shadow-primary/20 transition hover:bg-primary-600"
               >
                 {t('Apply', 'អនុវត្ត')}
               </button>

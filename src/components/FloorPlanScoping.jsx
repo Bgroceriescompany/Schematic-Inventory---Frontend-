@@ -762,7 +762,7 @@ export default function FloorPlanScoping() {
                 <span>🗺️</span> {t('scope.title')}
               </h3>
               {plan?.sheetName && (
-                <span className="count-pill light" style={{ background: '#77BC1F', color: '#fff', fontWeight: 800 }}>
+                <span className="count-pill light" style={{ background: 'var(--primary)', color: '#fff', fontWeight: 800 }}>
                   📄 Sheet: {plan.sheetName}
                 </span>
               )}
@@ -795,7 +795,7 @@ export default function FloorPlanScoping() {
                 className="btn"
                 onClick={() => setIsSheetModalOpen(true)}
                 title="Select another worksheet / page from your uploaded Excel file"
-                style={{ fontWeight: 700, borderColor: '#77BC1F', color: '#77BC1F' }}
+                style={{ fontWeight: 700, borderColor: 'var(--primary)', color: 'var(--primary)' }}
               >
                 <span>📑</span> {t('scope.selectSheet')}
               </button>
@@ -1041,7 +1041,7 @@ export default function FloorPlanScoping() {
                     width: `${area.width}%`,
                     height: `${area.height}%`,
                     borderColor: area.color || '#3b82f6',
-                    backgroundColor: `${area.color || '#3b82f6'}1a`,
+                    backgroundColor: `color-mix(in srgb, ${area.color || '#3b82f6'} 10%, transparent)`,
                   }}
                   title={area.label}
                 >
@@ -1556,8 +1556,8 @@ export default function FloorPlanScoping() {
                   style={{
                     padding: 12,
                     borderRadius: 12,
-                    border: combineAllSheets ? '2px solid #77BC1F' : '1px solid var(--border, #e2e8f0)',
-                    backgroundColor: combineAllSheets ? 'rgba(119, 188, 31, 0.08)' : 'var(--card-bg, #ffffff)',
+                    border: combineAllSheets ? '2px solid var(--primary)' : '1px solid var(--border, #e2e8f0)',
+                    backgroundColor: combineAllSheets ? 'rgba(var(--primary-rgb), 0.08)' : 'var(--card-bg, #ffffff)',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -1572,10 +1572,10 @@ export default function FloorPlanScoping() {
                       name="sheetSelect"
                       checked={combineAllSheets}
                       onChange={() => setCombineAllSheets(true)}
-                      style={{ cursor: 'pointer', accentColor: '#77BC1F' }}
+                      style={{ cursor: 'pointer', accentColor: 'var(--primary)' }}
                     />
                     <div>
-                      <strong style={{ fontSize: 13, color: combineAllSheets ? '#77BC1F' : 'inherit' }}>
+                      <strong style={{ fontSize: 13, color: combineAllSheets ? 'var(--primary)' : 'inherit' }}>
                         🌐 Combine All Sheets ({excelWorkbookData.inspected.sheets.length} Pages)
                       </strong>
                       <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted, #64748b)' }}>
@@ -1583,7 +1583,7 @@ export default function FloorPlanScoping() {
                       </p>
                     </div>
                   </div>
-                  <span className="count-pill" style={{ background: '#77BC1F', color: '#fff', fontWeight: 800 }}>
+                  <span className="count-pill" style={{ background: 'var(--primary)', color: '#fff', fontWeight: 800 }}>
                     {excelWorkbookData.inspected.totalLocations} Total Locations
                   </span>
                 </div>
@@ -1608,8 +1608,8 @@ export default function FloorPlanScoping() {
                         style={{
                           padding: '10px 14px',
                           borderRadius: 12,
-                          border: isSelected ? '2px solid #77BC1F' : '1px solid var(--border, #e2e8f0)',
-                          backgroundColor: isSelected ? 'rgba(119, 188, 31, 0.08)' : 'var(--card-bg, #ffffff)',
+                          border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border, #e2e8f0)',
+                          backgroundColor: isSelected ? 'rgba(var(--primary-rgb), 0.08)' : 'var(--card-bg, #ffffff)',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -1627,10 +1627,10 @@ export default function FloorPlanScoping() {
                               setCombineAllSheets(false);
                               setSelectedSheetIndex(sIdx);
                             }}
-                            style={{ cursor: 'pointer', accentColor: '#77BC1F' }}
+                            style={{ cursor: 'pointer', accentColor: 'var(--primary)' }}
                           />
                           <div>
-                            <strong style={{ fontSize: 13, fontFamily: 'monospace', color: isSelected ? '#77BC1F' : 'inherit' }}>
+                            <strong style={{ fontSize: 13, fontFamily: 'monospace', color: isSelected ? 'var(--primary)' : 'inherit' }}>
                               📄 {sheet.name}
                             </strong>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
@@ -1651,8 +1651,8 @@ export default function FloorPlanScoping() {
                             <span
                               className="count-pill light"
                               style={{
-                                background: isSelected ? '#77BC1F' : 'rgba(119, 188, 31, 0.15)',
-                                color: isSelected ? '#ffffff' : '#77BC1F',
+                                background: isSelected ? 'var(--primary)' : 'rgba(var(--primary-rgb), 0.15)',
+                                color: isSelected ? '#ffffff' : 'var(--primary)',
                                 fontWeight: 700,
                                 fontSize: 11,
                               }}

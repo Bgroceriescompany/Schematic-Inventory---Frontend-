@@ -1,34 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { ArrowLeft, Camera, FlipHorizontal, Flashlight, Upload, Check, Copy, ExternalLink, RefreshCw, Smartphone, Laptop, Tablet, AlertTriangle, Volume2, X, MapPin, Package } from 'lucide-react';
 import { useStore } from '../mapping/store';
 import { useLang } from '../mapping/i18n';
 import { parseLocationCode, getCategoryInfo, findLinkedStockRoomInfo } from '../utils/planogramData';
 import LocationDetailModal from '../components/LocationDetailModal';
-import {
-  isIOSDevice,
-  isSecureCameraContext,
-  hasMediaDevicesSupport,
-  calculateQrBox,
-  scanFileOptimized,
-  listActiveCameraDevices,
-} from '../utils/scannerUtils';
-
-/**
- * Retail and location barcode formats supported across all devices
- */
-const SUPPORTED_RETAIL_FORMATS = [
-  Html5QrcodeSupportedFormats.QR_CODE,
-  Html5QrcodeSupportedFormats.EAN_13,
-  Html5QrcodeSupportedFormats.EAN_8,
-  Html5QrcodeSupportedFormats.CODE_128,
-  Html5QrcodeSupportedFormats.CODE_39,
-  Html5QrcodeSupportedFormats.UPC_A,
-  Html5QrcodeSupportedFormats.UPC_E,
-  Html5QrcodeSupportedFormats.CODABAR,
-  Html5QrcodeSupportedFormats.ITF,
-  Html5QrcodeSupportedFormats.DATA_MATRIX,
-];
+import { isIOSDevice, isSecureCameraContext } from '../utils/scannerUtils';
+import { useCameraScanner } from '../hooks/useCameraScanner';
 
 /**
  * Offline Audio Beep Synthesizer using Web Audio API
@@ -67,28 +44,7 @@ export default function ScannerPage({ onBack, onApplyScan }) {
   const [selectedBlockForModal, setSelectedBlockForModal] = useState(null);
 
   const [scannerId] = useState(() => `universal-qr-reader-${Math.random().toString(36).slice(2, 8)}`);
-  const scannerRef = useRef(null);
-  const isStoppingRef = useRef(false);
-  const isStartingRef = useRef(false);
-  const observerRef = useRef(null);
-  const activeTrackRef = useRef(null);
-  const activeStreamRef = useRef(null);
-  const fileInputRef = useRef(null);
-
-  // Scanner state
-  const [cameras, setCameras] = useState([]);
-  const [selectedCameraId, setSelectedCameraId] = useState('');
-  const [facingMode, setFacingMode] = useState('environment'); // Default to back camera on phones
-  const facingModeRef = useRef('environment');
-  const [isScanning, setIsScanning] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState(null);
-  const [hasTorch, setHasTorch] = useState(false);
-  const [torchOn, setTorchOn] = useState(false);
-  const [torchNotice, setTorchNotice] = useState(null);
   const [isPaused, setIsPaused] = useState(false);
-
-  // Result state
   const [lastScannedText, setLastScannedText] = useState('');
   const [scanHistory, setScanHistory] = useState([]);
   const [copied, setCopied] = useState(false);
@@ -120,174 +76,6 @@ export default function ScannerPage({ onBack, onApplyScan }) {
     if (isTouch && window.innerWidth <= 1024) return 'tablet';
     return 'laptop-pc';
   }, []);
-
-  // Sanitize camera list: deduplicate & simplify on mobile/iOS to two clean choices (Back Camera & Front Camera)
-  const sanitizeCameraList = useCallback((rawDevices) => {
-    if (isIOS || isMobileDevice) {
-      return [
-        {
-          id: 'environment',
-          label: isKh ? 'កាមេរ៉ាក្រោយ (Back Camera)' : 'Back Camera',
-          facingMode: 'environment',
-        },
-        {
-          id: 'user',
-          label: isKh ? 'កាមេរ៉ាមុខ (Front Camera)' : 'Front Camera',
-          facingMode: 'user',
-        },
-      ];
-    }
-
-    if (!Array.isArray(rawDevices) || rawDevices.length === 0) return [];
-
-    const clean = [];
-    const seenLabels = new Set();
-    for (const cam of rawDevices) {
-      const label = cam.label || '';
-      // Exclude redundant iOS compound virtual cameras (Triple Camera, Dual Wide, etc.)
-      if (/triple|dual wide|ultra wide|telephoto/i.test(label)) continue;
-      const simplified = label.replace(/\([0-9a-f]{4}:[0-9a-f]{4}\)/i, '').trim();
-      if (!seenLabels.has(simplified)) {
-        seenLabels.add(simplified);
-        clean.push({
-          id: cam.id || cam.deviceId,
-          label: simplified || `Camera ${clean.length + 1}`,
-          facingMode: /front|user|selfie/i.test(label) ? 'user' : 'environment',
-        });
-      }
-    }
-
-    return clean.length > 0
-      ? clean
-      : rawDevices.map((d, i) => ({
-          id: d.id || d.deviceId,
-          label: d.label || `Camera ${i + 1}`,
-          facingMode: 'environment',
-        }));
-  }, [isIOS, isMobileDevice, isKh]);
-
-  // Ensure <video> element has proper attributes on iOS Safari and mobile WebViews
-  const applyMobileVideoAttributes = useCallback((elementId) => {
-    try {
-      const container = document.getElementById(elementId);
-      if (!container) return;
-      const video = container.querySelector('video');
-      if (video) {
-        // Crucial for iOS Safari inline playback without taking over fullscreen
-        video.setAttribute('playsinline', 'true');
-        video.setAttribute('webkit-playsinline', 'true');
-        video.setAttribute('muted', 'true');
-        video.setAttribute('autoplay', 'true');
-        video.playsInline = true;
-        video.muted = true;
-        video.autoplay = true;
-
-        const playVideo = () => {
-          video.play().catch((err) => {
-            console.warn('Video play onloadedmetadata catch:', err);
-          });
-        };
-
-        if (video.readyState >= 1) {
-          playVideo();
-        } else {
-          video.addEventListener('loadedmetadata', playVideo, { once: true });
-        }
-
-        if (video.paused) {
-          video.play().catch(() => {});
-        }
-      }
-    } catch (err) {
-      console.warn('applyMobileVideoAttributes warning:', err);
-    }
-  }, []);
-
-  // Safe stop with clean MediaStream lifecycle
-  const stopScanner = useCallback(async () => {
-    if (isStoppingRef.current) return;
-    isStoppingRef.current = true;
-
-    if (observerRef.current) {
-      try {
-        observerRef.current.disconnect();
-      } catch {
-        // ignore
-      }
-      observerRef.current = null;
-    }
-
-    // 1. Turn off torch if active
-    if (torchOn) {
-      try {
-        if (activeTrackRef.current && typeof activeTrackRef.current.applyConstraints === 'function') {
-          await activeTrackRef.current.applyConstraints({ advanced: [{ torch: false }] });
-        }
-      } catch {
-        // ignore
-      }
-      setTorchOn(false);
-    }
-
-    // 2. Explicitly stop and release all MediaStream tracks before requesting a new stream
-    try {
-      if (activeTrackRef.current) {
-        try {
-          activeTrackRef.current.stop();
-        } catch {}
-        activeTrackRef.current = null;
-      }
-      if (activeStreamRef.current && typeof activeStreamRef.current.getTracks === 'function') {
-        activeStreamRef.current.getTracks().forEach((t) => {
-          try {
-            t.stop();
-          } catch {}
-        });
-        activeStreamRef.current = null;
-      }
-      const container = document.getElementById(scannerId);
-      const videos = container ? container.querySelectorAll('video') : document.querySelectorAll(`#${scannerId} video`);
-      videos.forEach((vid) => {
-        if (vid.srcObject && typeof vid.srcObject.getTracks === 'function') {
-          vid.srcObject.getTracks().forEach((t) => {
-            try {
-              t.stop();
-            } catch {}
-          });
-          vid.srcObject = null;
-        }
-        try {
-          vid.pause();
-        } catch {}
-        vid.removeAttribute('src');
-        try {
-          vid.load();
-        } catch {}
-      });
-    } catch (err) {
-      console.warn('Clean track stop error:', err);
-    }
-
-    // 3. Stop Html5Qrcode instance
-    const instance = scannerRef.current;
-    if (instance) {
-      try {
-        if (instance.isScanning) {
-          await instance.stop();
-        }
-        await instance.clear();
-      } catch (err) {
-        console.warn('Scanner stop warn:', err);
-      } finally {
-        scannerRef.current = null;
-        setIsScanning(false);
-      }
-    }
-
-    setHasTorch(false);
-    setTorchOn(false);
-    isStoppingRef.current = false;
-  }, [scannerId, torchOn]);
 
   // Handle scanned decoded text
   const handleDecodedText = useCallback((decodedText) => {
@@ -322,300 +110,10 @@ export default function ScannerPage({ onBack, onApplyScan }) {
     }
   }, []);
 
-  // Start scanner with device-aware constraints & reliable mobile support
-  const startScanner = useCallback(
-    async (targetDeviceId = null, targetFacing = null) => {
-      if (isStartingRef.current) return;
-      isStartingRef.current = true;
-
-      try {
-        // Teardown previous stream cleanly first
-        await stopScanner();
-        setIsLoading(true);
-        setErrorMsg(null);
-        setIsPaused(false);
-
-        // Check secure context and camera capability
-        const isSecure = isSecureCameraContext();
-        const hasMediaDevices = hasMediaDevicesSupport();
-
-        if (!isSecure || !hasMediaDevices) {
-          setIsLoading(false);
-          setIsScanning(false);
-          setErrorMsg(isKh
-            ? 'Apple iOS តម្រូវឱ្យប្រើ HTTPS ដើម្បីបើកកាមេរ៉ាផ្សាយផ្ទាល់លើ Wi-Fi (http://...)។ សូមចុច «📸 បើកកាមេរ៉ា iPhone ស្កេន» ខាងក្រោមដើម្បីថតស្កេនភ្លាមៗ (ដំណើរការ 100% លើ HTTP) ឬដំណើរការ "npm run dev:https" នៅលើកុំព្យូទ័រ។'
-            : 'Live camera scanning needs a trusted HTTPS connection and camera permission. On iPhone, open this page in Safari and allow Camera access. You can also try Scan Photo below.');
-          return;
-        }
-
-        // Handle facing mode resolution
-        let requestedFacing = targetFacing;
-        let requestedDeviceId = targetDeviceId;
-
-        if (targetDeviceId === 'environment' || targetDeviceId === 'user') {
-          requestedFacing = targetDeviceId;
-          requestedDeviceId = null;
-        }
-
-        // Prioritize rear camera on mobile phones; default to webcam on laptops
-        const defaultFacing = (isMobileDevice || isIOS || deviceType !== 'laptop-pc') ? 'environment' : 'user';
-        const activeFacing = requestedFacing || facingModeRef.current || defaultFacing;
-        facingModeRef.current = activeFacing;
-        setFacingMode(activeFacing);
-        setSelectedCameraId(activeFacing);
-
-        // Set up synchronous MutationObserver on container so video elements get iOS playsinline immediately
-        const container = document.getElementById(scannerId);
-        if (container) {
-          const applyAttrs = (vid) => {
-            if (!vid) return;
-            vid.setAttribute('playsinline', 'true');
-            vid.setAttribute('webkit-playsinline', 'true');
-            vid.setAttribute('muted', 'true');
-            vid.setAttribute('autoplay', 'true');
-            vid.playsInline = true;
-            vid.muted = true;
-            vid.autoplay = true;
-            if (vid.paused) {
-              vid.play().catch(() => {});
-            }
-          };
-          const existingVid = container.querySelector('video');
-          if (existingVid) applyAttrs(existingVid);
-
-          if (observerRef.current) {
-            observerRef.current.disconnect();
-          }
-          observerRef.current = new MutationObserver((mutations) => {
-            for (const mutation of mutations) {
-              for (const node of mutation.addedNodes) {
-                if (node.nodeName === 'VIDEO') {
-                  applyAttrs(node);
-                } else if (node.querySelectorAll) {
-                  node.querySelectorAll('video').forEach(applyAttrs);
-                }
-              }
-            }
-          });
-          observerRef.current.observe(container, { childList: true, subtree: true });
-        }
-
-        const instance = new Html5Qrcode(scannerId, {
-          formatsToSupport: SUPPORTED_RETAIL_FORMATS,
-          verbose: false,
-          useBarCodeDetectorIfSupported: false, // Disabled for iOS WebKit compatibility; uses rock-solid cross-platform ZXing engine
-          experimentalFeatures: {
-            useBarCodeDetectorIfSupported: false,
-          },
-        });
-        scannerRef.current = instance;
-
-        // Wide rectangular scanning bounding box (optimized for fast 1D retail barcodes + 2D QR decoding on iOS)
-        const scanConfig = {
-          fps: 15,
-          disableFlip: false,
-          qrbox: calculateQrBox,
-        };
-
-        let started = false;
-
-        // On desktop PC with an explicitly selected deviceId (not mobile/iOS), attempt deviceId first
-        if (requestedDeviceId && !isIOS && !isMobileDevice) {
-          try {
-            await instance.start(
-              requestedDeviceId,
-              scanConfig,
-              handleDecodedText,
-              () => {}
-            );
-            started = true;
-          } catch (devErr) {
-            if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(devErr?.name || devErr))) throw devErr;
-            console.warn('Direct deviceId start failed, auto-falling back to facingMode:', devErr);
-          }
-        }
-
-        // Targeted camera startup cascade (DO NOT flip from rear environment to front user)
-        if (!started) {
-          // Attempt 1: Standard facingMode object { facingMode: activeFacing } (Supported natively by iOS Safari)
-          try {
-            await instance.start(
-              { facingMode: activeFacing },
-              scanConfig,
-              handleDecodedText,
-              () => {}
-            );
-            started = true;
-          } catch (err1) {
-            if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err1?.name || err1))) throw err1;
-            console.warn('Attempt 1 standard facingMode failed:', err1);
-          }
-
-          // Attempt 2: Exact facingMode constraint (Non-iOS only; iOS multi-camera arrays reject 'exact')
-          if (!started && !isIOS) {
-            try {
-              await instance.start(
-                { facingMode: { exact: activeFacing } },
-                scanConfig,
-                handleDecodedText,
-                () => {}
-              );
-              started = true;
-            } catch (err2) {
-            if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err2?.name || err2))) throw err2;
-              console.warn('Attempt 2 exact facingMode failed:', err2);
-            }
-          }
-
-          // Attempt 3: Enumerate devices to pick appropriate physical camera
-          if (!started && navigator?.mediaDevices?.enumerateDevices) {
-            try {
-              const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-              const videoDevices = devices.filter((d) => d.kind === 'videoinput');
-              let matchedCam = null;
-              if (activeFacing === 'environment') {
-                matchedCam =
-                  videoDevices.find((d) => /back|rear|environment/i.test(d.label)) ||
-                  videoDevices.find((d) => !/front|user|selfie/i.test(d.label));
-              } else {
-                matchedCam = videoDevices.find((d) => /front|user|selfie/i.test(d.label));
-              }
-
-              if (matchedCam && matchedCam.deviceId) {
-                await instance.start(
-                  matchedCam.deviceId,
-                  scanConfig,
-                  handleDecodedText,
-                  () => {}
-                );
-                started = true;
-              }
-            } catch (err3) {
-            if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err3?.name || err3))) throw err3;
-              console.warn('Attempt 3 enumerated deviceId failed:', err3);
-            }
-          }
-
-          // Attempt 4: Fallback to opposite facingMode if requested camera fails
-          if (!started) {
-            try {
-              const fallbackFacing = activeFacing === 'environment' ? 'user' : 'environment';
-              await instance.start(
-                { facingMode: fallbackFacing },
-                scanConfig,
-                handleDecodedText,
-                () => {}
-              );
-              started = true;
-              setFacingMode(fallbackFacing);
-            } catch (err4) {
-            if (/NotAllowed|PermissionDenied|SecurityError/i.test(String(err4?.name || err4))) throw err4;
-              console.warn('Attempt 4 fallback facingMode failed:', err4);
-            }
-          }
-        }
-
-        if (!started) {
-          throw new Error(
-            activeFacing === 'environment'
-              ? (isKh ? 'មិនអាចបើកកាមេរ៉ាក្រោយបានទេ។ សូមពិនិត្យសិទ្ធិអនុញ្ញាតក្នុង Browser Settings។' : 'Could not start rear camera. Please check camera permission in browser settings.')
-              : (isKh ? 'មិនអាចបើកកាមេរ៉ាមុខបានទេ។' : 'Could not start front camera.')
-          );
-        }
-
-        setIsScanning(true);
-        setIsLoading(false);
-        applyMobileVideoAttributes(scannerId);
-
-        // Continuous autofocus for modern phones (especially iPhone Pro macro/autofocus)
-        const videoEl = document.querySelector(`#${scannerId} video`);
-        const stream = videoEl?.srcObject;
-        const track = stream?.getVideoTracks?.()[0];
-        activeTrackRef.current = track || null;
-        activeStreamRef.current = stream || null;
-
-        if (track && typeof track.applyConstraints === 'function') {
-          try {
-            const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
-            if (caps?.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
-              await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-            }
-          } catch (focusErr) {
-            console.debug('Autofocus continuous constraint not applied:', focusErr);
-          }
-        }
-
-        // Torch inspection
-        let torchSupported = false;
-        if (track && typeof track.getCapabilities === 'function') {
-          try {
-            const caps = track.getCapabilities() || {};
-            torchSupported = Boolean(caps.torch);
-          } catch (e) {
-            console.warn('Track getCapabilities error:', e);
-          }
-        }
-        if (!torchSupported && typeof instance.getRunningTrackCameraCapabilities === 'function') {
-          try {
-            const caps = instance.getRunningTrackCameraCapabilities();
-            torchSupported = Boolean(caps?.torchFeature?.()?.isSupported?.());
-          } catch {
-            // ignore
-          }
-        }
-        setHasTorch(torchSupported);
-        setTorchOn(false);
-
-        // Refresh and sanitize camera list safely AFTER permission is granted
-        try {
-          const refreshedList = await listActiveCameraDevices();
-          const sanitized = sanitizeCameraList(refreshedList);
-          setCameras(sanitized);
-        } catch {
-          const sanitized = sanitizeCameraList([]);
-          setCameras(sanitized);
-        }
-      } catch (err) {
-        console.error('Camera startup error:', err);
-        setIsLoading(false);
-        setIsScanning(false);
-        const name = err?.name || '';
-        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-          setErrorMsg(isKh
-            ? 'សូមអនុញ្ញាតការប្រើប្រាស់កាមេរ៉ាក្នុង browser ដើម្បីស្កេន ឬចុច «ស្កេនពីរូបថត» ខាងក្រោម។'
-            : 'Camera permission denied. Please allow camera access in browser settings, or tap "Snap Photo to Scan" below.');
-        } else if (name === 'OverconstrainedError') {
-          setErrorMsg(isKh
-            ? 'កាមេរ៉ាមិនគាំទ្រការកំណត់នេះទេ។ សូមចុចប្តូរកាមេរ៉ា ឬស្កេនពីរូបថត។'
-            : 'The requested camera settings are not supported on this device. Please switch camera or snap a photo.');
-        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          setErrorMsg(isKh
-            ? 'រកមិនឃើញកាមេរ៉ានៅលើឧបករណ៍នេះទេ។ អ្នកអាចប្រើម៉ាស៊ីនស្កេន USB ឬថតរូបភាពស្កេនខាងក្រោម។'
-            : 'No camera detected on this device. You can snap a photo, connect a USB scanner, or enter the code manually.');
-        } else {
-          setErrorMsg(err?.message || (isKh ? 'មិនអាចបើកកាមេរ៉ាបានទេ។ សូមចុច «ស្កេនពីរូបថត» ឬបញ្ចូលកូដដោយផ្ទាល់។' : 'Camera failed to start. Tap "Snap Photo to Scan" below or enter the code manually.'));
-        }
-      } finally {
-        isStartingRef.current = false;
-      }
-    },
-    [scannerId, stopScanner, deviceType, handleDecodedText, isKh, applyMobileVideoAttributes, sanitizeCameraList, isIOS, isMobileDevice]
-  );
-
-  // Initial camera mount
-  useEffect(() => {
-    if (isIOS) {
-      setIsLoading(false);
-      return () => { stopScanner(); };
-    }
-    const t = setTimeout(() => {
-      startScanner();
-    }, 80);
-    return () => {
-      clearTimeout(t);
-      stopScanner();
-    };
-  }, [startScanner, stopScanner, isIOS]);
+  const { scannerRef, fileInputRef, errorMsg, isLoading, isScanning, cameras, selectedCameraId, facingMode,
+    hasTorch, torchOn, torchNotice, setTorchNotice, startScanner, stopScanner,
+    handleCameraChange, handleSwitchCamera: handleFlipCamera, handleToggleTorch, handleFileUpload,
+    resumeScanner } = useCameraScanner({ scannerId, onResult: handleDecodedText });
 
   // USB Barcode Scanner hardware listener (Rapid typing ending with Enter)
   useEffect(() => {
@@ -651,127 +149,6 @@ export default function ScannerPage({ onBack, onApplyScan }) {
   }, [handleDecodedText]);
 
   // Switch camera dropdown
-  const handleCameraChange = async (e) => {
-    const camId = e.target.value;
-    setSelectedCameraId(camId);
-    if (camId === 'environment' || camId === 'user') {
-      setFacingMode(camId);
-      facingModeRef.current = camId;
-      await startScanner(null, camId);
-    } else if (camId) {
-      await startScanner(camId);
-    }
-  };
-
-  // Flip front/rear camera (Works on all mobile devices via facingMode toggle and camera cycle)
-  const handleFlipCamera = async () => {
-    const nextFacing = facingMode === 'environment' ? 'user' : 'environment';
-    setFacingMode(nextFacing);
-    facingModeRef.current = nextFacing;
-    setSelectedCameraId(nextFacing);
-    await startScanner(null, nextFacing);
-  };
-
-  // Toggle torch / flash with direct track constraint control and graceful iOS Safari handling
-  const handleToggleTorch = async () => {
-    const track = activeTrackRef.current || document.querySelector(`#${scannerId} video`)?.srcObject?.getVideoTracks?.()[0];
-    if (!track) return;
-
-    // iOS Safari does not support ImageCapture/WebRTC torch API natively
-    const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : null;
-    if (!caps?.torch) {
-      setHasTorch(false);
-      setTorchOn(false);
-      setTorchNotice(isKh
-        ? 'ពិលកាមេរ៉ាមិនគាំទ្រលើ browser នេះទេ (iOS Safari មិនគាំទ្រ WebRTC Flash)'
-        : 'Flashlight / Torch is not supported on iOS Safari (Apple WebKit limitation).');
-      setTimeout(() => setTorchNotice(null), 3500);
-      return;
-    }
-
-    const nextTorch = !torchOn;
-    let applied = false;
-
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: nextTorch }],
-      });
-      applied = true;
-    } catch (err) {
-      console.warn('Track applyConstraints torch failed:', err);
-      if (err.name === 'NotSupportedError' || err.name === 'OverconstrainedError') {
-        setHasTorch(false);
-        setTorchOn(false);
-        setTorchNotice(isKh
-          ? 'Browser នេះមិនគាំទ្រការបញ្ជាពិលទេ (NotSupportedError)'
-          : 'Flashlight control is not supported on this browser (iOS Safari).');
-        setTimeout(() => setTorchNotice(null), 3500);
-        return;
-      }
-    }
-
-    if (!applied && scannerRef.current && typeof scannerRef.current.applyVideoConstraints === 'function') {
-      try {
-        await scannerRef.current.applyVideoConstraints({
-          advanced: [{ torch: nextTorch }],
-        });
-        applied = true;
-      } catch (err) {
-        console.warn('instance.applyVideoConstraints torch failed:', err);
-        if (err.name === 'NotSupportedError' || err.name === 'OverconstrainedError') {
-          setHasTorch(false);
-          setTorchOn(false);
-          setTorchNotice(isKh
-            ? 'Browser នេះមិនគាំទ្រការបញ្ជាពិលទេ (NotSupportedError)'
-            : 'Flashlight control is not supported on this browser (iOS Safari).');
-          setTimeout(() => setTorchNotice(null), 3500);
-          return;
-        }
-      }
-    }
-
-    if (applied) {
-      setTorchOn(nextTorch);
-    }
-  };
-
-  // File Upload / Direct Camera Photo Scanner
-  const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setIsLoading(true);
-      setErrorMsg(null);
-      await stopScanner();
-
-      const fileScanner = new Html5Qrcode(scannerId, {
-        formatsToSupport: SUPPORTED_RETAIL_FORMATS,
-        verbose: false,
-      });
-
-      const decodedResult = await scanFileOptimized(fileScanner, file);
-      try {
-        await fileScanner.clear();
-      } catch {
-        // ignore
-      }
-
-      setIsLoading(false);
-      handleDecodedText(decodedResult);
-    } catch (err) {
-      setIsLoading(false);
-      console.warn('Image scan failed:', err);
-      setErrorMsg(isKh
-        ? 'មិនអាចស្កេនកូដពីរូបភាពនេះបានទេ។ សូមព្យាយាមថតរូបភាពឱ្យកាន់តែជិត និងច្បាស់ ឬបញ្ចូលកូដដោយផ្ទាល់។'
-        : 'Could not detect barcode or QR in this image. Please take a closer, well-lit photo or enter the code manually.');
-    } finally {
-      if (e.target) {
-        e.target.value = '';
-      }
-    }
-  };
-
   // Manual code submission
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -802,8 +179,9 @@ export default function ScannerPage({ onBack, onApplyScan }) {
     // 3. Look for matching product
     const productMatch = (db?.products || []).find((p) => {
       const sku = String(p.sku || '').trim().toUpperCase();
-      const bar = String(p.barcode || '').trim().toUpperCase();
-      return sku === target || bar === target;
+      const bar = String(p.barcode || p.barCode || '').trim().toUpperCase();
+      const code = String(p.code || '').trim().toUpperCase();
+      return sku === target || bar === target || code === target;
     });
 
     if (blockMatch || locCodeMatch) {
@@ -863,28 +241,16 @@ export default function ScannerPage({ onBack, onApplyScan }) {
   // Modal & Navigation Handlers
   const handleCloseModal = useCallback(() => {
     setShowScanCompleteModal(false);
-    if (scannerRef.current && typeof scannerRef.current.resume === 'function') {
-      try {
-        scannerRef.current.resume();
-        setIsPaused(false);
-      } catch {
-        startScanner();
-      }
-    }
-  }, [startScanner]);
+    resumeScanner();
+    setIsPaused(false);
+  }, [resumeScanner]);
 
   const handleScanAnother = useCallback(() => {
     setShowScanCompleteModal(false);
     setLastScannedText('');
-    if (scannerRef.current && typeof scannerRef.current.resume === 'function') {
-      try {
-        scannerRef.current.resume();
-        setIsPaused(false);
-      } catch {
-        startScanner();
-      }
-    }
-  }, [startScanner]);
+    resumeScanner();
+    setIsPaused(false);
+  }, [resumeScanner]);
 
   const handleApplyToLocations = useCallback(async (codeToApply) => {
     const code = codeToApply || lastScannedText;
@@ -993,7 +359,7 @@ export default function ScannerPage({ onBack, onApplyScan }) {
                 <span>
                   {isKh
                     ? 'Apple iOS បិទកាមេរ៉ាផ្សាយផ្ទាល់លើ HTTP (http://...)។ អ្នកអាចចុច «📸 ស្កេនពីរូបថត / បើកកាមេរ៉ា iPhone» ខាងក្រោមដើម្បីថតស្កេនភ្លាមៗ (ដំណើរការ 100% លើ HTTP) ឬដំណើរការ "npm run dev:https" នៅលើកុំព្យូទ័រ ដើម្បីបើកកាមេរ៉ាផ្ទាល់លើ HTTPS។'
-                    : 'Apple iOS restricts live video streaming over plain HTTP. Tap "📸 Open iPhone Camera" below to launch native camera directly (works 100% on HTTP!), or launch with "npm run dev:https" on your PC.'}
+                    : 'Live camera scanning needs HTTPS. Open the shared HTTPS link in Safari or Chrome and allow Camera access, or select a photo below.'}
                 </span>
               </div>
             </div>
@@ -1053,11 +419,11 @@ export default function ScannerPage({ onBack, onApplyScan }) {
                     onClick={() => {
                       setTorchNotice(isKh
                         ? 'ពិលកាមេរ៉ាមិនគាំទ្រលើ browser នេះទេ (iOS Safari មិនគាំទ្រ WebRTC Flash)'
-                        : 'Flashlight is not supported on iOS Safari (Apple WebKit limitation).');
+                        : 'Flashlight control is unavailable on this camera or browser.');
                       setTimeout(() => setTorchNotice(null), 3500);
                     }}
                     className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 transition text-slate-400 cursor-pointer"
-                    title="Flashlight not supported on iOS Safari"
+                    title="Flashlight unavailable on this camera"
                   >
                     <Flashlight size={14} className="opacity-40" />
                   </button>
@@ -1085,7 +451,7 @@ export default function ScannerPage({ onBack, onApplyScan }) {
 
               <div
                 id={scannerId}
-                className="w-full flex items-center justify-center overflow-hidden [&_video]:w-full [&_video]:h-auto [&_video]:max-h-[62vh] [&_video]:object-contain"
+                className="w-full flex items-center justify-center overflow-hidden [&_video]:w-full [&_video]:h-auto"
               />
 
               {/* Aiming Reticle Overlay (Laser & Guide Frame) */}
@@ -1152,7 +518,7 @@ export default function ScannerPage({ onBack, onApplyScan }) {
                       className="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black transition shadow-lg shadow-emerald-600/30 flex items-center gap-2 active:scale-95 cursor-pointer"
                     >
                       <Camera size={16} />
-                      <span>{isKh ? '📸 បើកកាមេរ៉ា iPhone ស្កេនភ្លាមៗ' : '📸 Open iPhone Camera & Scan'}</span>
+                      <span>{isKh ? '📸 បើកកាមេរ៉ា iPhone ស្កេនភ្លាមៗ' : '📸 Scan a Photo'}</span>
                     </button>
                     <button
                       type="button"
@@ -1186,7 +552,7 @@ export default function ScannerPage({ onBack, onApplyScan }) {
                   <FlipHorizontal size={13} />
                   <span>{facingMode === 'environment' ? (isKh ? '📷 ប្ដូរទៅកាមេរ៉ាមុខ' : '📷 Flip to Front Cam') : (isKh ? '📷 ប្ដូរទៅកាមេរ៉ាក្រោយ' : '📷 Flip to Back Cam')}</span>
                 </button>
-                <span className="font-mono text-[11px] opacity-75 hidden sm:inline">15 FPS · Wide 1D / QR</span>
+                <span className="font-mono text-[11px] opacity-75 hidden sm:inline">10 FPS · QR & Barcodes</span>
               </div>
             </div>
           </div>

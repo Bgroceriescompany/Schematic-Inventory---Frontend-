@@ -203,10 +203,10 @@ export function reconcileLocationCodesWithPlanogram(state) {
   const blocks = Array.isArray(state.blocks) ? [...state.blocks] : [];
   const mappings = Array.isArray(state.mappings) ? [...state.mappings] : [];
 
-  // Gather all location codes from state + localStorage 'bgs-stock-location-codes'
+  // An explicit list (including an empty list) is authoritative after deletion.
   let localStockLocs = [];
   try {
-    if (typeof localStorage !== 'undefined') {
+    if (!Array.isArray(state.locationCodes) && typeof localStorage !== 'undefined') {
       const raw = localStorage.getItem('bgs-stock-location-codes');
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -588,54 +588,22 @@ export function StoreProvider({ children }) {
 
       if (remoteState && Array.isArray(remoteState.zones)) {
         setDb((prev) => {
-          const hasRemoteStructure = remoteState.zones.length > 0;
-
-          // Gather all location codes from backend locations, mapping state, and local storage
+          // A successful server snapshot must not restore deleted records from caches.
           const backendLocCodes = Array.isArray(remoteLocations) && remoteLocations.length > 0
             ? remoteLocations
             : Array.isArray(remoteState.locationCodes) && remoteState.locationCodes.length > 0
             ? remoteState.locationCodes
             : [];
 
-          let localStockLocs = [];
-          try {
-            if (typeof localStorage !== 'undefined') {
-              const raw = localStorage.getItem('bgs-stock-location-codes');
-              if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) localStockLocs = parsed;
-              }
-            }
-          } catch {}
-
-          const locMap = new Map();
-          for (const l of localStockLocs) {
-            if (l && (l.code || l.fullCode)) locMap.set((l.code || l.fullCode).trim().toUpperCase(), l);
-          }
-          if (Array.isArray(prev?.locationCodes)) {
-            for (const l of prev.locationCodes) {
-              if (l && (l.code || l.fullCode)) {
-                const k = (l.code || l.fullCode).trim().toUpperCase();
-                locMap.set(k, { ...(locMap.get(k) || {}), ...l });
-              }
-            }
-          }
-          for (const l of backendLocCodes) {
-            if (l && (l.code || l.fullCode)) {
-              const k = (l.code || l.fullCode).trim().toUpperCase();
-              locMap.set(k, { ...(locMap.get(k) || {}), ...l });
-            }
-          }
-
-          const combinedLocCodes = Array.from(locMap.values());
+          const combinedLocCodes = backendLocCodes;
 
           const merged = {
-            zones: hasRemoteStructure ? remoteState.zones : prev?.zones || [],
-            tables: hasRemoteStructure ? (remoteState.tables || []) : prev?.tables || [],
-            floors: hasRemoteStructure ? (remoteState.floors || []) : prev?.floors || [],
-            blocks: hasRemoteStructure ? (remoteState.blocks || []) : prev?.blocks || [],
+            zones: remoteState.zones,
+            tables: remoteState.tables || [],
+            floors: remoteState.floors || [],
+            blocks: remoteState.blocks || [],
             products: remoteState.products || prev?.products || [],
-            mappings: hasRemoteStructure ? (remoteState.mappings || []) : prev?.mappings || [],
+            mappings: remoteState.mappings || [],
             locationCodes: combinedLocCodes,
             rawCodeCount: remoteState.rawCodeCount || prev?.rawCodeCount,
             rawExcelRows: remoteState.rawExcelRows || prev?.rawExcelRows,
@@ -666,26 +634,13 @@ export function StoreProvider({ children }) {
       const updatedList = e?.detail;
       setDb((prev) => {
         let listToMerge = Array.isArray(updatedList) ? updatedList : [];
-        if (listToMerge.length === 0) {
+        if (!Array.isArray(updatedList)) {
           try {
             const raw = localStorage.getItem('bgs-stock-location-codes');
             if (raw) listToMerge = JSON.parse(raw);
           } catch {}
         }
-        const locMap = new Map();
-        for (const l of prev?.locationCodes || []) {
-          if (l && (l.code || l.fullCode)) locMap.set((l.code || l.fullCode).trim().toUpperCase(), l);
-        }
-        for (const l of listToMerge) {
-          if (l && (l.code || l.fullCode)) {
-            const k = (l.code || l.fullCode).trim().toUpperCase();
-            locMap.set(k, { ...(locMap.get(k) || {}), ...l });
-          }
-        }
-        const next = {
-          ...prev,
-          locationCodes: Array.from(locMap.values()),
-        };
+        const next = { ...prev, locationCodes: listToMerge };
         const cleanDb = sanitizeDbState(next);
         return cleanDb;
       });
@@ -737,6 +692,29 @@ export function StoreProvider({ children }) {
   );
 
   // ==========================================
+  // Persist hierarchy deletion before reporting success or changing local state.
+  const deleteHierarchyEntity = useCallback(async (fn) => {
+    const result = fn(db);
+    if (result.error) throw new Error(result.error);
+    const next = result.db;
+    const deleted = key => db[key].filter(item => !next[key].some(other => other.id === item.id));
+    const zones = deleted('zones');
+    const tables = deleted('tables').filter(item => !zones.some(zone => zone.id === item.zoneId));
+    const allTables = deleted('tables');
+    const floors = deleted('floors').filter(item => !allTables.some(table => table.id === item.tableId));
+    const allFloors = deleted('floors');
+    const blocks = deleted('blocks').filter(item => !allFloors.some(floor => floor.id === item.floorId));
+    // Some map slots are generated locally from codes and have no server hierarchy ID.
+    for (const item of deleted('locationCodes')) await api.deleteLocationCode(item.id);
+    for (const item of zones) await api.deleteZone(item.id);
+    for (const item of tables) await api.deleteTable(item.id);
+    for (const item of floors) await api.deleteFloor(item.id);
+    for (const item of blocks) await api.deleteBlock(item.id);
+    localStorage.setItem('bgs-stock-location-codes', JSON.stringify(next.locationCodes || []));
+    setDb(next);
+    window.dispatchEvent(new CustomEvent('stock_locations_updated', { detail: next.locationCodes || [] }));
+  }, [db]);
+
   // Explicit Async Entity API Actions
   // ==========================================
 
@@ -1473,6 +1451,7 @@ export function StoreProvider({ children }) {
       isBackendConnected,
       backendLastSync,
       act,
+      deleteHierarchyEntity,
       // Entity actions
       assignProductToBlock,
       unassignProductFromBlock,
@@ -1508,6 +1487,7 @@ export function StoreProvider({ children }) {
       isBackendConnected,
       backendLastSync,
       act,
+      deleteHierarchyEntity,
       assignProductToBlock,
       unassignProductFromBlock,
       saveProductEntity,

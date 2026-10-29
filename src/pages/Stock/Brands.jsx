@@ -5,7 +5,7 @@ import { adminBrandAPI, adminProductAPI } from '../../../api/api'
 import { SectionShell, Field, TextInput, PrimaryButton, GhostButton, Modal, Pill } from './stockUI'
 import './Brands.css'
 
-const ORANGE = '#FF9900'
+const ORANGE = 'var(--accent)'
 
 // Columns offered in the "Choose Column" modal — the 3 entity fields.
 // "code" is the identity column and is always shown.
@@ -81,7 +81,7 @@ export const ToggleSwitch = ({ checked, onChange, label }) => {
         className={`pointer-events-none relative block h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
           checked ? '' : isDark ? 'bg-slate-700' : 'bg-slate-300'
         }`}
-        style={checked ? { backgroundColor: '#77BC1F' } : {}}
+        style={checked ? { backgroundColor: 'var(--primary)' } : {}}
       >
         <span
           className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
@@ -100,7 +100,7 @@ const Dot = ({ on }) => {
   return (
     <span
       className="inline-block h-2.5 w-2.5 rounded-full"
-      style={{ backgroundColor: on ? '#77BC1F' : isDark ? '#475569' : '#cbd5e1' }}
+      style={{ backgroundColor: on ? 'var(--primary)' : isDark ? '#475569' : '#cbd5e1' }}
       title={on ? '✓' : '—'}
     />
   )
@@ -272,7 +272,7 @@ export const Brands = () => {
   const renderCell = (item, key) => {
     switch (key) {
       case 'code':
-        return <span className="font-mono font-semibold" style={{ color: '#77BC1F' }}>{item.code || '—'}</span>
+        return <span className="font-mono font-semibold" style={{ color: 'var(--primary)' }}>{item.code || '—'}</span>
       case 'description':
         return <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{item.description || '—'}</span>
       case 'nameKh':
@@ -289,7 +289,7 @@ export const Brands = () => {
     isDark
       ? 'border-slate-700/70 bg-slate-950/60 text-white hover:border-slate-600 focus:bg-slate-950'
       : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400 focus:bg-white'
-  } focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/15`
+  } focus:border-primary focus:ring-4 focus:ring-primary/15`
 
   const ghostBtnCls = `inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
     isDark
@@ -300,7 +300,7 @@ export const Brands = () => {
   return (
     <SectionShell
       icon="🅰️"
-      color="#77BC1F"
+      color="var(--primary)"
       title={{ en: 'Brands', kh: 'ម៉ាក' }}
       subtitle={T.subtitle}
       actions={<PrimaryButton onClick={openAdd}>{t('newBtn', lang)}</PrimaryButton>}
@@ -345,7 +345,7 @@ export const Brands = () => {
                 isDark
                   ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder:text-slate-500 focus:bg-slate-950'
                   : 'border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white'
-              } focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/15`}
+              } focus:border-primary focus:ring-4 focus:ring-primary/15`}
             />
           </div>
 
@@ -474,7 +474,7 @@ export const Brands = () => {
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleColDraft(col.key)}
-                      className="h-4 w-4 cursor-pointer rounded accent-[#77BC1F]"
+                      className="h-4 w-4 cursor-pointer rounded accent-primary"
                     />
                     {col.label[lang]}
                   </label>
@@ -512,8 +512,8 @@ export const Brands = () => {
                   onClick={applyColumns}
                   className="rounded-lg px-5 py-2 text-sm font-black text-white shadow-md transition hover:brightness-110 active:scale-95"
                   style={{
-                    backgroundColor: '#77BC1F',
-                    boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+                    backgroundColor: 'var(--primary)',
+                    boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
                   }}
                 >
                   {t('apply', lang)}

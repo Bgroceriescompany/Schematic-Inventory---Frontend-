@@ -25,7 +25,7 @@ export default function SettingsModal({
 }) {
   const { user, logout } = useAuth();
   const { t, lang, setLang } = useLang();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, colorTheme, setColorTheme } = useTheme();
   const { isBackendConnected, db } = useStore();
   const { formatRole, isRoleAdmin } = useRoles();
 
@@ -427,6 +427,121 @@ export default function SettingsModal({
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Section: Color Theme */}
+          <div className="settings-section">
+            <div className="settings-section-head">
+              <span className="settings-section-icon">🎨</span>
+              <div>
+                <h4 className="settings-section-title">{t('settings.colorThemeSection') || 'Color Theme'}</h4>
+                <p className="settings-section-desc">{t('settings.colorThemeDesc') || 'Choose your preferred brand colors'}</p>
+              </div>
+            </div>
+
+            <div className="color-theme-picker-grid">
+              {/* Default Theme - Green & Orange (BGroceries) */}
+              <button
+                type="button"
+                className={`color-theme-card ${colorTheme === 'default' ? 'selected' : ''}`}
+                onClick={() => setColorTheme('default')}
+              >
+                <div className="color-theme-swatches">
+                  <span className="color-swatch" style={{ background: '#77BC1F' }} />
+                  <span className="color-swatch" style={{ background: '#FF9900' }} />
+                  <span className="color-swatch" style={{ background: '#232F3F' }} />
+                </div>
+                <div className="color-theme-info">
+                  <span className="color-theme-name">Green & Orange</span>
+                  {colorTheme === 'default' && <span className="color-theme-check">✓</span>}
+                </div>
+              </button>
+
+              {/* Blue Theme */}
+              <button
+                type="button"
+                className={`color-theme-card ${colorTheme === 'blue' ? 'selected' : ''}`}
+                onClick={() => setColorTheme('blue')}
+              >
+                <div className="color-theme-swatches">
+                  <span className="color-swatch" style={{ background: '#3b82f6' }} />
+                  <span className="color-swatch" style={{ background: '#f59e0b' }} />
+                  <span className="color-swatch" style={{ background: '#1e293b' }} />
+                </div>
+                <div className="color-theme-info">
+                  <span className="color-theme-name">Blue & Amber</span>
+                  {colorTheme === 'blue' && <span className="color-theme-check">✓</span>}
+                </div>
+              </button>
+
+              {/* Purple Theme */}
+              <button
+                type="button"
+                className={`color-theme-card ${colorTheme === 'purple' ? 'selected' : ''}`}
+                onClick={() => setColorTheme('purple')}
+              >
+                <div className="color-theme-swatches">
+                  <span className="color-swatch" style={{ background: '#8b5cf6' }} />
+                  <span className="color-swatch" style={{ background: '#ec4899' }} />
+                  <span className="color-swatch" style={{ background: '#1e1b4b' }} />
+                </div>
+                <div className="color-theme-info">
+                  <span className="color-theme-name">Purple & Pink</span>
+                  {colorTheme === 'purple' && <span className="color-theme-check">✓</span>}
+                </div>
+              </button>
+
+              {/* Teal Theme */}
+              <button
+                type="button"
+                className={`color-theme-card ${colorTheme === 'teal' ? 'selected' : ''}`}
+                onClick={() => setColorTheme('teal')}
+              >
+                <div className="color-theme-swatches">
+                  <span className="color-swatch" style={{ background: '#14b8a6' }} />
+                  <span className="color-swatch" style={{ background: '#f97316' }} />
+                  <span className="color-swatch" style={{ background: '#164e63' }} />
+                </div>
+                <div className="color-theme-info">
+                  <span className="color-theme-name">Teal & Orange</span>
+                  {colorTheme === 'teal' && <span className="color-theme-check">✓</span>}
+                </div>
+              </button>
+
+              {/* Red Theme */}
+              <button
+                type="button"
+                className={`color-theme-card ${colorTheme === 'red' ? 'selected' : ''}`}
+                onClick={() => setColorTheme('red')}
+              >
+                <div className="color-theme-swatches">
+                  <span className="color-swatch" style={{ background: '#ef4444' }} />
+                  <span className="color-swatch" style={{ background: '#f59e0b' }} />
+                  <span className="color-swatch" style={{ background: '#450a0a' }} />
+                </div>
+                <div className="color-theme-info">
+                  <span className="color-theme-name">Red & Amber</span>
+                  {colorTheme === 'red' && <span className="color-theme-check">✓</span>}
+                </div>
+              </button>
+
+              {/* Indigo Theme */}
+              <button
+                type="button"
+                className={`color-theme-card ${colorTheme === 'indigo' ? 'selected' : ''}`}
+                onClick={() => setColorTheme('indigo')}
+              >
+                <div className="color-theme-swatches">
+                  <span className="color-swatch" style={{ background: '#6366f1' }} />
+                  <span className="color-swatch" style={{ background: '#10b981' }} />
+                  <span className="color-swatch" style={{ background: '#1e1b4b' }} />
+                </div>
+                <div className="color-theme-info">
+                  <span className="color-theme-name">Indigo & Green</span>
+                  {colorTheme === 'indigo' && <span className="color-theme-check">✓</span>}
+                </div>
+              </button>
             </div>
           </div>
 

@@ -984,8 +984,8 @@ export const AddProducts = () => {
 
   // Clean, crisp adaptive input styling
   const inputBase = isDark
-    ? 'w-full rounded-xl border border-slate-700/80 bg-[#0e1520]/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition duration-150 ease-in-out hover:border-slate-600 focus:border-[#77BC1F] focus:bg-[#0e1520] focus:ring-2 focus:ring-[#77BC1F]/20'
-    : 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition duration-150 ease-in-out hover:border-slate-400 focus:border-[#77BC1F] focus:bg-white focus:ring-2 focus:ring-[#77BC1F]/20 shadow-xs'
+    ? 'w-full rounded-xl border border-slate-700/80 bg-[#0e1520]/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition duration-150 ease-in-out hover:border-slate-600 focus:border-primary focus:bg-[#0e1520] focus:ring-2 focus:ring-primary/20'
+    : 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition duration-150 ease-in-out hover:border-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 shadow-xs'
   const errorInput = isDark
     ? 'border-red-500/80 bg-red-500/10 focus:border-red-400 focus:ring-red-500/20'
     : 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-500/20'
@@ -1002,7 +1002,7 @@ export const AddProducts = () => {
           <div className="flex items-center gap-3.5">
             <Link
               to="/admin/products/all"
-              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition hover:border-[#77BC1F] hover:text-[#77BC1F] hover:scale-105 active:scale-95 ${
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition hover:border-primary hover:text-primary hover:scale-105 active:scale-95 ${
                 isDark
                   ? 'border-slate-700/80 bg-[#0e1520]/80 text-slate-300'
                   : 'border-slate-300 bg-white text-slate-700 shadow-xs'
@@ -1014,8 +1014,8 @@ export const AddProducts = () => {
             <div>
               <div className="flex items-center gap-3">
                 <h1 className={`text-xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{editingId ? TEXTS.updateBtn[lang] : TEXTS.pageTitle[lang]}</h1>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#77BC1F]/40 bg-[#77BC1F]/15 px-3 py-0.5 text-xs font-bold text-[#77BC1F] shadow-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#77BC1F] animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-3 py-0.5 text-xs font-bold text-primary shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                   {PRODUCT_TYPES.find((t) => t.en === productType)?.[lang] || productType}
                 </span>
               </div>
@@ -1029,7 +1029,7 @@ export const AddProducts = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2.5 sm:self-center">
             {editingId && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#77BC1F]/40 bg-[#77BC1F]/15 px-3 py-1 text-xs font-black text-[#77BC1F]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-xs font-black text-primary">
                 ID #{editingId}
               </span>
             )}
@@ -1050,8 +1050,8 @@ export const AddProducts = () => {
               type="button"
               onClick={handleSubmit}
               disabled={saving}
-              style={{ backgroundColor: '#77BC1F' }}
-              className="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-black text-white shadow-lg shadow-[#77BC1F]/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              style={{ backgroundColor: 'var(--primary)' }}
+              className="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-black text-white shadow-lg shadow-primary/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
@@ -1104,14 +1104,14 @@ export const AddProducts = () => {
                             type="checkbox"
                             checked={form.active}
                             onChange={() => handleToggle('active')}
-                            className="h-5 w-5 cursor-pointer accent-[#77BC1F] rounded"
+                            className="h-5 w-5 cursor-pointer accent-primary rounded"
                           />
                           <span className={`text-sm font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                             {TEXTS.active[lang]}
                           </span>
                           <span className={`ml-auto text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                             form.active
-                              ? 'bg-[#77BC1F]/20 text-[#77BC1F] border border-[#77BC1F]/30'
+                              ? 'bg-primary/20 text-primary border border-primary/30'
                               : (isDark ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-slate-100 text-slate-500 border border-slate-200')
                           }`}>
                             {form.active ? (lang === 'en' ? 'Active' : 'ដំណើរការ') : (lang === 'en' ? 'Inactive' : 'មិនដំណើរការ')}
@@ -1277,7 +1277,7 @@ export const AddProducts = () => {
                       <button
                         type="button"
                         onClick={addAttribute}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#77BC1F]/50 bg-[#77BC1F]/10 px-3 py-1.5 text-xs font-bold text-[#77BC1F] transition hover:bg-[#77BC1F] hover:text-white"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-primary/50 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
                       >
                         <PlusIcon /> {TEXTS.addAttributeBtn[lang]}
                       </button>
@@ -1347,13 +1347,13 @@ export const AddProducts = () => {
                               {attr.values.map((v) => (
                                 <span
                                   key={v}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#77BC1F]/40 bg-[#77BC1F]/15 px-2.5 py-1 text-xs font-bold text-[#77BC1F] shadow-sm"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary shadow-sm"
                                 >
                                   {v}
                                   <button
                                     type="button"
                                     onClick={() => removeAttributeValue(attr.id, v)}
-                                    className="flex h-4 w-4 items-center justify-center rounded text-[#77BC1F] hover:bg-[#77BC1F]/30"
+                                    className="flex h-4 w-4 items-center justify-center rounded text-primary hover:bg-primary/30"
                                   >
                                     ×
                                   </button>
@@ -1388,8 +1388,8 @@ export const AddProducts = () => {
                         <button
                           type="button"
                           onClick={generateVariantMatrix}
-                          style={{ backgroundColor: '#77BC1F' }}
-                          className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black text-white shadow-lg shadow-[#77BC1F]/20 transition hover:brightness-110 active:scale-95"
+                          style={{ backgroundColor: 'var(--primary)' }}
+                          className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black text-white shadow-lg shadow-primary/20 transition hover:brightness-110 active:scale-95"
                         >
                           <SparkIcon /> {TEXTS.generateVariantsBtn[lang]}
                         </button>
@@ -1404,7 +1404,7 @@ export const AddProducts = () => {
                       <button
                         type="button"
                         onClick={addVariantRow}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#77BC1F]/50 bg-[#77BC1F]/10 px-3 py-1.5 text-xs font-bold text-[#77BC1F] transition hover:bg-[#77BC1F] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-xl border border-primary/50 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
                       >
                         <PlusIcon /> {TEXTS.addVariantRowBtn[lang]}
                       </button>
@@ -1549,7 +1549,7 @@ export const AddProducts = () => {
                 title={TEXTS.uomInfo[lang]}
                 subtitle={TEXTS.uomInfoSubtitle[lang]}
                 action={
-                  <button type="button" onClick={addUomRow} className="inline-flex items-center gap-1 rounded-xl border border-[#77BC1F]/50 bg-[#77BC1F]/10 px-3 py-1.5 text-xs font-bold text-[#77BC1F] transition hover:bg-[#77BC1F] hover:text-white">
+                  <button type="button" onClick={addUomRow} className="inline-flex items-center gap-1 rounded-xl border border-primary/50 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white">
                     <PlusIcon /> {TEXTS.addRow[lang]}
                   </button>
                 }
@@ -1602,13 +1602,13 @@ export const AddProducts = () => {
                             />
                           </td>
                           <td className="px-3 py-2 text-center">
-                            <input type="radio" name="uom-default" checked={row.isDefault} onChange={() => setDefaultUomRow(row.id)} className="h-4 w-4 cursor-pointer accent-[#77BC1F]" aria-label={`${TEXTS.defaultCol[lang]} ${i + 1}`} />
+                            <input type="radio" name="uom-default" checked={row.isDefault} onChange={() => setDefaultUomRow(row.id)} className="h-4 w-4 cursor-pointer accent-primary" aria-label={`${TEXTS.defaultCol[lang]} ${i + 1}`} />
                           </td>
                           <td className="px-3 py-2">
                             <input type="number" min="0" step="any" value={row.factor} onChange={(e) => setUomRow(row.id, { factor: e.target.value })} className={inputBase} />
                           </td>
                           <td className="px-3 py-2 text-center">
-                            <input type="checkbox" checked={row.active} onChange={() => setUomRow(row.id, { active: !row.active })} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" aria-label={`${TEXTS.active[lang]} ${i + 1}`} />
+                            <input type="checkbox" checked={row.active} onChange={() => setUomRow(row.id, { active: !row.active })} className="h-4 w-4 cursor-pointer accent-primary rounded" aria-label={`${TEXTS.active[lang]} ${i + 1}`} />
                           </td>
                           {productType !== 'Variant' && (
                             <td className="px-3 py-2 text-center">
@@ -1704,7 +1704,7 @@ export const AddProducts = () => {
                       <button
                         type="button"
                         onClick={addFixedPkgRow}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#77BC1F]/50 bg-[#77BC1F]/10 px-3 py-1.5 text-xs font-bold text-[#77BC1F] transition hover:bg-[#77BC1F] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-xl border border-primary/50 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
                       >
                         <PlusIcon /> {TEXTS.addRow[lang]}
                       </button>
@@ -1795,7 +1795,7 @@ export const AddProducts = () => {
                       <button
                         type="button"
                         onClick={addFlexiblePkgRow}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#77BC1F]/50 bg-[#77BC1F]/10 px-3 py-1.5 text-xs font-bold text-[#77BC1F] transition hover:bg-[#77BC1F] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-xl border border-primary/50 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary hover:text-white"
                       >
                         <PlusIcon /> {TEXTS.addRow[lang]}
                       </button>
@@ -1911,7 +1911,7 @@ export const AddProducts = () => {
                 <Card title={TEXTS.orderCost[lang]}>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Field label={TEXTS.standardCost[lang]} error={errors.standardCost}>
-                      <div className={`flex items-center overflow-hidden rounded-xl border transition focus-within:border-[#77BC1F] focus-within:ring-2 focus-within:ring-[#77BC1F]/20 ${
+                      <div className={`flex items-center overflow-hidden rounded-xl border transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 ${
                         isDark ? 'border-slate-700/80 bg-[#0e1520]/70' : 'border-slate-300 bg-white shadow-xs'
                       } ${errors.standardCost ? 'border-red-500' : ''}`}>
                         <span className={`border-r px-3 py-2.5 text-sm font-bold ${
@@ -2002,14 +2002,14 @@ export const AddProducts = () => {
                       onDrop={handleDrop}
                       className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed transition ${
                         dragOver
-                          ? 'border-[#77BC1F] bg-[#77BC1F]/15'
+                          ? 'border-primary bg-primary/15'
                           : isDark
-                            ? 'border-slate-700 bg-[#0e1520]/50 hover:border-[#77BC1F] hover:bg-[#77BC1F]/5'
-                            : 'border-slate-300 bg-white hover:border-[#77BC1F] hover:bg-[#77BC1F]/5 shadow-xs'
+                            ? 'border-slate-700 bg-[#0e1520]/50 hover:border-primary hover:bg-primary/5'
+                            : 'border-slate-300 bg-white hover:border-primary hover:bg-primary/5 shadow-xs'
                       }`}
                     >
                       <input ref={fileRef} type="file" accept="image/*" onChange={(e) => handleImage(e.target.files[0])} className="hidden" />
-                      <span className="text-[#77BC1F]"><UploadIcon /></span>
+                      <span className="text-primary"><UploadIcon /></span>
                       <span className={`px-2 text-center text-[11px] leading-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{TEXTS.uploadHint[lang]}</span>
                     </button>
                   </div>
@@ -2041,7 +2041,7 @@ export const AddProducts = () => {
                           setOrderQty('')
                         }
                       }}
-                      className={`${inputBase} font-bold text-[#77BC1F]`}
+                      className={`${inputBase} font-bold text-primary`}
                     >
                       {PRODUCT_TYPES.map((t) => <option key={t.en} value={t.en}>{t[lang]}</option>)}
                     </select>
@@ -2116,7 +2116,7 @@ export const AddProducts = () => {
                   {/* Favorite Product Card */}
                   <Card title={TEXTS.favoriteCard[lang]}>
                     <label className={`flex cursor-pointer select-none items-center gap-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" />
+                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-primary rounded" />
                       {TEXTS.favoriteLabel[lang]}
                     </label>
                   </Card>
@@ -2125,7 +2125,7 @@ export const AddProducts = () => {
                   {!form.expired && (
                     <Card title={TEXTS.sellOOS[lang]}>
                       <label className={`flex cursor-pointer select-none items-center gap-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                        <input type="checkbox" checked={form.outOfStock} onChange={() => handleToggle('outOfStock')} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" />
+                        <input type="checkbox" checked={form.outOfStock} onChange={() => handleToggle('outOfStock')} className="h-4 w-4 cursor-pointer accent-primary rounded" />
                         {TEXTS.enableOOS[lang]}
                       </label>
                     </Card>
@@ -2180,7 +2180,7 @@ export const AddProducts = () => {
 
                   <Card title={TEXTS.favoriteCard[lang]}>
                     <label className={`flex cursor-pointer select-none items-center gap-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" />
+                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-primary rounded" />
                       {TEXTS.favoriteLabel[lang]}
                     </label>
                   </Card>
@@ -2192,14 +2192,14 @@ export const AddProducts = () => {
                 <>
                   <Card title={TEXTS.sellOOS[lang]}>
                     <label className={`flex cursor-pointer select-none items-center gap-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      <input type="checkbox" checked={form.outOfStock} onChange={() => handleToggle('outOfStock')} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" />
+                      <input type="checkbox" checked={form.outOfStock} onChange={() => handleToggle('outOfStock')} className="h-4 w-4 cursor-pointer accent-primary rounded" />
                       {TEXTS.enableOOS[lang]}
                     </label>
                   </Card>
 
                   <Card title={TEXTS.favoriteCard[lang]}>
                     <label className={`flex cursor-pointer select-none items-center gap-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" />
+                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-primary rounded" />
                       {TEXTS.favoriteLabel[lang]}
                     </label>
                   </Card>
@@ -2233,7 +2233,7 @@ export const AddProducts = () => {
 
                   <Card title={TEXTS.favoriteCard[lang]}>
                     <label className={`flex cursor-pointer select-none items-center gap-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-[#77BC1F] rounded" />
+                      <input type="checkbox" checked={form.favorite} onChange={() => handleToggle('favorite')} className="h-4 w-4 cursor-pointer accent-primary rounded" />
                       {TEXTS.favoriteLabel[lang]}
                     </label>
                   </Card>
@@ -2266,8 +2266,8 @@ export const AddProducts = () => {
                   <button
                     type="submit"
                     disabled={saving}
-                    style={{ backgroundColor: '#77BC1F' }}
-                    className="inline-flex items-center justify-center rounded-xl px-7 py-2.5 text-sm font-black text-white shadow-lg shadow-[#77BC1F]/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                    style={{ backgroundColor: 'var(--primary)' }}
+                    className="inline-flex items-center justify-center rounded-xl px-7 py-2.5 text-sm font-black text-white shadow-lg shadow-primary/25 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                   >
                     {saving ? '…' : editingId ? TEXTS.updateBtn[lang] : TEXTS.saveBtn[lang]}
                   </button>
@@ -2331,7 +2331,7 @@ const ProductSearchCell = ({
           setSearch(e.target.value)
           setOpen(true)
         }}
-        className={`w-full rounded-xl border px-3 py-2 text-xs outline-none transition focus:border-[#77BC1F] ${
+        className={`w-full rounded-xl border px-3 py-2 text-xs outline-none transition focus:border-primary ${
           isDark
             ? 'border-slate-700/80 bg-[#0e1520]/80 text-white placeholder:text-slate-500 hover:border-slate-600 focus:bg-[#0e1520]'
             : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus:bg-white shadow-xs'
@@ -2382,7 +2382,7 @@ const ProductSearchCell = ({
                     {(typeof p.name === 'object' ? (lang === 'kh' ? p.name?.kh || p.name?.en : p.name?.en || p.name?.kh) : p.name) || p.description || `#${p.id}`} {p.nameKh && typeof p.name !== 'object' ? `(${p.nameKh})` : ''}
                   </span>
                   {p.basePrice != null && (
-                    <span className="text-xs font-bold text-[#77BC1F] shrink-0">
+                    <span className="text-xs font-bold text-primary shrink-0">
                       ${Number(p.basePrice).toFixed(2)}
                     </span>
                   )}
@@ -2416,7 +2416,7 @@ const Card = ({ title, subtitle, action, children }) => {
       }`}>
         <div>
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#77BC1F' }} />
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--primary)' }} />
             <h2 className={`text-xs font-black uppercase tracking-wider ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{title}</h2>
           </div>
           {subtitle && <p className={`text-[12px] font-normal mt-0.5 pl-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{subtitle}</p>}
@@ -2459,7 +2459,7 @@ const CheckTile = ({ label, checked, onChange }) => {
     <label
       className={`flex cursor-pointer select-none items-center gap-3 rounded-xl border px-4 py-3 text-xs font-bold uppercase tracking-wider transition ${
         checked
-          ? 'border-[#77BC1F]/60 bg-[#77BC1F]/15 text-[#77BC1F] shadow-sm'
+          ? 'border-primary/60 bg-primary/15 text-primary shadow-sm'
           : isDark
             ? 'border-slate-700/80 bg-[#0e1520]/70 text-slate-300 hover:border-slate-600'
             : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 shadow-xs'
@@ -2468,7 +2468,7 @@ const CheckTile = ({ label, checked, onChange }) => {
       <input type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
       <span
         className={`flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-md border-2 transition ${
-          checked ? 'border-[#77BC1F] bg-[#77BC1F]' : (isDark ? 'border-slate-600 bg-transparent' : 'border-slate-400 bg-white')
+          checked ? 'border-primary bg-primary' : (isDark ? 'border-slate-600 bg-transparent' : 'border-slate-400 bg-white')
         }`}
       >
         {checked && (
@@ -2516,7 +2516,7 @@ const GroupSearchSelect = ({ groups, value, onChange, placeholder, lang }) => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium outline-none transition focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20 ${
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
           isDark
             ? 'border-slate-700/80 bg-[#0e1520]/80 text-white hover:border-slate-600 focus:bg-[#0e1520]'
             : 'border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus:bg-white shadow-xs'
@@ -2542,7 +2542,7 @@ const GroupSearchSelect = ({ groups, value, onChange, placeholder, lang }) => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={lang === 'en' ? 'Search groups…' : 'ស្វែងរកក្រុម…'}
-                className={`w-full rounded-lg border py-2 pl-8 pr-3 text-sm outline-none transition focus:border-[#77BC1F] ${
+                className={`w-full rounded-lg border py-2 pl-8 pr-3 text-sm outline-none transition focus:border-primary ${
                   isDark
                     ? 'border-slate-700/70 bg-[#0e1520]/80 text-white placeholder:text-slate-500 focus:bg-[#0e1520]'
                     : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-white'
@@ -2579,13 +2579,13 @@ const GroupSearchSelect = ({ groups, value, onChange, placeholder, lang }) => {
                       onClick={() => { onChange(g.description); setOpen(false) }}
                       className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left transition ${
                         selected
-                          ? 'bg-[#77BC1F]/15'
+                          ? 'bg-primary/15'
                           : isDark
                             ? 'hover:bg-slate-800'
                             : 'hover:bg-slate-100'
                       }`}
                     >
-                      <span className={`text-sm font-semibold ${selected ? 'text-[#77BC1F]' : (isDark ? 'text-slate-200' : 'text-slate-800')}`}>
+                      <span className={`text-sm font-semibold ${selected ? 'text-primary' : (isDark ? 'text-slate-200' : 'text-slate-800')}`}>
                         {g.description}
                       </span>
                       {(g.nameKh || g.code) && (
@@ -2672,11 +2672,11 @@ const CountrySelect = ({ value, onChange, placeholder, lang }) => {
       <button
         type="button"
         onClick={toggleOpen}
-        className={`flex w-full items-center gap-2.5 rounded-xl border py-2 pl-2 pr-3 text-left text-sm font-medium outline-none transition focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20 ${
+        className={`flex w-full items-center gap-2.5 rounded-xl border py-2 pl-2 pr-3 text-left text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
           isDark
             ? 'border-slate-700/80 bg-[#0e1520]/80 text-white hover:border-slate-600 focus:bg-[#0e1520]'
             : 'border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus:bg-white shadow-xs'
-        } ${value ? '' : (isDark ? 'text-slate-500' : 'text-slate-400')} ${open ? 'border-[#77BC1F] ring-2 ring-[#77BC1F]/20' : ''}`}
+        } ${value ? '' : (isDark ? 'text-slate-500' : 'text-slate-400')} ${open ? 'border-primary ring-2 ring-primary/20' : ''}`}
       >
         {selectedCountry ? (
           <>
@@ -2744,7 +2744,7 @@ const CountrySelect = ({ value, onChange, placeholder, lang }) => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={lang === 'en' ? 'Search countries…' : 'ស្វែងរកប្រទេស…'}
-                className={`w-full rounded-lg border py-2 pl-8 pr-14 text-sm outline-none transition focus:border-[#77BC1F] ${
+                className={`w-full rounded-lg border py-2 pl-8 pr-14 text-sm outline-none transition focus:border-primary ${
                   isDark
                     ? 'border-slate-700/70 bg-[#0e1520]/80 text-white placeholder:text-slate-500 focus:bg-[#0e1520]'
                     : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-white'
@@ -2785,21 +2785,21 @@ const CountrySelect = ({ value, onChange, placeholder, lang }) => {
                       onClick={() => pick(c)}
                       className={`group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition ${
                         selected
-                          ? 'bg-[#77BC1F]/15'
+                          ? 'bg-primary/15'
                           : isDark
                             ? 'hover:bg-slate-800'
                             : 'hover:bg-slate-100'
                       }`}
                     >
                       <CountryFlag code={c.code} className="h-6 w-8 min-w-[32px] group-hover:border-slate-500" />
-                      <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${selected ? 'text-[#77BC1F]' : (isDark ? 'text-slate-200' : 'text-slate-800')}`}>
+                      <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${selected ? 'text-primary' : (isDark ? 'text-slate-200' : 'text-slate-800')}`}>
                         {c[lang]}
                         {c.kh !== c.en && lang === 'en' && (
                           <span className={`ml-2 text-xs font-normal ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{c.kh}</span>
                         )}
                       </span>
-                      <span className={`shrink-0 font-mono text-[11px] font-bold tracking-wider ${selected ? 'text-[#77BC1F]' : (isDark ? 'text-slate-600' : 'text-slate-400')}`}>{c.code}</span>
-                      <span className={`flex h-4 w-4 min-w-[16px] items-center justify-center ${selected ? 'text-[#77BC1F]' : 'opacity-0'}`}>
+                      <span className={`shrink-0 font-mono text-[11px] font-bold tracking-wider ${selected ? 'text-primary' : (isDark ? 'text-slate-600' : 'text-slate-400')}`}>{c.code}</span>
+                      <span className={`flex h-4 w-4 min-w-[16px] items-center justify-center ${selected ? 'text-primary' : 'opacity-0'}`}>
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>

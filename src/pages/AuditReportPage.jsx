@@ -5,6 +5,7 @@ import { useStore } from '../mapping/store';
 import { useAuth } from '../mapping/auth';
 import { useRoles } from '../mapping/roles';
 import { useLang } from '../mapping/i18n';
+import { auditPostAPI } from '../api/api';
 import {
   getAuditPosts,
   getAuditMetrics,
@@ -165,6 +166,8 @@ export default function AuditReportPage({ onNavigateTab }) {
 
   // Composer Modal State
   const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const publishingRef = useRef(false);
   const [composerForm, setComposerForm] = useState({
     type: 'REFILL',
     locationCode: '',
@@ -555,16 +558,19 @@ export default function AuditReportPage({ onNavigateTab }) {
   };
 
   // Handle Create Post
-  const handlePublishPost = (e) => {
+  const handlePublishPost = async (e) => {
     e.preventDefault();
+    if (publishingRef.current) return;
+    publishingRef.current = true;
+    setIsPublishing(true);
+    try {
     const tagArray = composerForm.tags
       .split(/[, ]+/)
       .map((t) => t.trim())
       .filter(Boolean)
       .map((t) => (t.startsWith('#') ? t : `#${t}`));
 
-    createAuditPost(
-      {
+    const postData = {
         type: composerForm.type,
         locationCode: composerForm.locationCode || 'GRC-R01-S-B02-C01-P03',
         locationName: composerForm.locationName || `Shelf Location ${composerForm.locationCode || 'GRC-R01'}`,
@@ -575,7 +581,7 @@ export default function AuditReportPage({ onNavigateTab }) {
         productName: composerForm.productName || 'Store Inventory Item',
         productCategory: composerForm.productCategory,
         productImage: composerForm.productImage,
-        photoProof: composerForm.productImage || null,
+        photoProof: composerForm.productImage?.startsWith('data:image/') ? composerForm.productImage : null,
         batchLot: composerForm.batchLot || `LOT-${new Date().getFullYear()}-10A`,
         expiryDate: composerForm.expiryDate || '2027-12-31',
         reason: composerForm.reason || 'Routine Store Operations Log',
@@ -587,12 +593,41 @@ export default function AuditReportPage({ onNavigateTab }) {
         proofBadge: composerForm.proofBadge,
         note: composerForm.note,
         tags: tagArray.length > 0 ? tagArray : [`#${composerForm.type}`, '#StoreOps'],
-      },
-      user
-    );
+      };
+    const saved = await auditPostAPI.create({
+      id: `AUD-${crypto.randomUUID()}`,
+      type: postData.type,
+      authorUsername: user.username,
+      authorFullName: user.fullName || user.username,
+      authorRole: user.role,
+      locationCode: postData.locationCode,
+      mainStoreLocationCode: postData.locationCode,
+      stockRoomLocationCode: postData.stockRoomCode,
+      locationName: postData.locationName,
+      productSku: postData.productSku,
+      productName: postData.productName,
+      productCategory: postData.productCategory,
+      productImage: postData.productImage,
+      photoProofUrl: postData.photoProof,
+      quantityBefore: Number(postData.quantityBefore) || 0,
+      quantityAfter: Number(postData.quantityAfter) || 0,
+      quantityChange: Number(postData.quantityChange) || 0,
+      unit: postData.unit,
+      status: postData.status,
+      note: postData.note,
+      tagsJson: JSON.stringify(postData.tags),
+    });
+    if (!saved?.success || !saved?.data?.id) throw new Error(saved?.message || 'The audit post was not saved.');
+    createAuditPost({ ...postData, backendId: saved.data.id }, user);
 
     setIsComposerOpen(false);
     showToast(isKh ? '✨ បានបង្ហោះរបាយការណ៍សវនកម្មដោយជោគជ័យ!' : '✨ Audit report published to company feed!');
+    } catch (error) {
+      showToast(error.message || 'Could not publish the audit post. Please try again.');
+    } finally {
+      publishingRef.current = false;
+      setIsPublishing(false);
+    }
   };
 
   // Quick Open Composer for specific type
@@ -692,7 +727,7 @@ export default function AuditReportPage({ onNavigateTab }) {
             position: 'fixed',
             top: 72,
             right: 24,
-            background: 'var(--navy, #232F3F)',
+            background: 'var(--navy)',
             color: '#ffffff',
             padding: '12px 20px',
             borderRadius: 12,
@@ -703,7 +738,7 @@ export default function AuditReportPage({ onNavigateTab }) {
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            border: '1px solid rgba(119, 188, 31, 0.4)',
+            border: '1px solid rgba(var(--primary-rgb), 0.4)',
           }}
         >
           <span>✨</span>
@@ -1359,10 +1394,13 @@ export default function AuditReportPage({ onNavigateTab }) {
                         <button
                           type="button"
                           className="btn tiny ghost danger"
-                          onClick={() => {
+                          onClick={async () => {
                             if (window.confirm(isKh ? 'តើអ្នកប្រាកដជាចង់លុបការកត់ត្រានេះទេ?' : 'Delete this audit report?')) {
+                              try {
+                              if (post.backendId) await auditPostAPI.remove(post.backendId);
                               deleteAuditPost(post.id);
                               showToast(isKh ? 'បានលុបការកត់ត្រា' : 'Audit post deleted.');
+                              } catch (error) { showToast(error.message || 'Could not delete the audit post.'); }
                             }
                           }}
                           title="Delete Post"
@@ -1537,7 +1575,7 @@ export default function AuditReportPage({ onNavigateTab }) {
                             alignItems: 'center',
                             justifyContent: 'center',
                             fontSize: 24,
-                            background: 'rgba(119, 188, 31, 0.1)',
+                            background: 'rgba(var(--primary-rgb), 0.1)',
                             flexShrink: 0,
                           }}
                         >
@@ -1844,9 +1882,9 @@ export default function AuditReportPage({ onNavigateTab }) {
                           className="post-proof-badge"
                           style={{
                             cursor: 'pointer',
-                            backgroundColor: 'rgba(119, 188, 31, 0.15)',
-                            borderColor: 'rgba(119, 188, 31, 0.4)',
-                            color: '#77BC1F',
+                            backgroundColor: 'rgba(var(--primary-rgb), 0.15)',
+                            borderColor: 'rgba(var(--primary-rgb), 0.4)',
+                            color: 'var(--primary)',
                             fontWeight: 700,
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -2151,7 +2189,7 @@ export default function AuditReportPage({ onNavigateTab }) {
           </div>
 
           {/* SOP Store Rules */}
-          <div className="audit-side-card" style={{ background: 'rgba(255, 153, 0, 0.05)', borderColor: 'rgba(255, 153, 0, 0.25)' }}>
+          <div className="audit-side-card" style={{ background: 'rgba(var(--accent-rgb), 0.05)', borderColor: 'rgba(var(--accent-rgb), 0.25)' }}>
             <div className="audit-side-title" style={{ color: '#d97706' }}>
               <span>📋</span>
               <span>{isKh ? 'ការណែនាំសវនកម្មស្តុក (Audit SOP)' : 'Store Audit Guidelines'}</span>
@@ -2708,7 +2746,7 @@ export default function AuditReportPage({ onNavigateTab }) {
                 >
                   {isKh ? 'បោះបង់' : 'Cancel'}
                 </button>
-                <button type="submit" className="btn primary">
+                <button type="submit" className="btn primary" disabled={isPublishing}>
                   🚀 {isKh ? 'បង្ហោះលើបណ្តាញសង្គមផ្ទៃក្នុង' : 'Publish to Feed'}
                 </button>
               </div>

@@ -173,7 +173,7 @@
   gap: 8px;
   font-size: 16px;
   font-weight: 800;
-  color: var(--navy, #232F3F);
+  color: var(--navy);
   flex: 1;
   min-width: 0;
 }

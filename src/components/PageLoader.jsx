@@ -55,8 +55,8 @@ export const PageLoader = ({ loading, children, variant = 'admin', rows = 5, mes
   }, [loading, visible])
 
   const isAdmin = variant === 'admin'
-  const green = '#77BC1F'
-  const orange = '#FF9900'
+  const green = 'var(--primary)'
+  const orange = 'var(--accent)'
   const accent = isAdmin ? green : orange
 
   // If a parent PageLoader is already actively showing its overlay over this subtree,
@@ -116,8 +116,8 @@ export const PageLoader = ({ loading, children, variant = 'admin', rows = 5, mes
                   width: '48px',
                   height: '48px',
                   filter: isDark
-                    ? `drop-shadow(0 0 12px ${accent}33)`
-                    : `drop-shadow(0 0 8px ${accent}25)`,
+                    ? `drop-shadow(0 0 12px color-mix(in srgb, ${accent} 20%, transparent))`
+                    : `drop-shadow(0 0 8px color-mix(in srgb, ${accent} 15%, transparent))`,
                 }}
               >
                 {/* Outer ring */}
@@ -126,7 +126,7 @@ export const PageLoader = ({ loading, children, variant = 'admin', rows = 5, mes
                     position: 'absolute',
                     inset: 0,
                     borderRadius: '50%',
-                    border: `3px solid ${isDark ? accent + '22' : accent + '30'}`,
+                    border: `3px solid ${isDark ? `color-mix(in srgb, ${accent} 13%, transparent)` : `color-mix(in srgb, ${accent} 19%, transparent)`}`,
                   }}
                 />
                 {/* Spinning arc */}
@@ -146,7 +146,7 @@ export const PageLoader = ({ loading, children, variant = 'admin', rows = 5, mes
                     position: 'absolute',
                     inset: '10px',
                     borderRadius: '50%',
-                    background: isDark ? `${accent}18` : `${accent}15`,
+                    background: isDark ? `color-mix(in srgb, ${accent} 9%, transparent)` : `color-mix(in srgb, ${accent} 8%, transparent)`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

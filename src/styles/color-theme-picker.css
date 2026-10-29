@@ -1,0 +1,108 @@
+/* ========================================================
+   COLOR THEME PICKER STYLES
+   ======================================================== */
+
+.color-theme-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .color-theme-picker-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+.color-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.color-theme-card:hover {
+  border-color: var(--primary);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.color-theme-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-glow);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.color-theme-swatches {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.color-swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease;
+}
+
+.color-theme-card:hover .color-swatch {
+  transform: scale(1.1);
+}
+
+.color-theme-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.color-theme-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+}
+
+.color-theme-check {
+  color: var(--primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Dark mode adjustments */
+[data-theme='dark'] .color-theme-card,
+.dark .color-theme-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+[data-theme='dark'] .color-theme-card:hover,
+.dark .color-theme-card:hover {
+  background: var(--surface-elevated);
+}
+
+[data-theme='dark'] .color-theme-card.selected,
+.dark .color-theme-card.selected {
+  background: var(--surface-elevated);
+  border-color: var(--primary);
+}
+
+[data-theme='dark'] .color-swatch,
+.dark .color-swatch {
+  border-color: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}

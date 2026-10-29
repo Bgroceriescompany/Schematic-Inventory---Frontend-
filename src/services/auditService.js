@@ -548,6 +548,7 @@ export function createAuditPost(data, currentUser) {
 
   const rawPost = {
     id: nextId,
+    backendId: data.backendId || null,
     movementId: data.movementId || `MOV-${Date.now().toString().slice(-6)}`,
     type: isDeduction ? 'DEDUCT' : (data.type || 'REFILL'),
     author: {
@@ -831,10 +832,11 @@ export function markAllAuditPostsAsRead(posts = null) {
 /**
  * Computes live operational metrics from audit posts and replenishment logs
  */
-export function getAuditMetrics(posts = null) {
+export function getAuditMetrics(posts = null, { isInPeriod } = {}) {
   const list = posts || getAuditPosts();
   const now = new Date();
   const isToday = (dStr) => {
+    if (isInPeriod) return isInPeriod(dStr);
     if (!dStr) return false;
     const d = new Date(dStr);
     if (isNaN(d.getTime())) return false;

@@ -1,3 +1,4 @@
+import { AUDIT_FEED_ENABLED } from '../data/systemFeatures';
 import { useLocationStock } from '../hooks/useLocationStock';
 import LocationConnections, { LocationConnectionSummary } from './LocationConnections';
 import { useLocationConnections } from '../hooks/useLocationConnections';
@@ -674,7 +675,7 @@ export default function LocationDetailModal({
         <div
           style={{
             padding: 'clamp(0.85rem, 2.5vw, 1.25rem)',
-            background: 'linear-gradient(135deg, #232F3F 0%, #162232 100%)',
+            background: 'linear-gradient(135deg, var(--navy) 0%, #162232 100%)',
             color: '#ffffff',
             display: 'flex',
             alignItems: 'center',
@@ -689,8 +690,8 @@ export default function LocationDetailModal({
                 width: '38px',
                 height: '38px',
                 borderRadius: '10px',
-                background: 'rgba(119, 188, 31, 0.2)',
-                border: '1px solid #77BC1F',
+                background: 'rgba(var(--primary-rgb), 0.2)',
+                border: '1px solid var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -814,10 +815,10 @@ export default function LocationDetailModal({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
-                  backgroundColor: '#77BC1F',
+                  backgroundColor: 'var(--primary)',
                   color: '#ffffff',
                   fontWeight: 800,
-                  boxShadow: '0 2px 8px rgba(119, 188, 31, 0.35)',
+                  boxShadow: '0 2px 8px rgba(var(--primary-rgb), 0.35)',
                 }}
                 title="Go to Add Product & Refill with this Location Code"
               >
@@ -954,7 +955,7 @@ export default function LocationDetailModal({
                 style={{
                   padding: '6px 12px',
                   borderRadius: '8px',
-                  background: cat.bg || 'rgba(119, 188, 31, 0.14)',
+                  background: cat.bg || 'rgba(var(--primary-rgb), 0.14)',
                   color: cat.color || 'var(--primary)',
                   fontWeight: 800,
                   fontSize: '0.95rem',
@@ -1236,9 +1237,9 @@ export default function LocationDetailModal({
                                 fontSize: '0.68rem',
                                 padding: '1px 6px',
                                 borderRadius: '4px',
-                                background: 'rgba(119, 188, 31, 0.12)',
-                                border: '1px solid #77BC1F',
-                                color: '#77BC1F',
+                                background: 'rgba(var(--primary-rgb), 0.12)',
+                                border: '1px solid var(--primary)',
+                                color: 'var(--primary)',
                                 cursor: 'pointer',
                                 fontWeight: 700,
                                 display: 'inline-flex',
@@ -1271,7 +1272,7 @@ export default function LocationDetailModal({
                           <button
                             type="button"
                             className="btn small"
-                            style={{ backgroundColor: '#77BC1F', color: '#ffffff', fontWeight: 800, fontSize: '0.74rem', padding: '4px 8px' }}
+                            style={{ backgroundColor: 'var(--primary)', color: '#ffffff', fontWeight: 800, fontSize: '0.74rem', padding: '4px 8px' }}
                             onClick={() => handleNavigateToRefill('refill')}
                             title="Refill stock for this location"
                           >
@@ -1738,8 +1739,8 @@ export default function LocationDetailModal({
                 marginTop: '0.85rem',
                 padding: '0.75rem 0.9rem',
                 borderRadius: '8px',
-                background: 'linear-gradient(135deg, rgba(119, 188, 31, 0.12) 0%, rgba(35, 47, 63, 0.12) 100%)',
-                border: '1px solid rgba(119, 188, 31, 0.3)',
+                background: 'linear-gradient(135deg, rgba(var(--primary-rgb), 0.12) 0%, rgba(var(--navy-rgb), 0.12) 100%)',
+                border: '1px solid rgba(var(--primary-rgb), 0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -1816,7 +1817,7 @@ export default function LocationDetailModal({
             )}
 
             {/* Quick Refill & Audit Logging Button */}
-            <div
+            {AUDIT_FEED_ENABLED && (<div
               style={{
                 marginTop: '0.85rem',
                 paddingTop: '0.85rem',
@@ -1864,7 +1865,7 @@ export default function LocationDetailModal({
               >
                 <span>⚡ Log Refill to Audit Feed</span>
               </button>
-            </div>
+            </div>)}
           </div>
 
           {/* Hierarchy & System Breadcrumbs */}
@@ -1933,7 +1934,7 @@ export default function LocationDetailModal({
                   alignItems: 'center',
                   gap: '0.4rem',
                   fontWeight: 800,
-                  boxShadow: '0 2px 8px rgba(119, 188, 31, 0.35)',
+                  boxShadow: '0 2px 8px rgba(var(--primary-rgb), 0.35)',
                 }}
                 title="View full products page for this location code"
               >

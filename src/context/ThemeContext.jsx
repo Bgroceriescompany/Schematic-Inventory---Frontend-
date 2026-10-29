@@ -45,7 +45,15 @@ export const ThemeProvider = ({ children }) => {
     return false
   })
 
-  // 5. Active Module tracking
+  // 5. Color Theme: 'default' | 'blue' | 'purple' | 'teal' | 'red' | 'indigo'
+  const [colorTheme, setColorTheme] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('app-color-theme') || 'default'
+    }
+    return 'default'
+  })
+
+  // 6. Active Module tracking
   const [activeModule, setActiveModule] = useState('dashboard')
 
   // Apply theme to document immediately to prevent FOUC
@@ -127,6 +135,24 @@ export const ThemeProvider = ({ children }) => {
     document.documentElement.setAttribute('data-nav-position', navPosition)
   }, [navPosition])
 
+  // Effect: Color Theme (layout effect so every page repaints in the new palette without a flash)
+  useLayoutEffect(() => {
+    localStorage.setItem('app-color-theme', colorTheme)
+    document.documentElement.setAttribute('data-color-theme', colorTheme)
+    document.body.setAttribute('data-color-theme', colorTheme)
+  }, [colorTheme])
+
+  // Keep the color theme in sync across open tabs/windows
+  useEffect(() => {
+    const handleColorThemeStorage = (e) => {
+      if (e.key === 'app-color-theme' || e.key === null) {
+        setColorTheme(localStorage.getItem('app-color-theme') || 'default')
+      }
+    }
+    window.addEventListener('storage', handleColorThemeStorage)
+    return () => window.removeEventListener('storage', handleColorThemeStorage)
+  }, [])
+
   // Theme toggle function
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -148,12 +174,14 @@ export const ThemeProvider = ({ children }) => {
     theme: newTheme,
     headerPosition: newHeaderPos,
     navPosition: newNavPos,
-    isRtl: newRtl
+    isRtl: newRtl,
+    colorTheme: newColorTheme
   }) => {
     if (newTheme !== undefined) setThemeMode(newTheme)
     if (newHeaderPos !== undefined) setHeaderPosition(newHeaderPos)
     if (newNavPos !== undefined) setNavPosition(newNavPos)
     if (newRtl !== undefined) setIsRtl(newRtl)
+    if (newColorTheme !== undefined) setColorTheme(newColorTheme)
   }
 
   // Reset all theme configurations to system defaults
@@ -167,6 +195,7 @@ export const ThemeProvider = ({ children }) => {
     setHeaderPosition('fixed')
     setNavPosition('side')
     setIsRtl(false)
+    setColorTheme('default')
   }
 
   return (
@@ -185,6 +214,8 @@ export const ThemeProvider = ({ children }) => {
         isRtl,
         setIsRtl,
         toggleRtl,
+        colorTheme,
+        setColorTheme,
         activeModule,
         setActiveModule,
         applyThemeSettings,

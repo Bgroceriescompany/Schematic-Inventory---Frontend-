@@ -1,4 +1,9 @@
 /* Keep the header and body in one native table layout despite the grid utility. */
+.users-page .modal-card { max-height: calc(100dvh - 32px); }
+.users-page .modal-card > .modal-header { flex: 0 0 auto; }
+.users-page .modal-card > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.users-page .modal-card > form > .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.users-page .modal-card > form > .modal-footer { flex: 0 0 auto; position: relative; z-index: 1; }
 table.users-accounts-table {
   display: table;
   width: 100%;

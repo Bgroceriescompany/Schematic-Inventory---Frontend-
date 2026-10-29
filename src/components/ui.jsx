@@ -110,10 +110,10 @@ export function SearchBox(props) {
           title="Open camera to scan QR or Barcode"
           aria-label="Open camera to scan QR or Barcode"
           style={{
-            background: 'rgba(119, 188, 31, 0.12)',
-            border: '1px solid rgba(119, 188, 31, 0.35)',
+            background: 'rgba(var(--primary-rgb), 0.12)',
+            border: '1px solid rgba(var(--primary-rgb), 0.35)',
             borderRadius: '999px',
-            color: '#4d7c0f',
+            color: 'var(--primary-700)',
             cursor: 'pointer',
             padding: '3px 8px',
             display: 'inline-flex',

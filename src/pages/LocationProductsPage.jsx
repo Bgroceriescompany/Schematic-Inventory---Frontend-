@@ -890,10 +890,10 @@ export default function LocationProductsPage({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
-              backgroundColor: '#77BC1F',
+              backgroundColor: 'var(--primary)',
               color: '#ffffff',
               fontWeight: 800,
-              boxShadow: '0 2px 8px rgba(119, 188, 31, 0.35)',
+              boxShadow: '0 2px 8px rgba(var(--primary-rgb), 0.35)',
               whiteSpace: 'nowrap',
             }}
             title="Refill stock for this location"
@@ -981,8 +981,8 @@ export default function LocationProductsPage({
                 height: '46px',
                 minWidth: '46px',
                 borderRadius: '12px',
-                background: 'rgba(119, 188, 31, 0.2)',
-                border: '1.5px solid #77BC1F',
+                background: 'rgba(var(--primary-rgb), 0.2)',
+                border: '1.5px solid var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1347,9 +1347,9 @@ export default function LocationProductsPage({
                 style={{
                   padding: '0.65rem 0.75rem',
                   borderRadius: '10px',
-                  border: isMatch ? '2px solid #77BC1F' : '1px solid var(--border, #e2e8f0)',
-                  background: isMatch ? 'rgba(119, 188, 31, 0.16)' : hasProd ? 'var(--card-bg, #ffffff)' : 'var(--bg, #f8fafc)',
-                  boxShadow: isMatch ? '0 0 0 3px rgba(119,188,31,0.2)' : 'var(--shadow-xs)',
+                  border: isMatch ? '2px solid var(--primary)' : '1px solid var(--border, #e2e8f0)',
+                  background: isMatch ? 'rgba(var(--primary-rgb), 0.16)' : hasProd ? 'var(--card-bg, #ffffff)' : 'var(--bg, #f8fafc)',
+                  boxShadow: isMatch ? '0 0 0 3px rgba(var(--primary-rgb),0.2)' : 'var(--shadow-xs)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   position: 'relative',
@@ -1691,10 +1691,10 @@ export default function LocationProductsPage({
                   style={{
                     padding: 'clamp(0.85rem, 2vw, 1.25rem)',
                     borderRadius: '12px',
-                    border: isCurrent ? '2px solid #77BC1F' : '1px solid var(--border, #e2e8f0)',
+                    border: isCurrent ? '2px solid var(--primary)' : '1px solid var(--border, #e2e8f0)',
                     background: 'var(--card-bg, #ffffff)',
                     color: 'var(--text, #0f172a)',
-                    boxShadow: isCurrent ? '0 4px 16px rgba(119, 188, 31, 0.15)' : 'var(--shadow-sm)',
+                    boxShadow: isCurrent ? '0 4px 16px rgba(var(--primary-rgb), 0.15)' : 'var(--shadow-sm)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -1735,7 +1735,7 @@ export default function LocationProductsPage({
                             style={{
                               fontSize: '0.65rem',
                               fontWeight: 700,
-                              background: '#77BC1F',
+                              background: 'var(--primary)',
                               color: '#fff',
                               padding: '1px 5px',
                               borderRadius: '4px',
@@ -1911,7 +1911,7 @@ export default function LocationProductsPage({
                         type="button"
                         className="btn small"
                         style={{
-                          backgroundColor: '#77BC1F',
+                          backgroundColor: 'var(--primary)',
                           color: '#ffffff',
                           fontWeight: 800,
                           padding: '4px 9px',
@@ -1919,7 +1919,7 @@ export default function LocationProductsPage({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '3px',
-                          boxShadow: '0 2px 6px rgba(119, 188, 31, 0.3)',
+                          boxShadow: '0 2px 6px rgba(var(--primary-rgb), 0.3)',
                           whiteSpace: 'nowrap',
                         }}
                         onClick={() => handleNavigateToRefill(code, 'refill', p)}
@@ -2060,7 +2060,7 @@ export default function LocationProductsPage({
                             type="button"
                             className="btn tiny"
                             style={{
-                              backgroundColor: '#77BC1F',
+                              backgroundColor: 'var(--primary)',
                               color: '#fff',
                               fontWeight: 800,
                               fontSize: '0.72rem',
@@ -2129,7 +2129,7 @@ export default function LocationProductsPage({
             <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-heading, #0f172a)', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
               <span>📜</span>
               <span>Stock-Up & Refill Activity for Location <code style={{ color: '#0284c7', wordBreak: 'break-all' }}>{targetLocCode}</code></span>
-              <span className="count-pill" style={{ background: '#77BC1F', color: '#fff' }}>
+              <span className="count-pill" style={{ background: 'var(--primary)', color: '#fff' }}>
                 {locationRefillHistory.length}
               </span>
             </div>
@@ -2143,7 +2143,7 @@ export default function LocationProductsPage({
             className="btn small"
             onClick={() => handleNavigateToRefill(targetLocCode, 'refill')}
             style={{
-              backgroundColor: '#77BC1F',
+              backgroundColor: 'var(--primary)',
               color: '#ffffff',
               fontWeight: 800,
               fontSize: '0.75rem',
@@ -2310,7 +2310,7 @@ export default function LocationProductsPage({
                         fontSize: '0.78rem',
                         cursor: 'pointer',
                         borderRadius: '6px',
-                        background: Number(stockUpQty) === preset ? '#77BC1F' : 'var(--bg, #f1f5f9)',
+                        background: Number(stockUpQty) === preset ? 'var(--primary)' : 'var(--bg, #f1f5f9)',
                         color: Number(stockUpQty) === preset ? '#fff' : 'var(--text, #0f172a)',
                         border: '1px solid var(--border, #cbd5e1)',
                       }}
@@ -2396,7 +2396,7 @@ export default function LocationProductsPage({
                   type="submit"
                   className="btn"
                   style={{
-                    backgroundColor: '#77BC1F',
+                    backgroundColor: 'var(--primary)',
                     color: '#ffffff',
                     fontWeight: 800,
                   }}

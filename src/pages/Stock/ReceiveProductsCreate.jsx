@@ -7,34 +7,15 @@ import {
   receivingAPI,
 } from '../../../api/api'
 import { nextAverageCost } from './stockStore'
-import { Field, TextInput, SelectInput, PrimaryButton, GhostButton, Pill } from './stockUI'
+import { PrimaryButton, GhostButton, Pill } from './stockUI'
 import { CameraBarcodeScannerModal } from '../../../components/CameraBarcodeScannerModal'
 import './ReceiveProductsCreate.css'
 
 // Full-page Stock Receive form (opened by "Create" on the Receive Products
-// list). General Information card on top, Product card below, serial-number
+// list). Product selection, serial-number
 // popup per line, and a save confirmation styled like a print preview.
 
-const ORANGE = '#FF9900'
-
-const RECEIVE_OUTLETS = [
-  { value: 'Koh Norea', en: 'Koh Norea', kh: 'កោះនរា (Koh Norea)' },
-  { value: '271 Warehouse', en: '271 Warehouse', kh: 'ឃ្លាំង 271 (271 Warehouse)' },
-]
-
-const RECEIVE_LOCATIONS = [
-  { value: 'Main Store Location Code', en: 'Main Store Location Code', kh: 'កូដទីតាំងហាងធំ (Main Store Location Code)' },
-  { value: 'Stock Room', en: 'Stock Room', kh: 'បន្ទប់ស្តុក (Stock Room)' },
-  { value: 'Warehouse', en: 'Warehouse', kh: 'ឃ្លាំង (Warehouse)' },
-]
-
-const RECEIVE_TYPES = ['Purchase Order', 'Return', 'Donation', 'Transfer In', 'Other']
-const NOTE_OPTIONS = [
-  { value: '', en: '—', kh: '—' },
-  { value: 'receive-transfer', en: 'Receive transfer from other outlet', kh: 'ទទួលផ្ទេរពីហាងផ្សេងទៀត' },
-  { value: 'goods-receipt', en: 'Goods receipt from supplier', kh: 'ទទួលទំនិញពីអ្នកផ្គត់ផ្គង់' },
-  { value: 'customer-return', en: 'Customer return', kh: 'អតិថិជនត្រឡប់មកវិញ' },
-]
+const ORANGE = 'var(--accent)'
 
 export const getBaseBarcode = (line) => {
   if (!line) return 'ITEM-001'
@@ -86,12 +67,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
   const [units, setUnits] = useState([])
 
   const [code] = useState(() => `GRN-${crypto.randomUUID()}`)
-  const [outlet, setOutlet] = useState(RECEIVE_OUTLETS[0].value)
-  const [location, setLocation] = useState(RECEIVE_LOCATIONS[0].value)
-  const [receiveType, setReceiveType] = useState('Purchase Order')
-  const [receiveDate, setReceiveDate] = useState(new Date().toISOString().slice(0, 10))
-  const [noteType, setNoteType] = useState('')
-  const [noteText, setNoteText] = useState('')
+  const [receiveDate] = useState(() => new Date().toLocaleDateString('en-CA'))
 
   /* ---------- product lines ---------- */
   const [lines, setLines] = useState([])
@@ -297,7 +273,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
     try {
       const result = await receivingAPI.receiveBatchIntoStaging(lines.map(l => ({
         productId: String(l.productId), qty: Number(l.qty),
-        refDoc: code, reason: noteText || 'Goods received into staging',
+        refDoc: code, reason: 'Goods received into staging',
         expiryDate: l.raw?.expiryDate || null,
       })));
       if (result?.success === false || !Array.isArray(result?.data)) throw new Error(result?.message || 'Receipt was not confirmed');
@@ -340,15 +316,9 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
       date: receiveDate,
       supplier: '',
       totalCost,
-      receiveType,
       reference: '',
-      receivedBy: outlet,
       status: 'Received',
-      outlet,
       location: 'RECEIVING-STAGE',
-      plannedLocation: location,
-      noteType: NOTE_OPTIONS.find((n) => n.value === noteType)?.[lang] || '',
-      note: noteText,
       lines: posted.map((l) => ({
         productId: l.productId, name: l.name, qty: l.qty, unitCost: l.cost,
         serials: l.serials, before: Number(l.raw.onHand) || 0, after: (Number(l.raw.onHand) || 0) + l.qty,
@@ -359,43 +329,6 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
 
   return (<>
     <fieldset disabled={saving || !!postedDoc} className="space-y-5 min-w-0">
-      {/* ---------- general information ---------- */}
-      <section className={`rounded-2xl border shadow-sm ${
-        isDark ? 'border-slate-800 bg-[#162232]' : 'border-slate-200 bg-white'
-      }`}>
-        <h2 className={`border-b px-5 py-4 text-sm font-extrabold uppercase tracking-wide ${
-          isDark ? 'border-slate-800 text-white' : 'border-slate-200 text-slate-900'
-        }`}>
-          {t('General Information', 'ព័ត៌មានទូទៅ')}
-        </h2>
-        <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label={t('Outlet', 'ហាង')} required>
-            <SelectInput value={outlet} onChange={e => setOutlet(e.target.value)}>
-              {RECEIVE_OUTLETS.map(o => <option key={o.value} value={o.value}>{o[lang] || o.en}</option>)}
-            </SelectInput>
-          </Field>
-          <Field label={t('Receive Type', 'ប្រភេទនៃការទទួល')}>
-            <SelectInput value={receiveType} onChange={(e) => setReceiveType(e.target.value)}>
-              {RECEIVE_TYPES.map((rt) => <option key={rt} value={rt}>{rt}</option>)}
-            </SelectInput>
-          </Field>
-
-          <Field label={t('Receive Date', 'កាលបរិច្ឆេទទទួល')} required>
-            <TextInput type="date" value={receiveDate} onChange={(e) => setReceiveDate(e.target.value)} />
-          </Field>
-
-          <Field label={t('Planned storage area', 'ទីតាំងរក្សាទុក')}>
-            <SelectInput value={location} onChange={e => setLocation(e.target.value)}>
-              {RECEIVE_LOCATIONS.map(l => <option key={l.value} value={l.value}>{l[lang] || l.en}</option>)}
-            </SelectInput>
-          </Field>
-          <p className="text-sm text-slate-500">Stock is received into RECEIVING-STAGE. Use Put Away or Custom Route to move it to a storage location.</p>
-          <Field label={t('Note Detail', 'ពណ៌នាចំណាំ')}>
-              <TextInput value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={t('Details…', 'លម្អិត…')} />
-            </Field>
-        </div>
-      </section>
-
       <button type="button" onClick={() => setProductSearchScannerOpen(true)} className="rounded-xl border px-4 py-2">Scan product barcode</button>
       {/* ---------- product side ---------- */}
       <section className={`overflow-hidden rounded-2xl border shadow-sm ${
@@ -412,7 +345,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
           <span className={`rounded-full px-3 py-1 text-xs font-semibold border ${
             isDark ? 'bg-slate-800/80 border-slate-700/60 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
           }`}>
-            {t('Store Catalog', 'កាតាឡុក')}: <span className="text-[#77BC1F] font-mono font-bold">{allProductsList.length}</span> {t('products available', 'ផលិតផល')}
+            {t('Store Catalog', 'កាតាឡុក')}: <span className="text-primary font-mono font-bold">{allProductsList.length}</span> {t('products available', 'ផលិតផល')}
           </span>
         </div>
 
@@ -432,7 +365,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
               }}
               onKeyDown={(e) => { if (e.key === 'Enter' && matches.length) addProduct(matches[0]) }}
               placeholder={t('Search product by code / barcode / description…', 'ស្វែងរកផលិតផលតាមកូដ / បាកូដ / ពណ៌នា…')}
-              className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+              className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                 isDark
                   ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder:text-slate-500 focus:bg-slate-950'
                   : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-white shadow-sm'
@@ -541,7 +474,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
                         : <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'}`}>📦</span>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <p className="font-mono text-xs font-semibold text-[#77BC1F]">{l.code || `#${l.productId}`}</p>
+                      <p className="font-mono text-xs font-semibold text-primary">{l.code || `#${l.productId}`}</p>
                       <p className={`font-mono text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{l.barCode || '—'}</p>
                     </td>
                     <td className="px-4 py-3"><span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{l.name}</span></td>
@@ -554,7 +487,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
                         onChange={(e) => patchLine(i, { qty: e.target.value })}
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleQtyEnter(i, l); } }}
                         placeholder="0"
-                        className={`w-20 rounded-lg border px-2 py-1.5 text-sm outline-none transition focus:border-[#77BC1F] ${
+                        className={`w-20 rounded-lg border px-2 py-1.5 text-sm outline-none transition focus:border-primary ${
                           isDark ? 'border-slate-700/70 bg-slate-950/60 text-white' : 'border-slate-200 bg-white text-slate-900 shadow-sm'
                         }`}
                       />
@@ -570,7 +503,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
                           if (e.key === 'Enter' && Number(l.cost) > 0) setSerialIdx(i)
                         }}
                         title={t('Type a cost then press Enter to add serials', 'បញ្ចូលចំណាយរួចចុច Enter ដើម្បីបន្ថែមស៊ីរីល')}
-                        className={`w-24 rounded-lg border px-2 py-1.5 text-sm outline-none transition focus:border-[#77BC1F] ${
+                        className={`w-24 rounded-lg border px-2 py-1.5 text-sm outline-none transition focus:border-primary ${
                           isDark ? 'border-slate-700/70 bg-slate-950/60 text-white' : 'border-slate-200 bg-white text-slate-900 shadow-sm'
                         }`}
                       />
@@ -618,7 +551,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
             <div className="flex items-center gap-2 text-xs">
               <span>{t('Total Products:', 'ផលិតផលសរុប:')} <strong className={`font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>{allProductsList.length}</strong></span>
               <span>•</span>
-              <span>{t('Added:', 'បានបន្ថែម:')} <strong className="text-[#77BC1F] font-mono">{lines.length}</strong> {t('items', 'មុខទំនិញ')} ({lines.reduce((sum, l) => sum + (Number(l.qty) || 0), 0)} {t('units', 'ចំនួន')})</span>
+              <span>{t('Added:', 'បានបន្ថែម:')} <strong className="text-primary font-mono">{lines.length}</strong> {t('items', 'មុខទំនិញ')} ({lines.reduce((sum, l) => sum + (Number(l.qty) || 0), 0)} {t('units', 'ចំនួន')})</span>
             </div>
           </div>
           <PrimaryButton onClick={save} disabled={saving || !!postedDoc || !lines.length}>
@@ -650,8 +583,6 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
               <div className="border-y border-dashed border-slate-300 py-1.5">
                 <p>{t('Code', 'កូដ')}: {code}</p>
                 <p>{t('Date', 'កាលបរិច្ឆេទ')}: {receiveDate}</p>
-                <p>{t('Receive Type', 'ប្រភេទនៃការទទួល')}: {receiveType}</p>
-                {outlet && <p>{t('Outlet', 'ហាង')}: {outlet}</p>}
                 <p>{t('Location', 'ទីតាំង')}: RECEIVING-STAGE</p>
               </div>
               <p className="mt-1.5">{t('Items', 'ទំនិញ')}: {lines.length} · {t('Total', 'សរុប')}: ${postedDoc.totalCost.toFixed(2)}</p>

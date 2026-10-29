@@ -189,7 +189,7 @@ export default function UsersPage() {
   const rolesCount = roles.length;
 
   return (
-    <div className="page">
+    <div className="page users-page">
       <PageHeader
         icon="shield"
         eyebrow={t('users.adminModule')}

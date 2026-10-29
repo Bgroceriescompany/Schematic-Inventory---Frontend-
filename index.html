@@ -22,6 +22,14 @@
           document.documentElement.classList.add(t);
           document.documentElement.classList.add(t === 'dark' ? 'dark-theme' : 'light-theme');
           document.documentElement.style.colorScheme = t;
+
+          // Apply color theme
+          // (body does not exist yet while <head> runs; the html attribute drives every page)
+          var colorTheme = localStorage.getItem('app-color-theme') || 'default';
+          var knownThemes = ['default', 'blue', 'purple', 'teal', 'red', 'indigo'];
+          if (knownThemes.indexOf(colorTheme) === -1) colorTheme = 'default';
+          document.documentElement.setAttribute('data-color-theme', colorTheme);
+
           var savedLang = localStorage.getItem('store-mapping-lang') || localStorage.getItem('app-lang') || 'en';
           var isKm = savedLang === 'km' || savedLang === 'kh';
           document.documentElement.lang = isKm ? 'km' : 'en';

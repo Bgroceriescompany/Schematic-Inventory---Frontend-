@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { transformSync } = require('esbuild');
 
 // Exercise component actions without a server or changes to real store data.
-function harness(file, imports = {}, stored = {}, browser = {}, development = true) {
+function harness(file, imports = {}, stored = {}, browser = {}, development = true, offlineLogin = false) {
   const storage = new Map(Object.entries(stored));
   const states = [];
   const effects = [];
@@ -29,7 +29,10 @@ function harness(file, imports = {}, stored = {}, browser = {}, development = tr
   };
   const module = { exports: {} };
   const source = fs.readFileSync(path.join(__dirname, '../src', file), 'utf8');
-  const compiled = transformSync(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic', define: { 'import.meta.env.DEV': String(development) } }).code;
+  const compiled = transformSync(source, { loader: 'jsx', format: 'cjs', jsx: 'automatic', define: {
+    'import.meta.env.DEV': String(development),
+    'import.meta.env.VITE_ALLOW_OFFLINE_LOGIN': JSON.stringify(String(offlineLogin)),
+  } }).code;
   const localStorage = {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
@@ -62,7 +65,7 @@ function authHarness(token, api, users = []) {
   return harness('mapping/auth.jsx', { './api': { api, getToken: () => token, setToken: () => {} } }, {
     store_mapping_user: JSON.stringify(session),
     store_mapping_local_users: JSON.stringify(users),
-  });
+  }, {}, true, token === 'offline-demo-token');
 }
 
 test('online user operations surface server failures without changing a local directory', async () => {
@@ -130,6 +133,17 @@ test('production login never falls back to demo credentials when the backend is 
     api: { login: async () => { throw new Error('Failed to fetch'); } },
     getToken: () => null, setToken: () => {},
   } }, {}, {}, false);
+  const result = await h.render('AuthProvider').props.value.login('admin', 'admin123');
+  assert.equal(result.success, false);
+  assert.equal(h.render('AuthProvider').props.value.isAuthenticated, false);
+  assert.equal(h.storage.has('store_mapping_local_users'), false);
+});
+
+test('shared development login does not silently create an offline session on network failure', async () => {
+  const h = harness('mapping/auth.jsx', { './api': {
+    api: { login: async () => { throw new Error('Failed to fetch'); } },
+    getToken: () => null, setToken: () => {},
+  } });
   const result = await h.render('AuthProvider').props.value.login('admin', 'admin123');
   assert.equal(result.success, false);
   assert.equal(h.render('AuthProvider').props.value.isAuthenticated, false);

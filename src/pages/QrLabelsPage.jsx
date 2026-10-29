@@ -826,11 +826,11 @@ export default function QrLabelsPage() {
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
                 border: `2px solid ${active ? opt.color : 'var(--border)'}`,
-                background: active ? `${opt.color}14` : 'var(--card-bg, #ffffff)',
+                background: active ? `color-mix(in srgb, ${opt.color} 8%, transparent)` : 'var(--card-bg, #ffffff)',
                 cursor: 'pointer',
                 textAlign: 'left',
                 transition: 'all 0.15s ease',
-                boxShadow: active ? `0 4px 14px ${opt.color}33` : 'none',
+                boxShadow: active ? `0 4px 14px color-mix(in srgb, ${opt.color} 20%, transparent)` : 'none',
                 width: '100%',
               }}
             >
@@ -843,7 +843,7 @@ export default function QrLabelsPage() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '1.25rem',
-                  background: `${opt.color}1f`,
+                  background: `color-mix(in srgb, ${opt.color} 12%, transparent)`,
                   flexShrink: 0,
                 }}
               >
@@ -866,7 +866,7 @@ export default function QrLabelsPage() {
                   fontSize: '0.8rem',
                   textAlign: 'center',
                   color: active ? '#ffffff' : opt.color,
-                  background: active ? opt.color : `${opt.color}1f`,
+                  background: active ? opt.color : `color-mix(in srgb, ${opt.color} 12%, transparent)`,
                 }}
               >
                 {count}

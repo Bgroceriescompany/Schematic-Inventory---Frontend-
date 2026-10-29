@@ -209,7 +209,7 @@ export default function PlanogramEditorGrid() {
             zIndex: 9999,
             padding: '12px 20px',
             borderRadius: 10,
-            background: toastMessage.type === 'error' ? '#ef4444' : '#77BC1F',
+            background: toastMessage.type === 'error' ? '#ef4444' : 'var(--primary)',
             color: '#fff',
             fontWeight: 700,
             boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
@@ -242,7 +242,7 @@ export default function PlanogramEditorGrid() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 28 }}>📐</span>
           <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--text-heading, #232F3F)' }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--text-heading, var(--navy))' }}>
               {isKh ? 'ម៉ាទ្រីស Planogram តាមជួរ & ធ្នើ (Bays x Shelves Grid)' : 'Planogram Grid Editor (Bays x Levels)'}
             </h1>
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted, #64748b)' }}>
@@ -395,7 +395,7 @@ export default function PlanogramEditorGrid() {
                       key={bay}
                       style={{
                         padding: '10px 14px',
-                        background: '#232F3F',
+                        background: 'var(--navy)',
                         color: '#fff',
                         borderRadius: 10,
                         fontSize: 13,
@@ -479,7 +479,7 @@ export default function PlanogramEditorGrid() {
                                     borderRadius: 8,
                                     padding: '8px 10px',
                                     border: isHighlighted
-                                      ? '2px solid #FF9900'
+                                      ? '2px solid var(--accent)'
                                       : hasDeficit
                                       ? '1.5px solid #ef4444'
                                       : '1px solid var(--border, #cbd5e1)',
@@ -490,7 +490,7 @@ export default function PlanogramEditorGrid() {
                                   title="Click to edit assignment"
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                    <strong style={{ fontSize: 12, color: 'var(--text-heading, #232F3F)' }}>
+                                    <strong style={{ fontSize: 12, color: 'var(--text-heading, var(--navy))' }}>
                                       {pga.productSku}
                                     </strong>
                                     {pga.isPrimary && (
@@ -544,7 +544,7 @@ export default function PlanogramEditorGrid() {
                                 borderRadius: 6,
                                 border: '1px dashed var(--border, #cbd5e1)',
                                 background: 'transparent',
-                                color: '#77BC1F',
+                                color: 'var(--primary)',
                                 fontSize: 11,
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -872,7 +872,7 @@ export default function PlanogramEditorGrid() {
                       type="submit"
                       disabled={isSubmitting}
                       className="btn primary"
-                      style={{ background: '#77BC1F', color: '#fff', fontWeight: 700 }}
+                      style={{ background: 'var(--primary)', color: '#fff', fontWeight: 700 }}
                     >
                       {isSubmitting
                         ? (isKh ? 'កំពុងរក្សាទុក...' : 'Saving...')

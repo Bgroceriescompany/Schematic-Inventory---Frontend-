@@ -36,7 +36,7 @@ export default function LocationCodesHub() {
     window.addEventListener('stock_locations_updated', refresh);
     return () => { live = false; window.removeEventListener('stock_locations_updated', refresh); };
   }, [areaKey]);
-  return <SectionShell icon={locationIcon} color="#77BC1F" title={{ en: 'Location Codes', kh: 'កូដទីតាំង' }} subtitle={{ en: 'Manage each physical area independently. Only areas assigned to your role are shown.', kh: 'គ្រប់គ្រងតំបន់នីមួយៗតាមសិទ្ធិតួនាទីរបស់អ្នក។' }}>
+  return <SectionShell icon={locationIcon} color="var(--primary)" title={{ en: 'Location Codes', kh: 'កូដទីតាំង' }} subtitle={{ en: 'Manage each physical area independently. Only areas assigned to your role are shown.', kh: 'គ្រប់គ្រងតំបន់នីមួយៗតាមសិទ្ធិតួនាទីរបស់អ្នក។' }}>
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       {allowed.map(([area, path, icon, title, khTitle, description]) => <section key={area} className={isDark ? 'rounded-2xl border border-slate-700 bg-slate-900 p-6' : 'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm'}>
         <span className="text-4xl">{icon}</span><h2 className="my-3 text-xl font-bold">{kh ? khTitle : title}</h2>

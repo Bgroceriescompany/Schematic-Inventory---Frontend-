@@ -211,7 +211,7 @@ export default function PlanogramReports() {
             zIndex: 9999,
             padding: '12px 20px',
             borderRadius: 10,
-            background: toastMessage.type === 'error' ? '#ef4444' : '#77BC1F',
+            background: toastMessage.type === 'error' ? '#ef4444' : 'var(--primary)',
             color: '#fff',
             fontWeight: 700,
             boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
@@ -244,7 +244,7 @@ export default function PlanogramReports() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 28 }}>📑</span>
           <div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--text-heading, #232F3F)' }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--text-heading, var(--navy))' }}>
               {isKh ? 'របាយការណ៍សវនកម្ម Planogram & ទីតាំងទំនេរ' : 'Planogram Discrepancy & Coverage Reports'}
             </h1>
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted, #64748b)' }}>
@@ -272,7 +272,7 @@ export default function PlanogramReports() {
             className="btn small primary"
             onClick={handleExportExcel}
             style={{
-              background: '#232F3F',
+              background: 'var(--navy)',
               color: '#fff',
               border: 'none',
               fontWeight: 700,
@@ -457,7 +457,7 @@ export default function PlanogramReports() {
                     </td>
 
                     <td style={{ padding: '12px 14px' }}>
-                      <strong style={{ display: 'block', color: 'var(--text-heading, #232F3F)' }}>
+                      <strong style={{ display: 'block', color: 'var(--text-heading, var(--navy))' }}>
                         {prod.nameEn || prod.name}
                       </strong>
                       {(prod.nameKm || prod.nameKh) && (
@@ -506,7 +506,7 @@ export default function PlanogramReports() {
                         onClick={() => handleOpenAssignFromProduct(prod)}
                         className="btn small"
                         style={{
-                          background: '#77BC1F',
+                          background: 'var(--primary)',
                           color: '#fff',
                           border: 'none',
                           fontWeight: 700,
@@ -619,7 +619,7 @@ export default function PlanogramReports() {
                         onClick={() => handleOpenAssignFromLocation(loc)}
                         className="btn small"
                         style={{
-                          background: '#77BC1F',
+                          background: 'var(--primary)',
                           color: '#fff',
                           border: 'none',
                           fontWeight: 700,
@@ -809,7 +809,7 @@ export default function PlanogramReports() {
                     type="submit"
                     disabled={isAssigning}
                     className="btn primary"
-                    style={{ background: '#77BC1F', color: '#fff', fontWeight: 700 }}
+                    style={{ background: 'var(--primary)', color: '#fff', fontWeight: 700 }}
                   >
                     {isAssigning ? (isKh ? 'កំពុងចាត់តាំង...' : 'Assigning...') : (isKh ? 'ចាត់តាំងលើធ្នើ' : 'Assign to Shelf')}
                   </button>

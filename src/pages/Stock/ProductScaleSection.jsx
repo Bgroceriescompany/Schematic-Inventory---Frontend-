@@ -51,7 +51,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
   return (
     <div className="relative flex flex-col gap-1.5" ref={ref}>
       <label className={`text-[11px] font-black uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-        {label} {required && <span className="text-[#FF9900]">*</span>}
+        {label} {required && <span className="text-accent">*</span>}
       </label>
 
       <button
@@ -59,7 +59,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
         onClick={() => setOpen((prev) => !prev)}
         className={`flex h-11 items-center justify-between rounded-xl border px-3.5 text-xs font-semibold cursor-pointer transition ${
           open
-            ? 'border-[#77BC1F] ring-2 ring-[#77BC1F]/20'
+            ? 'border-primary ring-2 ring-primary/20'
             : isDark
             ? 'border-slate-700/90 bg-slate-950/70 text-slate-200 hover:border-slate-600'
             : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 shadow-sm'
@@ -68,7 +68,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
         <span className="truncate">
           {selectedOpt ? selectedOpt.label : (placeholder || 'Select...')}
         </span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className={`ml-2 shrink-0 transition-transform ${open ? 'rotate-180 text-[#77BC1F]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}><polyline points="6 9 12 15 18 9" /></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className={`ml-2 shrink-0 transition-transform ${open ? 'rotate-180 text-primary' : isDark ? 'text-slate-400' : 'text-slate-500'}`}><polyline points="6 9 12 15 18 9" /></svg>
       </button>
 
       {open && (
@@ -81,7 +81,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search..."
             autoFocus
-            className={`mb-2 w-full rounded-xl border px-3 py-1.5 text-xs outline-none focus:border-[#77BC1F] ${
+            className={`mb-2 w-full rounded-xl border px-3 py-1.5 text-xs outline-none focus:border-primary ${
               isDark ? 'border-slate-700 bg-slate-950 text-white placeholder-slate-500' : 'border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400'
             }`}
           />
@@ -97,7 +97,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
                 }}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
                   value === ''
-                    ? 'bg-[#77BC1F]/15 text-[#77BC1F]'
+                    ? 'bg-primary/15 text-primary'
                     : isDark ? 'text-slate-400 hover:bg-slate-800 hover:text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
@@ -116,7 +116,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
                 }}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
                   value === opt.value
-                    ? 'bg-[#77BC1F]/15 text-[#77BC1F]'
+                    ? 'bg-primary/15 text-primary'
                     : isDark ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
@@ -124,7 +124,7 @@ const SearchableSelect = ({ label, required, value, onChange, options = [], plac
                   <span>{opt.label}</span>
                   {opt.subLabel && <span className={`text-[10px] font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{opt.subLabel}</span>}
                 </div>
-                {value === opt.value && <span className="text-[#77BC1F] text-sm">✓</span>}
+                {value === opt.value && <span className="text-primary text-sm">✓</span>}
               </button>
             ))}
 
@@ -519,7 +519,7 @@ export const ProductScaleSection = () => {
   return (
     <SectionShell
       icon={calculatorIcon}
-      color="#77BC1F"
+      color="var(--primary)"
       title={{ en: 'Product Scale', kh: 'ទំនិញថ្លឹងជញ្ជីង' }}
       subtitle={{
         en: 'Configure electronic weigh scale PLUs, embedded barcodes, and scale catalog per outlet.',
@@ -534,7 +534,7 @@ export const ProductScaleSection = () => {
             className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
               isDark
                 ? 'border-slate-700 bg-slate-800/90 text-slate-200 hover:bg-slate-700 hover:text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-[#77BC1F] hover:bg-slate-50 hover:text-[#77BC1F] shadow-sm'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-slate-50 hover:text-primary shadow-sm'
             }`}
           >
             ⚙️ {t('Choose Column', 'ជ្រើសរើសជួរឈរ')}
@@ -547,7 +547,7 @@ export const ProductScaleSection = () => {
             className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
               isDark
                 ? 'border-slate-700 bg-slate-800/90 text-slate-200 hover:bg-slate-700 hover:text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-[#77BC1F] hover:bg-slate-50 hover:text-[#77BC1F] shadow-sm'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-slate-50 hover:text-primary shadow-sm'
             }`}
           >
             📊 {t('Export As Excel', 'នាំចេញជា Excel')}
@@ -564,7 +564,7 @@ export const ProductScaleSection = () => {
       {toast && (
         <div className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-semibold shadow-lg ${
           toast.tone === 'green' ? 'border-green-500/40 bg-green-500/10 text-green-300' :
-          toast.tone === 'blue' ? 'border-[#77BC1F]/40 bg-[#77BC1F]/10 text-[#77BC1F]' :
+          toast.tone === 'blue' ? 'border-primary/40 bg-primary/10 text-primary' :
           toast.tone === 'orange' ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' :
           isDark ? 'border-slate-700 bg-slate-800/80 text-slate-300' : 'border-slate-200 bg-white text-slate-700'
         }`}>
@@ -625,13 +625,13 @@ export const ProductScaleSection = () => {
 
       {/* Protocol Banner & Quick Filter */}
       <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 transition ${
-        isDark ? 'border-[#77BC1F]/30 bg-[#77BC1F]/10' : 'border-[#77BC1F]/30 bg-[#77BC1F]/5'
+        isDark ? 'border-primary/30 bg-primary/10' : 'border-primary/30 bg-primary/5'
       }`}>
         <div className="flex items-center gap-2.5">
           <span className="text-base">⚖️</span>
           <span className={`text-xs ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
             <strong>{t('Scale EAN-13 Format:', 'ទម្រង់បារកូដជញ្ជីង EAN-13:')}</strong>{' '}
-            <code className="font-mono font-bold text-[#77BC1F]">20 + [5-digit PLU] + [5-digit Weight] + [Check Digit]</code>
+            <code className="font-mono font-bold text-primary">20 + [5-digit PLU] + [5-digit Weight] + [Check Digit]</code>
           </span>
         </div>
 
@@ -641,7 +641,7 @@ export const ProductScaleSection = () => {
             value={tableSearchQuery}
             onChange={(e) => setTableSearchQuery(e.target.value)}
             placeholder={t('Filter scale table...', 'ស្វែងរកក្នុងតារាងជញ្ជីង...')}
-            className={`w-48 sm:w-60 rounded-xl border px-3 py-1.5 text-xs outline-none focus:border-[#77BC1F] transition ${
+            className={`w-48 sm:w-60 rounded-xl border px-3 py-1.5 text-xs outline-none focus:border-primary transition ${
               isDark ? 'border-slate-700 bg-slate-950 text-white placeholder-slate-500' : 'border-slate-200 bg-white text-slate-900 placeholder-slate-400 shadow-sm'
             }`}
           />
@@ -668,11 +668,11 @@ export const ProductScaleSection = () => {
         }`}>
           <div>
             <h3 className={`text-base font-black flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              <span className="h-2.5 w-2.5 rounded-full bg-[#77BC1F]"></span>
+              <span className="h-2.5 w-2.5 rounded-full bg-primary"></span>
               {t('Product Scale List', 'បញ្ជីទំនិញជញ្ជីង')} ({filteredScaleList.length})
             </h3>
             <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {t('Active products synced with weighing scale hardware for outlet:', 'ទំនិញសកម្មតភ្ជាប់ជាមួយជញ្ជីងថ្លឹងសម្រាប់សាខា:')} <strong className="text-[#77BC1F]">{outlet}</strong>
+              {t('Active products synced with weighing scale hardware for outlet:', 'ទំនិញសកម្មតភ្ជាប់ជាមួយជញ្ជីងថ្លឹងសម្រាប់សាខា:')} <strong className="text-primary">{outlet}</strong>
             </p>
           </div>
 
@@ -690,7 +690,7 @@ export const ProductScaleSection = () => {
                 isDark ? 'border-slate-800 bg-slate-950/60 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-600'
               }`}>
                 {visibleCols.has('code') && <th className="px-5 py-3.5">{t('Code', 'កូដ')}</th>}
-                {visibleCols.has('plu') && <th className="px-5 py-3.5 font-mono text-[#77BC1F]">{t('PLU', 'លេខ PLU')}</th>}
+                {visibleCols.has('plu') && <th className="px-5 py-3.5 font-mono text-primary">{t('PLU', 'លេខ PLU')}</th>}
                 {visibleCols.has('description') && <th className="px-5 py-3.5">{t('Description', 'ការពិពណ៌នា')}</th>}
                 {visibleCols.has('uom') && <th className="px-5 py-3.5">{t('UOM', 'ខ្នាត')}</th>}
                 {visibleCols.has('expireDate') && <th className="px-5 py-3.5 text-center">{t('Expire Date (Day)', 'ថ្ងៃផុតកំណត់')}</th>}
@@ -726,7 +726,7 @@ export const ProductScaleSection = () => {
 
                     {/* PLU */}
                     {visibleCols.has('plu') && (
-                      <td className="px-5 py-3.5 font-mono text-sm font-black text-[#77BC1F]">
+                      <td className="px-5 py-3.5 font-mono text-sm font-black text-primary">
                         {p.pluCode}
                       </td>
                     )}
@@ -774,7 +774,7 @@ export const ProductScaleSection = () => {
 
                     {/* Price */}
                     {visibleCols.has('price') && (
-                      <td className="px-5 py-3.5 text-right font-mono text-sm font-black text-[#77BC1F]">
+                      <td className="px-5 py-3.5 text-right font-mono text-sm font-black text-primary">
                         ${Number(p.basePrice ?? 0).toFixed(2)}
                       </td>
                     )}
@@ -832,14 +832,14 @@ export const ProductScaleSection = () => {
                   onClick={() => toggleCol(col.key)}
                   className={`flex items-center justify-between rounded-xl border p-3 text-xs font-bold transition text-left ${
                     active
-                      ? 'border-[#77BC1F]/60 bg-[#77BC1F]/15 text-[#77BC1F] shadow-sm'
+                      ? 'border-primary/60 bg-primary/15 text-primary shadow-sm'
                       : isDark
                       ? 'border-slate-700 bg-slate-950/60 text-slate-400 hover:border-slate-600 hover:text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900'
                   }`}
                 >
                   <span>{col.label[lang] || col.label.en}</span>
-                  <span className={`text-base ${active ? 'text-[#77BC1F]' : isDark ? 'text-slate-600' : 'text-slate-400'}`}>
+                  <span className={`text-base ${active ? 'text-primary' : isDark ? 'text-slate-600' : 'text-slate-400'}`}>
                     {active ? '☑' : '☐'}
                   </span>
                 </button>
@@ -900,7 +900,7 @@ export const ProductScaleSection = () => {
                 value={modalSearchQuery}
                 onChange={(e) => setModalSearchQuery(e.target.value)}
                 placeholder={t('Search here', 'ស្វែងរកនៅទីនេះ...')}
-                className={`w-full rounded-xl border py-2 pl-8 pr-3 text-xs font-semibold outline-none transition focus:border-[#77BC1F] focus:ring-1 focus:ring-[#77BC1F] ${
+                className={`w-full rounded-xl border py-2 pl-8 pr-3 text-xs font-semibold outline-none transition focus:border-primary focus:ring-1 focus:ring-primary ${
                   isDark
                     ? 'border-slate-700 bg-slate-900 text-white placeholder-slate-500'
                     : 'border-slate-200 bg-white text-slate-900 placeholder-slate-400'
@@ -913,7 +913,7 @@ export const ProductScaleSection = () => {
               <select
                 value={modalSearchBy}
                 onChange={(e) => setModalSearchBy(e.target.value)}
-                className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:border-primary ${
                   isDark
                     ? 'border-slate-700 bg-slate-900 text-white'
                     : 'border-slate-200 bg-white text-slate-800'
@@ -931,7 +931,7 @@ export const ProductScaleSection = () => {
               <select
                 value={modalOnhandFilter}
                 onChange={(e) => setModalOnhandFilter(e.target.value)}
-                className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:border-primary ${
                   isDark
                     ? 'border-slate-700 bg-slate-900 text-white'
                     : 'border-slate-200 bg-white text-slate-800'
@@ -950,7 +950,7 @@ export const ProductScaleSection = () => {
                 onClick={() => setShowAdvanceFilter(!showAdvanceFilter)}
                 className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                   showAdvanceFilter
-                    ? 'border-[#77BC1F] bg-[#77BC1F]/15 text-[#77BC1F]'
+                    ? 'border-primary bg-primary/15 text-primary'
                     : isDark
                       ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -974,7 +974,7 @@ export const ProductScaleSection = () => {
                 <select
                   value={modalCategoryFilter}
                   onChange={(e) => setModalCategoryFilter(e.target.value)}
-                  className={`w-full rounded-xl border px-3 py-1.5 text-xs outline-none transition focus:border-[#77BC1F] ${
+                  className={`w-full rounded-xl border px-3 py-1.5 text-xs outline-none transition focus:border-primary ${
                     isDark
                       ? 'border-slate-700 bg-slate-950 text-white'
                       : 'border-slate-200 bg-white text-slate-800'
@@ -996,7 +996,7 @@ export const ProductScaleSection = () => {
                 <select
                   value={modalBrandFilter}
                   onChange={(e) => setModalBrandFilter(e.target.value)}
-                  className={`w-full rounded-xl border px-3 py-1.5 text-xs outline-none transition focus:border-[#77BC1F] ${
+                  className={`w-full rounded-xl border px-3 py-1.5 text-xs outline-none transition focus:border-primary ${
                     isDark
                       ? 'border-slate-700 bg-slate-950 text-white'
                       : 'border-slate-200 bg-white text-slate-800'
@@ -1016,7 +1016,7 @@ export const ProductScaleSection = () => {
           {/* Sub-header: Product List By Outlet : MAIN-OUTLET */}
           <div className={`flex items-center justify-between border-b pb-2 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
             <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#77BC1F]">
+              <h4 className="text-xs font-black uppercase tracking-wider text-primary">
                 {t('Product List By Outlet :', 'បញ្ជីផលិតផលតាមសាខា :')}{' '}
                 <span className={isDark ? 'text-white' : 'text-slate-900'}>{outlet}</span>
               </h4>
@@ -1028,7 +1028,7 @@ export const ProductScaleSection = () => {
             <button
               type="button"
               onClick={selectAllModalProducts}
-              className="text-xs font-bold text-[#77BC1F] hover:underline"
+              className="text-xs font-bold text-primary hover:underline"
             >
               {selectedProductIds.size === modalCatalogProducts.length && modalCatalogProducts.length > 0
                 ? t('Deselect All', 'ដោះការជ្រើសរើស')
@@ -1060,8 +1060,8 @@ export const ProductScaleSection = () => {
                     className={`flex items-center justify-between p-3 transition cursor-pointer ${
                       isSelected
                         ? isDark
-                          ? 'bg-[#77BC1F]/15 text-white'
-                          : 'bg-[#77BC1F]/10 text-slate-900'
+                          ? 'bg-primary/15 text-white'
+                          : 'bg-primary/10 text-slate-900'
                         : isDark
                           ? 'hover:bg-slate-800/40 text-slate-200'
                           : 'hover:bg-slate-50 text-slate-700'
@@ -1072,7 +1072,7 @@ export const ProductScaleSection = () => {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => {}} // handled by parent onClick
-                        className="rounded accent-[#77BC1F] text-[#77BC1F] focus:ring-[#77BC1F] h-4 w-4"
+                        className="rounded accent-primary text-primary focus:ring-primary h-4 w-4"
                       />
                       {p.imageUrl ? (
                         <img
@@ -1090,13 +1090,13 @@ export const ProductScaleSection = () => {
                         <div className="flex items-center gap-2">
                           <span className={`font-bold text-xs truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>{pName(p)}</span>
                           {alreadyInScale && (
-                            <span className="rounded bg-[#77BC1F]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#77BC1F]">
+                            <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-primary">
                               In Scale
                             </span>
                           )}
                         </div>
                         <p className={`font-mono text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                          Code: <span className={isDark ? 'text-[#77BC1F]' : 'text-[#5a9412] font-semibold'}>{p.code || '—'}</span> · Onhand:{' '}
+                          Code: <span className={isDark ? 'text-primary' : 'text-primary-600 font-semibold'}>{p.code || '—'}</span> · Onhand:{' '}
                           <span className={`font-bold ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
                             {Number(p.onHand ?? 0).toFixed(2)} {p.uom || 'Kg'}
                           </span>
@@ -1120,7 +1120,7 @@ export const ProductScaleSection = () => {
             <Link
               to="/add-products"
               className={`inline-flex items-center gap-1.5 text-xs font-bold transition ${
-                isDark ? 'text-slate-400 hover:text-[#77BC1F]' : 'text-slate-600 hover:text-[#77BC1F]'
+                isDark ? 'text-slate-400 hover:text-primary' : 'text-slate-600 hover:text-primary'
               }`}
             >
               + {t('Create New Product', 'បង្កើតផលិតផលថ្មី')}
@@ -1135,7 +1135,7 @@ export const ProductScaleSection = () => {
                 type="button"
                 onClick={confirmAddSelectedProducts}
                 disabled={selectedProductIds.size === 0}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#77BC1F] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-[#77BC1F]/30 transition hover:bg-[#68a71b] active:scale-95 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-primary/30 transition hover:bg-primary-600 active:scale-95 disabled:opacity-50"
               >
                 ✓ {t('OK / Add Selected', 'យល់ព្រម')} ({selectedProductIds.size})
               </button>

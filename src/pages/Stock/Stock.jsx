@@ -56,7 +56,7 @@ function StockNavigationHeader() {
   const links = [
     ['/admin/stock', 'Stock Hub'], ['/admin/products/all', 'All Inventory'],
     ['/admin/products/add', 'Add Product'], ['/admin/products/location-codes', 'Location Codes'],
-    ['/admin/products/add-product-refill-location', 'Add & Refill Location'],
+    ['/admin/products/issue-products', 'Deduct / Issue'],
     ['/admin/products/stock-transfer', 'Stock Transfer'],
     ['/admin/products/refill-audit-report', 'Refill Audit Report'], ['/refill-mapping', 'Store Shelf Mapping'],
     ['/admin/stock/fixtures', 'Fixtures & Shelving'], ['/admin/stock/alias-resolver', 'Alias Resolver'],
@@ -163,7 +163,7 @@ function StockRoutes() {
         />
         <Route
           path="/admin/products/issue-products"
-          element={<TransactionSection sectionKey="issue-products" key="issue-products" />}
+          element={<AddProductRefillLocation initialMode="DEDUCT" key="deduct" />}
         />
         <Route path="/admin/products/adjustment-products" element={<Navigate to="/admin/stock" replace />} />
         <Route path="/admin/products/products-quantities" element={<ProductsQuantitiesSection />} />

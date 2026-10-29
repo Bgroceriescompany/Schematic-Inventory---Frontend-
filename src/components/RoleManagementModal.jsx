@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import { roleActivityAPI } from '../api/api';
+import { roleChangeSummary } from '../utils/roleActivity';
 import './RoleManagementModal.css';
 import { useLang } from '../mapping/i18n';
 import { RoleBadge, useRoles } from '../mapping/roles';
@@ -52,6 +54,17 @@ export default function RoleManagementModal({
   const [formPermissions, setFormPermissions] = useState(() => createDefaultPermissions('SHELF_STAFF'));
   const [formError, setFormError] = useState(null);
   const [formSuccess, setFormSuccess] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+  const reportChange = async (action, role, previous) => {
+    try {
+      const response = await roleActivityAPI.report({ action, roleId: role.id, roleName: role.name,
+        description: (role.description || '').slice(0, 255), changes: roleChangeSummary(previous, role, STORE_MODULES) });
+      if (!response?.success) throw new Error(response?.message || 'Role notification was not accepted.');
+    } catch (error) {
+      setFormError(`Role saved locally, but the activity notification failed: ${error.message}`);
+    }
+  };
 
   // Permissions UI states
   const [expandedModules, setExpandedModules] = useState(() => new Set(['stock', 'location']));
@@ -244,11 +257,14 @@ export default function RoleManagementModal({
   };
 
   // Form Submit
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
     setFormError(null);
     setFormSuccess(null);
-
+    try {
     if (activeTab === 'create') {
       const res = createRole({
         name: formName,
@@ -266,12 +282,14 @@ export default function RoleManagementModal({
       }
 
       setFormSuccess(t('roles.createdSuccess'));
+      await reportChange('CREATE', res.role);
       if (res.role && onRoleCreated) {
         onRoleCreated(res.role.id);
       }
       setDirty(false);
       setActiveTab('list');
     } else if (activeTab === 'edit' && editingRoleId) {
+      const previous = roles.find(role => role.id === editingRoleId);
       const res = updateRole(editingRoleId, {
         name: formName,
         icon: formIcon,
@@ -287,12 +305,14 @@ export default function RoleManagementModal({
       }
 
       setFormSuccess(t('roles.updatedSuccess'));
+      await reportChange('UPDATE', res.role, previous);
       setDirty(false);
       setActiveTab('list');
     }
+    } finally { savingRef.current = false; setIsSaving(false); }
   };
 
-  const handleDelete = (r) => {
+  const handleDelete = async (r) => {
     if (r.isSystem) {
       alert(t('roles.cannotDeleteSystem') || 'Cannot delete core system role');
       return;
@@ -311,6 +331,9 @@ export default function RoleManagementModal({
       const res = deleteRole(r.id, users);
       if (!res.success) {
         alert(res.error);
+      } else {
+        await reportChange('DELETE', r);
+        setFormSuccess(`Deleted role ${r.name}`);
       }
     }
   };
@@ -1063,7 +1086,7 @@ export default function RoleManagementModal({
                 >
                   {t('common.cancel')}
                 </button>
-                <button type="submit" className="btn primary">
+                <button type="submit" className="btn primary" disabled={isSaving}>
                   {activeTab === 'create'
                     ? `✨ ${t('roles.newRole')}`
                     : `💾 ${t('common.save')}`}

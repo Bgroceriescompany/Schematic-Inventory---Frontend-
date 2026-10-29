@@ -1,3 +1,24 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+/* Brand colours follow the selected color theme (see styles/color-themes.css).
+   `inline` makes utilities reference the runtime CSS variables directly, so
+   classes such as bg-primary, text-primary/80 or border-accent recolour instantly. */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-50: var(--primary-50);
+  --color-primary-400: var(--primary-400);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-light: var(--primary-light);
+  --color-accent: var(--accent);
+  --color-accent-50: var(--accent-50);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-hover: var(--accent-hover);
+  --color-navy: var(--navy);
+  --color-on-primary: var(--on-primary);
+}

@@ -119,6 +119,7 @@ export default function LocationsPage() {
   const {
     db,
     act,
+    deleteHierarchyEntity,
     reset: resetStore,
     importPlanogram,
     viewLocationProducts,
@@ -185,6 +186,9 @@ export default function LocationsPage() {
   const [viewMode, setViewMode] = useState('tree'); // 'tree' | 'table'
   const [tablePage, setTablePage] = useState(1);
   const [selectedBlock, setSelectedBlock] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const pageSize = 10;
 
   const handleFilterChange = (key, val) => {
@@ -234,8 +238,27 @@ export default function LocationsPage() {
   };
 
   const confirmDelete = (name, fn) => {
+    if (!canModifyLocation || deleting) return;
     if (!['STORE', 'STOCK_ROOM', 'WAREHOUSE'].every(a => canArea(a, 'link') && canArea(a, 'edit'))) { setMsg({ kind: 'error', text: 'Deleting hierarchy records requires access to linked location areas.' }); return; }
-    if (window.confirm(t('common.confirmDelete', { name }))) run(fn);
+    setPendingDelete({ name, fn });
+    setDeleteError('');
+  };
+
+  const performDelete = async () => {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await deleteHierarchyEntity(pendingDelete.fn);
+      setSelectedBlock(null);
+      setPendingDelete(null);
+      setMsg({ kind: 'success', text: isKh ? 'បានលុបទីតាំង។' : 'Location deleted.' });
+    } catch (error) {
+      setDeleteError(error.message || 'Could not delete location. Please try again.');
+      setMsg({ kind: 'error', text: error.message || 'Could not delete location. Please try again.' });
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const zones = useMemo(
@@ -280,6 +303,7 @@ export default function LocationsPage() {
   }, [db?.rawExcelRows, blockCount, assignedCount, t]);
 
   const stockRoomBlocks = useMemo(() => blocksOfArea(db, 'STOCK_ROOM'), [db]);
+  const storeLocationCount = useMemo(() => blocksOfArea(db, 'STORE').length, [db]);
   const stockRoomCount = stockRoomBlocks.length;
   const stockRoomMappedCount = useMemo(() => {
     const srIds = new Set(stockRoomBlocks.map((b) => b.id));
@@ -653,7 +677,7 @@ export default function LocationsPage() {
         style={{
           marginBottom: '1.25rem',
           padding: '1.25rem',
-          borderLeft: '4px solid #77BC1F',
+          borderLeft: '4px solid var(--primary)',
           background: 'var(--card-bg, #ffffff)',
           boxShadow: 'var(--shadow-sm)',
         }}
@@ -670,8 +694,8 @@ export default function LocationsPage() {
                   marginLeft: '0.6rem',
                   padding: '3px 8px',
                   borderRadius: '6px',
-                  background: 'rgba(119, 188, 31, 0.15)',
-                  color: '#4f8a12',
+                  background: 'rgba(var(--primary-rgb), 0.15)',
+                  color: 'var(--primary-700)',
                   fontWeight: 700,
                   fontSize: '0.9rem',
                   letterSpacing: '0.5px',
@@ -767,7 +791,7 @@ export default function LocationsPage() {
                 background: area === 'STORE' ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.06)',
               }}
             >
-              {excelRawLocationCount}
+              {storeLocationCount}
             </span>
           </button>)}
           {canArea('STOCK_ROOM', 'view') && (<button
@@ -1533,6 +1557,30 @@ export default function LocationsPage() {
       )}
 
       {/* Reset Data Modal - Main Store vs Stock Room vs All */}
+      {pendingDelete && (
+        <div className="modal-backdrop" style={{ zIndex: 1400 }}
+          onClick={() => { if (!deleting) setPendingDelete(null); }}
+          onKeyDown={(event) => { if (event.key === 'Escape' && !deleting) setPendingDelete(null); }}>
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="location-delete-title"
+            aria-describedby="location-delete-message" style={{ maxWidth: 480, width: '92%' }}
+            onClick={(event) => event.stopPropagation()}>
+            <div className="modal-header">
+              <h4 id="location-delete-title">{isKh ? 'លុបទីតាំង?' : 'Delete location?'}</h4>
+            </div>
+            <div className="modal-body">
+              <p id="location-delete-message">{t('common.confirmDelete', { name: pendingDelete.name })}</p>
+              <p className="muted">{isKh ? 'ទីតាំងរងនឹងត្រូវលុបផងដែរ។' : 'Any locations inside it will also be deleted.'}</p>
+              {deleteError && <p role="alert" style={{ color: 'var(--danger, #dc2626)' }}>{deleteError}</p>}
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn ghost" autoFocus disabled={deleting} onClick={() => setPendingDelete(null)}>{t('common.cancel')}</button>
+              <button type="button" className="btn danger" disabled={deleting} onClick={performDelete}>
+                {deleting ? (isKh ? 'កំពុងលុប…' : 'Deleting…') : (isKh ? 'បញ្ជាក់ការលុប' : 'Confirm Delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {showResetModal && (
         <div className="modal-backdrop" onClick={() => setShowResetModal(false)}>
           <div
@@ -1834,7 +1882,7 @@ export default function LocationsPage() {
                       width: '100%',
                       padding: '0.6rem 0.75rem',
                       borderRadius: '8px',
-                      border: '2px solid #77BC1F',
+                      border: '2px solid var(--primary)',
                       background: 'var(--bg, #fff)',
                       fontSize: '0.9rem',
                       fontWeight: 600,
@@ -1868,7 +1916,7 @@ export default function LocationsPage() {
                       <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#1d4ed8' }}>{currentSheet.totalRows}</div>
                       <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Raw in sheet</div>
                     </div>
-                    <div style={{ padding: '0.6rem', borderRadius: '8px', background: 'rgba(119, 188, 31, 0.1)', border: '1px solid rgba(119, 188, 31, 0.25)', textAlign: 'center' }}>
+                    <div style={{ padding: '0.6rem', borderRadius: '8px', background: 'rgba(var(--primary-rgb), 0.1)', border: '1px solid rgba(var(--primary-rgb), 0.25)', textAlign: 'center' }}>
                       <div style={{ fontSize: '0.7rem', color: '#15803d', fontWeight: 600, textTransform: 'uppercase' }}>Location Slots</div>
                       <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#16a34a' }}>{currentSheet.validSlots}</div>
                       <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Store slots (BG01)</div>
@@ -2025,7 +2073,7 @@ export default function LocationsPage() {
                       type="checkbox"
                       checked={includeStockRoom}
                       onChange={(e) => setIncludeStockRoom(e.target.checked)}
-                      style={{ width: '16px', height: '16px', accentColor: '#77BC1F' }}
+                      style={{ width: '16px', height: '16px', accentColor: 'var(--primary)' }}
                     />
                     <div>
                       <strong>Include Warehouse Reserve Storage Racks</strong>

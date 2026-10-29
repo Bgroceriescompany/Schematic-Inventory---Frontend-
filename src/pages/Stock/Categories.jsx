@@ -5,8 +5,8 @@ import { adminCategoryAPI, adminProductAPI } from '../../../api/api'
 import { SectionShell, Field, TextInput, PrimaryButton, GhostButton, Modal, Pill } from './stockUI'
 import './Categories.css'
 
-const ORANGE = '#FF9900'
-const GREEN = '#77BC1F'
+const ORANGE = 'var(--accent)'
+const GREEN = 'var(--primary)'
 const PURPLE = '#8B5CF6'
 
 // Columns offered in the "Choose Column" modal
@@ -447,7 +447,7 @@ export const Categories = () => {
     isDark
       ? 'border-slate-700/70 bg-slate-950/60 text-white hover:border-slate-600 focus:bg-slate-950'
       : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400 focus:bg-white'
-  } focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/15`
+  } focus:border-primary focus:ring-4 focus:ring-primary/15`
 
   const ghostBtnCls = `inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
     isDark
@@ -547,7 +547,7 @@ export const Categories = () => {
           onClick={() => setActiveScope('ALL')}
           className={`flex flex-col justify-between rounded-xl p-4 text-left border transition-all ${
             activeScope === 'ALL'
-              ? 'border-[#FF9900] bg-[#FF9900]/10 ring-2 ring-[#FF9900]/20 shadow-md'
+              ? 'border-accent bg-accent/10 ring-2 ring-accent/20 shadow-md'
               : isDark
               ? 'border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900'
               : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
@@ -607,7 +607,7 @@ export const Categories = () => {
                 isDark
                   ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder:text-slate-500 focus:bg-slate-950'
                   : 'border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white'
-              } focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/15`}
+              } focus:border-primary focus:ring-4 focus:ring-primary/15`}
             />
           </div>
 
@@ -743,7 +743,7 @@ export const Categories = () => {
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleColDraft(col.key)}
-                      className="h-4 w-4 cursor-pointer rounded accent-[#77BC1F]"
+                      className="h-4 w-4 cursor-pointer rounded accent-primary"
                     />
                     {col.label[lang]}
                   </label>
@@ -781,7 +781,7 @@ export const Categories = () => {
                   className="rounded-lg px-5 py-2 text-sm font-black text-white shadow-md transition hover:brightness-110 active:scale-95"
                   style={{
                     backgroundColor: GREEN,
-                    boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+                    boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
                   }}
                 >
                   {t('apply', lang)}

@@ -56,7 +56,7 @@ body.light .page-hero::after {
 [data-theme='light'] .page-hero-glow,
 html.light .page-hero-glow,
 body.light .page-hero-glow {
-  background: radial-gradient(circle, rgba(119, 188, 31, 0.12), transparent 70%) !important;
+  background: radial-gradient(circle, rgba(var(--primary-rgb), 0.12), transparent 70%) !important;
 }
 
 :root:not([data-theme='dark']):not(.dark) .page-hero h1,
@@ -77,7 +77,7 @@ body.light .page-hero p {
 [data-theme='light'] .page-hero-eyebrow,
 html.light .page-hero-eyebrow,
 body.light .page-hero-eyebrow {
-  color: #4d7c0f !important;
+  color: var(--primary-700) !important;
 }
 
 /* Light mode action buttons */
@@ -85,11 +85,11 @@ body.light .page-hero-eyebrow {
 [data-theme='light'] .page-hero .btn.primary,
 html.light .page-hero .btn.primary,
 body.light .page-hero .btn.primary {
-  background: #77BC1F !important;
-  border: 1px solid #65a30d !important;
+  background: var(--primary) !important;
+  border: 1px solid var(--primary-600) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
-  box-shadow: 0 2px 8px rgba(119, 188, 31, 0.25) !important;
+  box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.25) !important;
 }
 
 :root:not([data-theme='dark']):not(.dark) .page-hero .btn.primary *,
@@ -130,8 +130,8 @@ body.light .page-hero .btn.ghost:hover {
 html.dark .page-hero,
 body.dark .page-hero {
   background:
-    radial-gradient(600px 200px at 85% 0%, rgba(119, 188, 31, 0.3), transparent 60%),
-    radial-gradient(400px 200px at 100% 100%, rgba(255, 153, 0, 0.2), transparent 60%),
+    radial-gradient(600px 200px at 85% 0%, rgba(var(--primary-rgb), 0.3), transparent 60%),
+    radial-gradient(400px 200px at 100% 100%, rgba(var(--accent-rgb), 0.2), transparent 60%),
     linear-gradient(135deg, #0e141f 0%, #172132 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   color: #f8fafc !important;
@@ -153,7 +153,7 @@ body.dark .page-hero p {
 [data-theme='dark'] .page-hero-eyebrow,
 html.dark .page-hero-eyebrow,
 body.dark .page-hero-eyebrow {
-  color: #a3e635 !important;
+  color: var(--primary-400) !important;
 }
 
 [data-theme='dark'] .page-hero .btn.ghost,
@@ -260,7 +260,7 @@ html.dark .stat-card {
   gap: 10px;
   font-size: 17px;
   font-weight: 800;
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 [data-theme='dark'] .dash-section-title,
@@ -274,15 +274,15 @@ html.dark .dash-section-title {
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(119, 188, 31, 0.12);
-  color: var(--primary-dark, #4f8a12);
+  background: rgba(var(--primary-rgb), 0.12);
+  color: var(--primary-dark, var(--primary-700));
 }
 
 [data-theme='dark'] .dash-section-badge,
 .dark .dash-section-badge,
 html.dark .dash-section-badge {
   background: rgba(163, 230, 53, 0.16);
-  color: #a3e635;
+  color: var(--primary-400);
 }
 
 /* Category Cards Grid */
@@ -310,7 +310,7 @@ html.dark .dash-section-badge {
 .dash-cat-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-md, 0 8px 24px -6px rgba(0,0,0,0.12));
-  border-color: var(--primary, #77BC1F);
+  border-color: var(--primary);
 }
 
 .dash-cat-top {
@@ -338,7 +338,7 @@ html.dark .dash-section-badge {
 .dash-cat-name {
   font-size: 14px;
   font-weight: 700;
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 [data-theme='dark'] .dash-cat-name,
@@ -426,7 +426,7 @@ html.dark .dash-cat-progress {
   gap: 8px;
   font-size: 16px;
   font-weight: 800;
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 [data-theme='dark'] .dash-panel-title,
@@ -487,7 +487,7 @@ html.dark .dash-panel-title {
 
 .dash-prod-name {
   font-weight: 700;
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -532,7 +532,7 @@ html.dark .dash-prod-name {
   padding: 3px 8px;
   border-radius: 6px;
   background: var(--surface-sunken, rgba(0, 0, 0, 0.05));
-  color: var(--text, #232F3F);
+  color: var(--text, var(--navy));
   font-weight: 600;
 }
 
@@ -582,7 +582,7 @@ html.dark .dash-loc-pill {
 }
 
 .dash-bar.refill {
-  background: linear-gradient(180deg, #77BC1F, #4f8a12);
+  background: linear-gradient(180deg, var(--primary), var(--primary-700));
 }
 
 .dash-bar.audit {
@@ -642,7 +642,7 @@ html.dark .dash-feed-card {
 }
 
 .dash-feed-card:hover {
-  border-color: var(--primary, #77BC1F);
+  border-color: var(--primary);
   transform: translateY(-1px);
 }
 
@@ -674,7 +674,7 @@ html.dark .dash-feed-card {
 .dash-feed-author-name {
   font-size: 13px;
   font-weight: 700;
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 [data-theme='dark'] .dash-feed-author-name,
@@ -774,7 +774,7 @@ html.dark .dash-leaderboard-item {
   font-weight: 800;
   font-size: 11px;
   background: rgba(0, 0, 0, 0.06);
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 .dash-rank-badge.top-1 {
@@ -801,7 +801,7 @@ html.dark .dash-leaderboard-item {
 .dash-leader-score {
   font-weight: 800;
   font-size: 13px;
-  color: var(--primary-dark, #4f8a12);
+  color: var(--primary-dark, var(--primary-700));
 }
 
 /* Quick Refill Modal */
@@ -842,7 +842,7 @@ html.dark .dash-leaderboard-item {
 .modal-title {
   font-size: 16px;
   font-weight: 800;
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 [data-theme='dark'] .modal-title,
@@ -879,14 +879,14 @@ html.dark .modal-footer {
 .dashboard-stock-overview { border: 1px solid var(--border, #94a3b833); border-radius: 22px; padding: 24px; background: var(--surface, #ffffff); color: var(--text, #172033); }
 [data-theme='dark'] .dashboard-stock-overview { background: #111c2b; color: #e2e8f0; }
 .dashboard-stock-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
-.dashboard-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: #65a30d; }
+.dashboard-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--primary-600); }
 .dashboard-stock-heading h2 { font-size: clamp(20px, 2.5vw, 28px); font-weight: 800; margin: 6px 0; }
 .dashboard-stock-heading h3 { font-size: 18px; font-weight: 750; margin: 0 0 6px; }
 .dashboard-stock-heading p { font-size: 12px; color: var(--text-muted, #64748b); margin: 0; }
 .dashboard-stock-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .dashboard-stock-actions button { display: inline-flex; align-items: center; gap: 8px; }
 .dashboard-area-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.dashboard-area-card { --area-color: #65a30d; padding: 20px; border: 1px solid #94a3b833; border-radius: 16px; background: linear-gradient(125deg, #77bc1f0b, transparent); }
+.dashboard-area-card { --area-color: var(--primary-600); padding: 20px; border: 1px solid #94a3b833; border-radius: 16px; background: linear-gradient(125deg, rgba(var(--primary-rgb),0.043), transparent); }
 .dashboard-area-card.stock_room { --area-color: #3b82f6; background: linear-gradient(125deg, #3b82f60b, transparent); }
 .dashboard-area-card.warehouse { --area-color: #a855f7; background: linear-gradient(125deg, #a855f70b, transparent); }
 .dashboard-area-title { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
@@ -912,3 +912,8 @@ html.dark .modal-footer {
 .dashboard-gallery-note { font-size: 12px; color: var(--text-muted, #64748b); margin-top: 16px; }
 @media (max-width: 1150px) { .dashboard-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .dashboard-stock-overview { padding: 16px; } .dashboard-area-grid, .dashboard-product-grid { grid-template-columns: 1fr; } .gallery-heading input { width: 100%; } }
+
+.dashboard-period-filter { display:flex; align-items:center; gap:8px; color:var(--text); font-size:13px; font-weight:600; flex-wrap:wrap; }
+.dashboard-period-filter select { padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface, var(--bg)); color:var(--text); font:inherit; min-width:140px; }
+.dashboard-period-filter select:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.dash-velocity-chart { overflow-x: auto; } .dash-chart-col { min-width: 32px; }

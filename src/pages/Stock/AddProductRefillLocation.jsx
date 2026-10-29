@@ -1,4 +1,6 @@
 import { saveLinkedLocation } from '../../services/locationAssignment';
+import { useLocationStock } from '../../hooks/useLocationStock';
+import { executeLocationDeduction } from '../../services/locationDeduction';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import * as XLSX from 'xlsx';
@@ -28,7 +30,7 @@ import tickIcon from '../../assets/icon/3dicons-tick-dynamic-color.png';
 
 import './AddProductRefillLocation.css';
 
-const GREEN = '#77BC1F';
+const GREEN = 'var(--primary)';
 const PURPLE = '#a855f7';
 const ORANGE = '#f97316';
 const BLUE = '#0284c7';
@@ -69,10 +71,10 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
     const fromNav = initialMode || routeLocation.state?.mode || sessionStorage.getItem('stock_target_mode');
     const isTransferPath = (routeLocation.pathname || '').includes('transfer');
     if (isTransferPath || fromNav === 'transfer' || fromNav === 'TRANSFER' || fromNav === 'stock-transfer') return 'TRANSFER';
-    if (fromNav === 'add-product' || fromNav === 'ADD_PRODUCT') return 'ADD_PRODUCT';
+    if (fromNav === 'add-product' || fromNav === 'ADD_PRODUCT') return 'TRANSFER';
     if (fromNav === 'deduct' || fromNav === 'DEDUCT' || fromNav === 'issue-products') return 'DEDUCT';
     if (fromNav === 'history' || fromNav === 'HISTORY') return 'HISTORY';
-    return 'REFILL';
+    return 'TRANSFER';
   });
 
   // Master lists
@@ -167,6 +169,13 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   const [deductNotes, setDeductNotes] = useState('');
   const [deductPhotoProof, setDeductPhotoProof] = useState(null);
   const deductFileInputRef = useRef(null);
+  const deductionSubmittingRef = useRef(false);
+  const { stockedProductsAt, stockRows: deductionStockRows, stockLoading: deductionStockLoading, stockError: deductionStockError, refreshStock: refreshDeductionStock } = useLocationStock(selectedLocation?.id);
+  const deductionProducts = useMemo(() => selectedLocation ? stockedProductsAt(selectedLocation.code || selectedLocation.fullCode) : [], [selectedLocation, stockedProductsAt]);
+  useEffect(() => {
+    if (workflowMode !== 'DEDUCT') return;
+    setSelectedProduct(current => deductionProducts.find(product => String(product.id) === String(current?.id)) || deductionProducts[0] || null);
+  }, [workflowMode, deductionProducts]);
   const [isDeductConfirmModalOpen, setIsDeductConfirmModalOpen] = useState(false);
 
   // Activity & Notification state
@@ -374,13 +383,14 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   );
 
   const consumedNavigation = useRef(null);
+  const appliedModeNavigation = useRef(null);
 
   // Handle incoming location pre-selection from router state or sessionStorage
   useEffect(() => {
     if (consumedNavigation.current === routeLocation.key) return;
     const targetLocCode = routeLocation.state?.locationCode || sessionStorage.getItem('stock_target_location');
     const targetArea = routeLocation.state?.area || sessionStorage.getItem('stock_target_area');
-    const targetMode = routeLocation.state?.mode || sessionStorage.getItem('stock_target_mode');
+    const targetMode = initialMode || routeLocation.state?.mode || sessionStorage.getItem('stock_target_mode');
     const targetProdId = routeLocation.state?.productId || sessionStorage.getItem('stock_target_product_id');
     const targetProdSku = routeLocation.state?.productSku || sessionStorage.getItem('stock_target_product_sku');
     const targetQty = routeLocation.state?.quantity || sessionStorage.getItem('stock_target_quantity');
@@ -401,17 +411,18 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       sessionStorage.removeItem('stock_target_quantity');
     }
 
-    if (targetMode) {
+    if (targetMode && appliedModeNavigation.current !== routeLocation.key) {
+      appliedModeNavigation.current = routeLocation.key;
       if (targetMode === 'transfer' || targetMode === 'TRANSFER' || targetMode === 'stock-transfer') {
         setWorkflowMode('TRANSFER');
       } else if (targetMode === 'add-product' || targetMode === 'ADD_PRODUCT') {
-        setWorkflowMode('ADD_PRODUCT');
+        setWorkflowMode('TRANSFER');
       } else if (targetMode === 'deduct' || targetMode === 'DEDUCT' || targetMode === 'issue-products') {
         setWorkflowMode('DEDUCT');
       } else if (targetMode === 'history' || targetMode === 'HISTORY') {
         setWorkflowMode('HISTORY');
       } else {
-        setWorkflowMode('REFILL');
+        setWorkflowMode('TRANSFER');
       }
       sessionStorage.removeItem('stock_target_mode');
     }
@@ -465,7 +476,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         setProductMode('EXISTING');
       }
     }
-  }, [locations, products, db, routeLocation.state, handleSelectLocation]);
+  }, [locations, products, db, routeLocation.state, routeLocation.key, initialMode, handleSelectLocation]);
 
   // Barcode scanner trigger handler
   const handleBarcodeScanned = useCallback(
@@ -532,7 +543,8 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       if (locAreaFilter === 'WAREHOUSE' && area !== 'WAREHOUSE') return false;
 
       // Occupancy filter
-      const isOccupied = Boolean(loc.productId || loc.assignedProductSku);
+      const isOccupied = Boolean(loc.productId || loc.assignedProductSku) || deductionStockRows.some(row => Number(row.qty) > 0 &&
+        (String(row.locationId) === String(loc.id) || String(row.locationCode || row.locationFullCode || '').toUpperCase() === code));
       if (locOccupancyFilter === 'EMPTY' && isOccupied) return false;
       if (locOccupancyFilter === 'OCCUPIED' && !isOccupied) return false;
 
@@ -548,7 +560,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       }
       return true;
     });
-  }, [locations, locSearchText, locAreaFilter, locOccupancyFilter]);
+  }, [locations, locSearchText, locAreaFilter, locOccupancyFilter, deductionStockRows]);
 
   // Filtered products list for product selector
   const filteredProducts = useMemo(() => {
@@ -761,6 +773,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
             locationCode: locCode,
             mainStoreLocationCode: locCode,
             stockRoomLocationCode: fromLocCode,
+            photoProofUrl: photoProof || null,
             quantity: parsedQty,
             batchLot: batchLot,
             expiryDate: expiryDate,
@@ -780,6 +793,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
             expiryDate: expiryDate,
             refDoc: poNumber,
             reason: notes.trim() || `Inbound ${isWarehouse ? 'warehouse' : 'stock room'} receipt from ${supplierName || 'Vendor'}`,
+            photoProofUrl: photoProof || null,
             userId: user?.username || 'operator',
           });
           const savedMovement = resp?.data || resp;
@@ -998,6 +1012,8 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
     }
 
     const parsedQty = parseInt(deductQty, 10) || 0;
+    if (deductionStockLoading || deductionStockError) { alert(deductionStockError || 'Please wait for current location stock.'); return; }
+    if (parsedQty > Number(selectedProduct.onHand)) { alert('The deduction exceeds stock at this location.'); return; }
     if (parsedQty <= 0) {
       alert(isKh ? 'សូមបញ្ចូលបរិមាណកាត់ស្តុកធំជាង ០!' : 'Please enter a deduction quantity greater than 0!');
       return;
@@ -1008,13 +1024,14 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
 
   // ACTION: EXECUTE DEDUCTION & ISSUE UPON MODAL CONFIRMATION
   const executeConfirmDeduct = async () => {
-    if (isSubmitting || !selectedLocation || !selectedProduct) return;
+    if (deductionSubmittingRef.current || isSubmitting || !selectedLocation || !selectedProduct) return;
 
     const parsedQty = parseInt(deductQty, 10) || 0;
     if (parsedQty <= 0) return;
 
-    const currentStock = parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10);
+    let currentStock = Number(selectedProduct.onHand) || 0;
 
+    deductionSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       const locCode = selectedLocation.code || selectedLocation.fullCode;
@@ -1024,45 +1041,21 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       const isStockRoom = locArea === 'STOCK_ROOM';
       const isWarehouse = locArea === 'WAREHOUSE';
 
-      const newStock = Math.max(0, currentStock - parsedQty);
+      let newStock = currentStock - parsedQty;
 
       // Reason details
       const reasonObj = DEDUCT_REASONS.find((r) => r.id === deductReason) || DEDUCT_REASONS[0];
       const reasonLabel = isKh ? reasonObj.labelKh : reasonObj.labelEn;
 
-      // 1. Execute Ledger Movement for Deduction / Damage
-      let movementId = null;
-      try {
-        if (deductReason === 'DAMAGE_WRITE_OFF' || deductReason === 'EXPIRED_WRITE_OFF') {
-          const resp = await stockAPI.damage({
-            productId: String(prodId),
-            locationId: String(selectedLocation.id || locCode),
-            qty: parsedQty,
-            batchNo: batchLot || undefined,
-            refDoc: `DED-${Date.now()}`,
-            reason: reasonLabel + (deductNotes.trim() ? ': ' + deductNotes.trim() : ''),
-            userId: user?.username || 'operator',
-          });
-          const savedMov = resp?.data || resp;
-          movementId = savedMov?.id || null;
-        } else {
-          // Audit shrinkage / discrepancy adjust
-          const resp = await stockAPI.adjust({
-            productId: String(prodId),
-            locationId: String(selectedLocation.id || locCode),
-            newQty: newStock,
-            countedQty: newStock,
-            batchNo: batchLot || undefined,
-            refDoc: `DED-${Date.now()}`,
-            reason: reasonLabel + (deductNotes.trim() ? ': ' + deductNotes.trim() : ''),
-            userId: user?.username || 'operator',
-          });
-          const savedMov = resp?.data || resp;
-          movementId = savedMov?.id || null;
-        }
-      } catch (err) {
-        console.warn('Ledger movement error during deduction, syncing local product:', err);
-      }
+      // Confirm against the complete current location ledger; failure stops local success/audit.
+      const result = await executeLocationDeduction({
+        productId: String(prodId), locationId: String(selectedLocation.id || locCode), qty: parsedQty,
+        refDoc: `DED-${crypto.randomUUID()}`, reason: reasonLabel + (deductNotes.trim() ? ': ' + deductNotes.trim() : ''),
+        userId: user?.username, photoProofUrl: deductPhotoProof || null,
+      }, { getOnHand: stockAPI.getOnHand, submit: deductReason === 'DAMAGE_WRITE_OFF' || deductReason === 'EXPIRED_WRITE_OFF' ? stockAPI.damage : stockAPI.deduct });
+      currentStock = result.before;
+      newStock = result.after;
+      const movementId = result.movement.id;
 
       // 2. Update Product inventory quantity in backend & store
       const updatedProd = {
@@ -1071,11 +1064,6 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         stockQty: newStock,
       };
 
-      try {
-        await adminProductAPI.update(selectedProduct.id || prodSku, updatedProd);
-      } catch (e) {
-        console.warn('Product quantity deduction error:', e);
-      }
 
       // 3. Audit Note
       const auditNote = deductNotes.trim()
@@ -1161,10 +1149,9 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
 
       // 6. Update local component state & per-location stock
       setSelectedProduct(updatedProd);
-      setProducts((prev) =>
-        prev.map((p) => (p.id === selectedProduct.id || p.code === prodSku ? updatedProd : p))
-      );
+      await loadData();
       await fetchLocationStock(selectedProduct, selectedLocation, linkedDetails.primaryCode);
+      refreshDeductionStock();
       window.dispatchEvent(new CustomEvent('products_updated'));
 
       // 6. Set success banner
@@ -1190,6 +1177,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
     } catch (err) {
       alert('Error during deduction: ' + (err.message || 'Unknown error'));
     } finally {
+      deductionSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -1563,7 +1551,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className={`p-2.5 px-3 rounded-xl border text-center transition ${isDark ? 'bg-slate-950/50 border-slate-800' : 'bg-slate-50/80 border-slate-200'}`}>
             <div className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isKh ? 'ទីតាំងសរុប' : 'Total Slots'}</div>
-            <div className={`text-lg font-black font-mono leading-tight ${isDark ? 'text-[#77BC1F]' : 'text-emerald-600'}`}>{stats.totalSlots}</div>
+            <div className={`text-lg font-black font-mono leading-tight ${isDark ? 'text-primary' : 'text-emerald-600'}`}>{stats.totalSlots}</div>
             <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500 font-medium'}`}>
               {stats.stockRoomCount} Stock Rooms · {stats.warehouseCount} Warehouse
             </div>
@@ -1591,16 +1579,9 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         </div>
       </header>
 
-      {/* 2. MODERN FOUR-WAY WORKFLOW TABS */}
+      {/* 2. STOCK WORKFLOW TABS */}
       <nav className="apr-mode-nav">
-        <button
-          type="button"
-          onClick={() => setWorkflowMode('REFILL')}
-          className={`apr-mode-btn ${workflowMode === 'REFILL' ? 'active-refill' : ''}`}
-        >
-          <span className="text-base">🔄</span>
-          <span>{isKh ? '១. បំពេញស្តុក (Refill)' : '1. Refill Inventory (+)'}</span>
-        </button>
+        
 
         <button
           type="button"
@@ -1617,17 +1598,10 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
           className={`apr-mode-btn ${workflowMode === 'TRANSFER' ? 'active-transfer' : ''}`}
         >
           <span className="text-base">🔁</span>
-          <span>{isKh ? '៣. ផ្ទេរស្តុក (Transfer ⇄)' : '3. Transfer Stock (⇄)'}</span>
+          <span>{isKh ? '១. ផ្ទេរស្តុក (Transfer ⇄)' : '1. Transfer Stock (⇄)'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setWorkflowMode('ADD_PRODUCT')}
-          className={`apr-mode-btn ${workflowMode === 'ADD_PRODUCT' ? 'active-add' : ''}`}
-        >
-          <span className="text-base">🏷️</span>
-          <span>{isKh ? '៤. កំណត់ផលិតផល (Assign)' : '4. Assign Product'}</span>
-        </button>
+        
 
         <button
           type="button"
@@ -1635,7 +1609,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
           className={`apr-mode-btn ${workflowMode === 'HISTORY' ? 'active-history' : ''}`}
         >
           <span className="text-base">📜</span>
-          <span>{isKh ? '៥. ប្រវត្តិប្រតិបត្តិការ' : '5. Activity History'}</span>
+          <span>{isKh ? '៣. ប្រវត្តិប្រតិបត្តិការ' : '3. Activity History'}</span>
           {refillHistory.length > 0 && (
             <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-1 ${
               workflowMode === 'HISTORY' ? 'bg-white/30 text-white' : 'bg-purple-500/20 text-purple-400'
@@ -1745,7 +1719,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
               <button
                 type="button"
                 onClick={() => setActionSuccess(null)}
-                className="px-3 py-1.5 rounded-lg bg-[#77BC1F] text-white font-bold text-xs hover:brightness-105 transition shadow-sm"
+                className="px-3 py-1.5 rounded-lg bg-primary text-white font-bold text-xs hover:brightness-105 transition shadow-sm"
               >
                 + {isKh ? 'ធ្វើលើទីតាំងបន្ទាប់' : 'Process Another Slot'}
               </button>
@@ -1770,7 +1744,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         >
           <div className="flex items-center justify-between mb-3.5 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <span className="apr-step-badge bg-[#77BC1F]/20 text-[#77BC1F]">📍</span>
+              <span className="apr-step-badge bg-primary/20 text-primary">📍</span>
               <div>
                 <h2 className={`text-sm sm:text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {isKh ? 'ជ្រើសរើស ឬស្កែនកូដទីតាំង' : 'Select or Scan Location Slot'}
@@ -1790,7 +1764,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   type="button"
                   onClick={() => setLocAreaFilter('ALL')}
                   className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'ALL' ? 'bg-[#77BC1F] text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    locAreaFilter === 'ALL' ? 'bg-primary text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   All
@@ -1799,7 +1773,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   type="button"
                   onClick={() => setLocAreaFilter('STORE')}
                   className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'STORE' ? 'bg-[#77BC1F] text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    locAreaFilter === 'STORE' ? 'bg-primary text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   🏬 Store
@@ -1808,7 +1782,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   type="button"
                   onClick={() => setLocAreaFilter('STOCK_ROOM')}
                   className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'STOCK_ROOM' ? 'bg-[#77BC1F] text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    locAreaFilter === 'STOCK_ROOM' ? 'bg-primary text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   📦 Stock Room
@@ -1865,7 +1839,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                       ? 'ស្កែន ឬវាយបញ្ចូលកូដទីតាំង (ឧ: BG01-GRC..., SR-A-01-01-01, WH-A-R1-L1-S1)...'
                       : 'Search location code, zone, rack, bay, shelf (e.g. BG01-GRC..., SR-A-01-01-01, WH-A-R1-L1-S1)...'
                   }
-                  className={`w-full rounded-xl border pl-10 pr-9 py-2.5 text-sm font-mono transition focus:outline-none focus:ring-2 focus:ring-[#77BC1F] ${
+                  className={`w-full rounded-xl border pl-10 pr-9 py-2.5 text-sm font-mono transition focus:outline-none focus:ring-2 focus:ring-primary ${
                     isDark
                       ? 'bg-slate-950/80 border-slate-700/80 text-white placeholder-slate-500'
                       : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 shadow-xs'
@@ -1890,7 +1864,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                 onClick={() => setIsScannerOpen(true)}
                 className={`px-3.5 py-2.5 rounded-xl border transition font-black text-xs flex items-center gap-1.5 shrink-0 shadow-sm ${
                   isDark
-                    ? 'border-[#77BC1F]/40 bg-[#77BC1F]/15 text-[#77BC1F] hover:bg-[#77BC1F] hover:text-white'
+                    ? 'border-primary/40 bg-primary/15 text-primary hover:bg-primary hover:text-white'
                     : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white'
                 }`}
                 title="Scan Location Barcode using Device Camera"
@@ -1943,7 +1917,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                           <span className="text-base shrink-0">{isWh ? '🏭' : isStock ? '📦' : '🏬'}</span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={`font-mono font-bold text-sm ${isDark ? 'text-[#77BC1F]' : 'text-emerald-600'}`}>{code}</span>
+                              <span className={`font-mono font-bold text-sm ${isDark ? 'text-primary' : 'text-emerald-600'}`}>{code}</span>
                               <span
                                 className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
                                   isWh
@@ -2002,7 +1976,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   ? (isDark ? 'border-amber-500/40 bg-amber-500/5' : 'border-amber-200 bg-amber-50/70 shadow-xs')
                   : isSelectedStockRoom
                   ? (isDark ? 'border-purple-500/40 bg-purple-500/5 apr-glow-purple' : 'border-purple-200 bg-purple-50/70 shadow-xs')
-                  : (isDark ? 'border-[#77BC1F]/40 bg-[#77BC1F]/5 apr-glow-green' : 'border-emerald-200 bg-emerald-50/50 shadow-xs')
+                  : (isDark ? 'border-primary/40 bg-primary/5 apr-glow-green' : 'border-emerald-200 bg-emerald-50/50 shadow-xs')
               }`}
             >
               <div className={`flex items-start justify-between gap-3 flex-wrap pb-3 border-b ${
@@ -2121,13 +2095,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   ) : (
                     <div className="text-xs text-slate-400 py-1.5 flex items-center justify-between flex-wrap gap-2">
                       <span>No product is placed on this slot yet.</span>
-                      <button
-                        type="button"
-                        onClick={() => setWorkflowMode('ADD_PRODUCT')}
-                        className={`text-xs font-bold hover:underline ${isDark ? 'text-sky-400' : 'text-sky-600'}`}
-                      >
-                        + Assign Product
-                      </button>
+                      
                     </div>
                   )}
                 </div>
@@ -2181,7 +2149,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                       </div>
                     ) : (
                       <div className={`text-xs py-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        This stock room bin is not linked to a store shelf yet. Link it in <strong>Assign Product</strong> mode.
+                        This stock room bin is not linked to a store shelf yet. Connect the locations in <strong>Location Codes</strong>.
                       </div>
                     )
                   ) : isSelectedWarehouse ? (
@@ -2206,7 +2174,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                       </div>
                     ) : (
                       <div className={`text-xs py-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        This warehouse rack is not linked to a stock room bin yet. Link it in <strong>Assign Product</strong> mode.
+                        This warehouse rack is not linked to a stock room bin yet. Connect the locations in <strong>Location Codes</strong>.
                       </div>
                     )
                   ) : (
@@ -2247,19 +2215,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                 </span>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setWorkflowMode('REFILL')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                      workflowMode === 'REFILL'
-                        ? 'bg-[#77BC1F] text-white shadow-sm'
-                        : isDark
-                        ? 'bg-slate-800 text-slate-300 hover:text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-xs'
-                    }`}
-                  >
-                    🔄 {isKh ? 'បំពេញស្តុក' : 'Refill (+)'}
-                  </button>
+                  
 
                   <button
                     type="button"
@@ -2289,19 +2245,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                     🔁 {isKh ? 'ផ្ទេរស្តុក' : 'Transfer (⇄)'}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setWorkflowMode('ADD_PRODUCT')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                      workflowMode === 'ADD_PRODUCT'
-                        ? 'bg-sky-600 text-white shadow-sm'
-                        : isDark
-                        ? 'bg-slate-800 text-slate-300 hover:text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-xs'
-                    }`}
-                  >
-                    🏷️ {isKh ? 'កំណត់ផលិតផល' : 'Assign Product'}
-                  </button>
+                  
                 </div>
               </div>
             </div>
@@ -2333,8 +2277,8 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                         onClick={() => handleSelectLocation(loc)}
                         className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg border transition ${
                           isDark
-                            ? 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-[#77BC1F] hover:text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#77BC1F]'
+                            ? 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-primary hover:text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-primary'
                         }`}
                       >
                         {areaUpper === 'WAREHOUSE' ? '🏭 ' : areaUpper === 'STOCK_ROOM' ? '📦 ' : '🏬 '}
@@ -2365,7 +2309,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
             >
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
-                  <span className={`apr-step-badge ${isSelectedWarehouse ? 'bg-amber-500/20 text-amber-400' : isSelectedStockRoom ? 'bg-purple-500/20 text-purple-400' : 'bg-[#77BC1F]/20 text-[#77BC1F]'}`}>
+                  <span className={`apr-step-badge ${isSelectedWarehouse ? 'bg-amber-500/20 text-amber-400' : isSelectedStockRoom ? 'bg-purple-500/20 text-purple-400' : 'bg-primary/20 text-primary'}`}>
                     {isSelectedWarehouse ? '🏭' : isSelectedStockRoom ? '📦' : '🏬'}
                   </span>
                   <div>
@@ -2412,7 +2356,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                     ? (isDark ? 'border-amber-500/30 bg-amber-500/10' : 'border-amber-200 bg-amber-50/70 shadow-xs')
                     : isSelectedStockRoom
                     ? (isDark ? 'border-purple-500/30 bg-purple-500/10' : 'border-purple-200 bg-purple-50/70 shadow-xs')
-                    : (isDark ? 'border-[#77BC1F]/30 bg-[#77BC1F]/10' : 'border-emerald-200 bg-emerald-50/70 shadow-xs')
+                    : (isDark ? 'border-primary/30 bg-primary/10' : 'border-emerald-200 bg-emerald-50/70 shadow-xs')
                 }`}
               >
                 <div className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -2466,7 +2410,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                           {linkedDetails.primaryCode || 'Backroom Reserve'}
                         </span>
                       </div>
-                      <span className="text-[#77BC1F] font-bold">──▶</span>
+                      <span className="text-primary font-bold">──▶</span>
                       <div className={`p-2 rounded-lg border flex items-center gap-1.5 ${
                         isDark ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200' : 'bg-emerald-100 border-emerald-300 text-emerald-900 shadow-xs'
                       }`}>
@@ -2529,7 +2473,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                 <div className={`p-3.5 rounded-xl border border-dashed text-center text-xs ${
                   isDark ? 'text-amber-400 bg-amber-500/5 border-amber-500/30' : 'text-amber-700 bg-amber-50 border-amber-300'
                 }`}>
-                  ⚠️ No product assigned to this slot yet. Switch to <strong>"Assign Product"</strong> to place an item first.
+                  ⚠️ No product assigned to this slot yet. Use <strong>Transfer Stock</strong> to move stock here first.
                 </div>
               )}
             </div>
@@ -2606,7 +2550,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                         onClick={() => setRefillQty(n)}
                         className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono transition ${
                           refillQty === n
-                            ? 'border-[#77BC1F] bg-[#77BC1F]/20 text-[#77BC1F]'
+                            ? 'border-primary bg-primary/20 text-primary'
                             : isDark
                             ? 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600'
                             : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300 hover:bg-slate-200'
@@ -2639,7 +2583,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                             ? productLocationStock.stockRoomQty
                             : productLocationStock.shelfQty}
                         </span>
-                        <span className="text-[#77BC1F]">+{refillQty}</span>
+                        <span className="text-primary">+{refillQty}</span>
                         <span className={isDark ? 'text-slate-400' : 'text-slate-400'}>➔</span>
                         <span className={`text-sm font-black ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
                           {(isSelectedWarehouse
@@ -2897,14 +2841,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                     <span>🔁</span>
                     <span className="hidden sm:inline">{isKh ? 'ផ្ទេរស្តុក (⇄)' : 'Transfer (⇄)'}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setWorkflowMode('REFILL')}
-                    className="px-2.5 py-1 rounded-lg border border-[#77BC1F]/40 bg-[#77BC1F]/10 text-[#77BC1F] text-xs font-bold hover:bg-[#77BC1F]/20 transition flex items-center gap-1"
-                  >
-                    <span>🔄</span>
-                    <span className="hidden sm:inline">{isKh ? 'ប្តូរទៅបំពេញ (+)' : 'Switch to Refill (+)'}</span>
-                  </button>
+                  
                 </div>
               </div>
 
@@ -2938,6 +2875,17 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
               </div>
 
               {/* Active Product Placed on Slot */}
+              {deductionStockError && <p role="alert" className="text-rose-500">{deductionStockError}</p>}
+              <label className="field">
+                <span>Product stocked at this location</span>
+                <select aria-label="Product to deduct" value={selectedProduct?.id || ''} disabled={deductionStockLoading}
+                  onChange={event => setSelectedProduct(deductionProducts.find(product => String(product.id) === event.target.value) || null)}>
+                  <option value="">{deductionStockLoading ? 'Loading current stock…' : 'Select a stocked product'}</option>
+                  {deductionProducts.map(product => <option key={product.id} value={product.id}>
+                    {product.nameEn || product.name || product.sku} — {product.onHand} {product.uom || 'units'}
+                  </option>)}
+                </select>
+              </label>
               {selectedProduct ? (
                 <div
                   className={`p-4 rounded-xl border space-y-3 ${
@@ -3022,7 +2970,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                 <div className={`p-4 rounded-xl border border-dashed text-center text-xs ${
                   isDark ? 'text-amber-400 bg-amber-500/5 border-amber-500/30' : 'text-amber-700 bg-amber-50 border-amber-300'
                 }`}>
-                  ⚠️ No product assigned to this slot yet. Cannot issue or deduct items.
+                  {deductionStockLoading ? 'Loading current location stock…' : 'No positive stock is recorded at this location.'}
                 </div>
               )}
             </div>
@@ -3290,10 +3238,9 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       {/* =========================================================================
          MODE 3: STOCK TRANSFER (WAREHOUSE ➔ STOCK ROOM ➔ MAIN STORE BY LOCATION CODE)
          ========================================================================= */}
-      {['TRANSFER', 'ADD_PRODUCT', 'REFILL'].includes(workflowMode) && (
+      {workflowMode === 'TRANSFER' && (
         <TransferLocationSection
           key={`${workflowMode}-${transferFormVersion}`}
-          assignmentMode={workflowMode === 'ADD_PRODUCT'}
           locations={locations}
           products={products}
           selectedLocation={selectedLocation}
@@ -3375,7 +3322,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                     onClick={() => setProductMode('NEW')}
                     className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
                       productMode === 'NEW'
-                        ? 'bg-[#77BC1F] text-white shadow-sm'
+                        ? 'bg-primary text-white shadow-sm'
                         : isDark
                         ? 'text-slate-400 hover:text-white'
                         : 'text-slate-600 hover:text-slate-900'
@@ -3462,7 +3409,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                                 </div>
                               </div>
                               <div className="text-right shrink-0">
-                                <span className="font-bold text-xs text-[#77BC1F]">
+                                <span className="font-bold text-xs text-primary">
                                   ${Number(p.basePrice || p.price || 0).toFixed(2)}
                                 </span>
                               </div>
@@ -3538,7 +3485,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <div className="text-sm font-black text-[#77BC1F]">
+                            <div className="text-sm font-black text-primary">
                               ${Number(sp.basePrice || sp.price || 0).toFixed(2)}
                             </div>
                             <button
@@ -3887,7 +3834,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   onClick={() => setHistoryAreaFilter('ALL')}
                   className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
                     historyAreaFilter === 'ALL'
-                      ? 'bg-[#77BC1F] text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -3898,7 +3845,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   onClick={() => setHistoryAreaFilter('STORE')}
                   className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
                     historyAreaFilter === 'STORE'
-                      ? 'bg-[#77BC1F] text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -3909,7 +3856,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   onClick={() => setHistoryAreaFilter('STOCK_ROOM')}
                   className={`px-2 py-0.5 rounded-lg font-bold text-[10px] transition ${
                     historyAreaFilter === 'STOCK_ROOM'
-                      ? 'bg-[#77BC1F] text-white shadow-xs'
+                      ? 'bg-primary text-white shadow-xs'
                       : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -4055,7 +4002,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                           </div>
                         </td>
 
-                        <td className="p-3 whitespace-nowrap font-mono font-bold text-[#77BC1F]">
+                        <td className="p-3 whitespace-nowrap font-mono font-bold text-primary">
                           {row.locationCode}
                         </td>
 
@@ -4566,7 +4513,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                       </span>
                       <span>•</span>
                       <span>
-                        Price: <strong className="text-[#77BC1F]">${Number(saveSuccessPopup.product.basePrice || saveSuccessPopup.product.price || 0).toFixed(2)}</strong>
+                        Price: <strong className="text-primary">${Number(saveSuccessPopup.product.basePrice || saveSuccessPopup.product.price || 0).toFixed(2)}</strong>
                       </span>
                       <span>•</span>
                       <span>
@@ -4630,7 +4577,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
               <button
                 type="button"
                 onClick={() => setSaveSuccessPopup(null)}
-                className="py-2.5 px-3 rounded-xl bg-[#77BC1F] hover:bg-[#68a61b] text-white font-bold text-xs shadow-md shadow-[#77BC1F]/30 transition active:scale-95 flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 rounded-xl bg-primary hover:bg-primary-600 text-white font-bold text-xs shadow-md shadow-primary/30 transition active:scale-95 flex items-center justify-center gap-1.5"
               >
                 <span>✓</span>
                 <span>{isKh ? 'រួចរាល់' : 'Done / OK'}</span>
@@ -4641,7 +4588,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                   type="button"
                   onClick={() => {
                     setSaveSuccessPopup(null);
-                    setWorkflowMode('REFILL');
+                    setWorkflowMode('TRANSFER');
                   }}
                   className="py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-600/30 transition active:scale-95 flex items-center justify-center gap-1.5"
                 >
@@ -4675,7 +4622,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
           8. BROWSE SELECTION TOAST
           ========================================================================= */}
       {browseToast && (
-        <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#77BC1F] text-white shadow-2xl font-bold text-xs apr-fade-in animate-bounce">
+        <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 px-4 py-3 rounded-2xl bg-primary text-white shadow-2xl font-bold text-xs apr-fade-in animate-bounce">
           <span>✓</span>
           <span>
             Selected <strong>{browseToast.name}</strong> ({browseToast.code})

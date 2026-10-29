@@ -32,8 +32,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 20% 60%, rgba(119, 188, 31, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 75% 35%, rgba(255, 153, 0, 0.06) 0%, transparent 45%);
+    radial-gradient(circle at 20% 60%, rgba(var(--primary-rgb), 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 75% 35%, rgba(var(--accent-rgb), 0.06) 0%, transparent 45%);
 }
 
 .adp-hero>.adp-inner {
@@ -52,16 +52,16 @@
   margin-bottom: -20px;
   padding: 8px 18px;
   border-radius: 30px;
-  background: linear-gradient(135deg, var(--accent) 0%, #ffaa2b 100%);
-  box-shadow: 0 4px 15px rgba(255, 153, 0, 0.35);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent) 100%);
+  box-shadow: 0 4px 15px rgba(var(--accent-rgb), 0.35);
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .adp-back-link:hover {
   transform: translateX(-5px) scale(1.04);
-  background: linear-gradient(135deg, var(--primary) 0%, #89cf29 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-400) 100%);
   color: #ffffff;
-  box-shadow: 0 6px 20px rgba(119, 188, 31, 0.4);
+  box-shadow: 0 6px 20px rgba(var(--primary-rgb), 0.4);
 }
 
 .adp-hero-icon {
@@ -212,7 +212,7 @@
   outline: none;
   border-color: var(--primary);
   background-color: var(--card-bg);
-  box-shadow: 0 0 0 3px rgba(119, 188, 31, 0.2);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.2);
 }
 
 .adp-field textarea {
@@ -380,9 +380,9 @@
   font-weight: 700;
   padding: 5px 10px;
   border-radius: 8px;
-  background: rgba(119, 188, 31, 0.12);
+  background: rgba(var(--primary-rgb), 0.12);
   color: var(--primary);
-  border: 1px solid rgba(119, 188, 31, 0.25);
+  border: 1px solid rgba(var(--primary-rgb), 0.25);
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -394,9 +394,9 @@
 }
 
 .admind-shortcut-edit {
-  background: rgba(255, 153, 0, 0.15);
+  background: rgba(var(--accent-rgb), 0.15);
   color: var(--accent);
-  border-color: rgba(255, 153, 0, 0.3);
+  border-color: rgba(var(--accent-rgb), 0.3);
 }
 
 .admind-shortcut-edit:hover {
@@ -541,7 +541,7 @@
 }
 
 .adp-badge--unit {
-  background: rgba(255, 153, 0, 0.15);
+  background: rgba(var(--accent-rgb), 0.15);
   color: var(--accent);
 }
 

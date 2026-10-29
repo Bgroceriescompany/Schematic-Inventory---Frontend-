@@ -66,7 +66,7 @@ export default function LocationAliasResolver() {
     <div className={`p-6 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'} shadow-sm space-y-6`}>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#77BC1F]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
             <span> Universal Resolver</span>
             <span>•</span>
             <span>GET /api/locations/resolve</span>
@@ -101,12 +101,12 @@ export default function LocationAliasResolver() {
           value={inputCode}
           onChange={(e) => setInputCode(e.target.value)}
           placeholder="Enter any code: R1-G1-S1, BG01-GRC-G01-A-B01-A, barcode, or alias..."
-          className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#77BC1F]"
+          className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
         />
         <button
           type="submit"
           disabled={loading || !inputCode.trim()}
-          className="px-6 py-2.5 text-xs font-black rounded-xl text-white bg-[#77BC1F] hover:bg-[#68a619] shadow-sm disabled:opacity-50 transition flex items-center gap-1.5"
+          className="px-6 py-2.5 text-xs font-black rounded-xl text-white bg-primary hover:bg-primary-600 shadow-sm disabled:opacity-50 transition flex items-center gap-1.5"
         >
           {loading ? 'Resolving...' : 'Resolve Code'}
         </button>
@@ -156,7 +156,7 @@ export default function LocationAliasResolver() {
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <span className="text-xs font-bold px-2.5 py-1 rounded bg-[#232F3F] text-white">
+              <span className="text-xs font-bold px-2.5 py-1 rounded bg-navy text-white">
                 {resolved.location?.area === 'STOCK_ROOM' ? '📦 Stock Room' : '🏬 Main Store'}
               </span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
@@ -281,7 +281,7 @@ export default function LocationAliasResolver() {
                         Batch: {stock.batchNo || 'Standard'} • Exp: {stock.expiryDate || 'N/A'}
                       </span>
                     </div>
-                    <span className="font-mono font-black text-sm text-[#77BC1F]">
+                    <span className="font-mono font-black text-sm text-primary">
                       {stock.qty} pcs
                     </span>
                   </div>

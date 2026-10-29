@@ -144,7 +144,7 @@ export default function FixturesManager() {
       <div className={`p-6 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'} shadow-sm`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#77BC1F]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
               <span>🏪 Hypermarket Infrastructure</span>
               <span>•</span>
               <span>Phase 3 Canonical Catalog</span>
@@ -199,7 +199,7 @@ export default function FixturesManager() {
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <button
             onClick={() => setFilterType('ALL')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${filterType === 'ALL' ? 'bg-[#232F3F] text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${filterType === 'ALL' ? 'bg-navy text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}`}
           >
             All Types ({fixtures.length})
           </button>
@@ -241,7 +241,7 @@ export default function FixturesManager() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search fixtures by code or name..."
-            className="w-full px-3.5 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#77BC1F]"
+            className="w-full px-3.5 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
       </div>
@@ -321,7 +321,7 @@ export default function FixturesManager() {
 
                   <button
                     onClick={() => openGenerator(fixture)}
-                    className="px-3 py-1 rounded-lg text-xs font-bold text-white bg-[#77BC1F] hover:bg-[#68a619] shadow-sm flex items-center gap-1.5 transition"
+                    className="px-3 py-1 rounded-lg text-xs font-bold text-white bg-primary hover:bg-primary-600 shadow-sm flex items-center gap-1.5 transition"
                   >
                     <span>⚡ Generate Codes</span>
                   </button>
@@ -338,7 +338,7 @@ export default function FixturesManager() {
           <div className={`w-full max-w-xl rounded-2xl border p-6 shadow-2xl ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
             <div className="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <span className="text-[11px] font-bold text-[#77BC1F] uppercase tracking-wider">Bulk Location Generator</span>
+                <span className="text-[11px] font-bold text-primary uppercase tracking-wider">Bulk Location Generator</span>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
                   Generate Canonical Codes for {selectedFixture.fixtureCode}
                 </h3>
@@ -455,7 +455,7 @@ export default function FixturesManager() {
                               setGenFaces([...genFaces, face]);
                             }
                           }}
-                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${isSel ? 'bg-[#232F3F] text-white border-transparent' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${isSel ? 'bg-navy text-white border-transparent' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}
                         >
                           Face {face} {face === 'A' ? '(Front)' : face === 'B' ? '(Back/Left)' : '(Right)'}
                         </button>
@@ -488,7 +488,7 @@ export default function FixturesManager() {
                               setGenLevels([...genLevels, lvl].sort());
                             }
                           }}
-                          className={`w-7 h-7 rounded text-xs font-black transition ${isSel ? 'bg-[#77BC1F] text-white shadow-sm' : 'bg-white dark:bg-slate-700 text-slate-500'}`}
+                          className={`w-7 h-7 rounded text-xs font-black transition ${isSel ? 'bg-primary text-white shadow-sm' : 'bg-white dark:bg-slate-700 text-slate-500'}`}
                         >
                           {lvl}
                         </button>
@@ -508,7 +508,7 @@ export default function FixturesManager() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-slate-500">Staff-Guide Label:</span>
-                    <span className="text-xs font-bold text-[#FF9900]">
+                    <span className="text-xs font-bold text-accent">
                       {previewStaffGuide}
                     </span>
                   </div>
@@ -530,7 +530,7 @@ export default function FixturesManager() {
                     type="button"
                     disabled={genGenerating}
                     onClick={handleGenerate}
-                    className="px-5 py-2 text-xs font-bold rounded-lg text-white bg-[#77BC1F] hover:bg-[#68a619] shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+                    className="px-5 py-2 text-xs font-bold rounded-lg text-white bg-primary hover:bg-primary-600 shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                   >
                     {genGenerating ? 'Generating...' : 'Confirm & Generate Locations'}
                   </button>

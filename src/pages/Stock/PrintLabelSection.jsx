@@ -642,17 +642,17 @@ export const PrintLabelSection = () => {
           <nav className={`mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
             isDark ? 'text-slate-400' : 'text-slate-500'
           }`}>
-            <Link to="/admin/products" className={`transition hover:text-[#77BC1F] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <Link to="/admin/products" className={`transition hover:text-primary ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               {t('Stocks', 'ស្តុក')}
             </Link>
             <span className={isDark ? 'text-slate-600' : 'text-slate-300'}>/</span>
-            <span className="text-[#77BC1F]">{t('Print Label', 'បោះពុម្ពស្លាក')}</span>
+            <span className="text-primary">{t('Print Label', 'បោះពុម្ពស្លាក')}</span>
           </nav>
 
           <h1 className={`text-2xl font-black md:text-3xl flex items-center gap-3 ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            <span className="flex h-11 w-11 p-2 items-center justify-center rounded-xl bg-[#77BC1F]/15 ring-1 ring-[#77BC1F]/30">
+            <span className="flex h-11 w-11 p-2 items-center justify-center rounded-xl bg-primary/15 ring-1 ring-primary/30">
               <img src={copyIcon} alt="" className="h-7 w-7 object-contain drop-shadow" />
             </span>
             {t('Print Label', 'បោះពុម្ពស្លាក')}
@@ -686,7 +686,7 @@ export const PrintLabelSection = () => {
           <button
             type="button"
             onClick={handleNativePrint}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#77BC1F] px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-[#77BC1F]/30 transition hover:bg-[#68a71b] hover:-translate-y-0.5 active:translate-y-0"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-black text-white shadow-lg shadow-primary/30 transition hover:bg-primary-600 hover:-translate-y-0.5 active:translate-y-0"
           >
             👁️ {t('Preview & Print', 'មើលគំរូ & បោះពុម្ព')}
           </button>
@@ -696,9 +696,9 @@ export const PrintLabelSection = () => {
       {/* Toast Alert */}
       {toast && (
         <div className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold ${
-          toast.tone === 'green' ? 'border-[#77BC1F]/40 bg-[#77BC1F]/10 text-[#77BC1F]' :
+          toast.tone === 'green' ? 'border-primary/40 bg-primary/10 text-primary' :
           toast.tone === 'blue' ? 'border-sky-500/40 bg-sky-500/10 text-sky-400' :
-          toast.tone === 'orange' ? 'border-[#FF9900]/40 bg-[#FF9900]/10 text-[#FF9900]' :
+          toast.tone === 'orange' ? 'border-accent/40 bg-accent/10 text-accent' :
           isDark ? 'border-slate-700 bg-slate-800/80 text-slate-300' : 'border-slate-200 bg-white text-slate-700'
         }`}>
           <span>{toast.message}</span>
@@ -724,7 +724,7 @@ export const PrintLabelSection = () => {
               <h2 className={`text-base font-black flex items-center gap-2 ${
                 isDark ? 'text-white' : 'text-slate-900'
               }`}>
-                <span className="h-2.5 w-2.5 rounded-full bg-[#77BC1F]"></span>
+                <span className="h-2.5 w-2.5 rounded-full bg-primary"></span>
                 {t('Print Label', 'បោះពុម្ពស្លាក')}
               </h2>
               <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -753,7 +753,7 @@ export const PrintLabelSection = () => {
                     onClick={() => handleLayoutChange(opt.key)}
                     className={`flex-1 rounded-xl py-2 px-3 text-xs font-extrabold transition text-center ${
                       layout === opt.key
-                        ? 'bg-[#77BC1F] text-white shadow-md shadow-[#77BC1F]/30'
+                        ? 'bg-primary text-white shadow-md shadow-primary/30'
                         : isDark
                           ? 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -775,7 +775,7 @@ export const PrintLabelSection = () => {
               <select
                 value={printSize}
                 onChange={(e) => setPrintSize(e.target.value)}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20 ${
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
                   isDark
                     ? 'border-slate-700 bg-slate-950 text-white'
                     : 'border-slate-200 bg-white text-slate-900'
@@ -804,7 +804,7 @@ export const PrintLabelSection = () => {
                 isDark ? 'text-slate-400' : 'text-slate-500'
               }`}>
                 <span className="font-bold uppercase tracking-wider">{t('Live Label Preview', 'ការមើលគំរូជាក់ស្តែង')}</span>
-                <span className="text-[11px] text-[#77BC1F] font-mono font-bold">[{layout.toUpperCase()} - {printSize}]</span>
+                <span className="text-[11px] text-primary font-mono font-bold">[{layout.toUpperCase()} - {printSize}]</span>
               </div>
 
               {/* Printable Label Box (Thermal sticker canvas remains white for barcode scanners) */}
@@ -942,13 +942,13 @@ export const PrintLabelSection = () => {
                   <label className={`text-xs font-bold uppercase tracking-wider flex items-center justify-between ${
                     isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}>
-                    <span>{t('Outlet', 'សាខា')} <span className="text-[#FF9900]">*</span></span>
-                    {outlets.length > 0 && <span className="text-[10px] text-[#77BC1F] font-mono">({outlets.length} live)</span>}
+                    <span>{t('Outlet', 'សាខា')} <span className="text-accent">*</span></span>
+                    {outlets.length > 0 && <span className="text-[10px] text-primary font-mono">({outlets.length} live)</span>}
                   </label>
                   <select
                     value={outlet}
                     onChange={(e) => setOutlet(e.target.value)}
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-primary ${
                       isDark
                         ? 'border-slate-700 bg-slate-950 text-white'
                         : 'border-slate-200 bg-white text-slate-900'
@@ -971,13 +971,13 @@ export const PrintLabelSection = () => {
                   <label className={`text-xs font-bold uppercase tracking-wider flex items-center justify-between ${
                     isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}>
-                    <span>{t('Price Book', 'សៀវភៅតម្លៃ')} <span className="text-[#FF9900]">*</span></span>
-                    {priceBooks.length > 0 && <span className="text-[10px] text-[#77BC1F] font-mono">({priceBooks.length} live)</span>}
+                    <span>{t('Price Book', 'សៀវភៅតម្លៃ')} <span className="text-accent">*</span></span>
+                    {priceBooks.length > 0 && <span className="text-[10px] text-primary font-mono">({priceBooks.length} live)</span>}
                   </label>
                   <select
                     value={priceBook}
                     onChange={(e) => setPriceBook(e.target.value)}
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-primary ${
                       isDark
                         ? 'border-slate-700 bg-slate-950 text-white'
                         : 'border-slate-200 bg-white text-slate-900'
@@ -1001,12 +1001,12 @@ export const PrintLabelSection = () => {
                     isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}>
                     <span>{t('Product Group', 'ក្រុមផលិតផល')}</span>
-                    {groups.length > 0 && <span className="text-[10px] text-[#77BC1F] font-mono">({groups.length} live)</span>}
+                    {groups.length > 0 && <span className="text-[10px] text-primary font-mono">({groups.length} live)</span>}
                   </label>
                   <select
                     value={selectedGroup}
                     onChange={(e) => setSelectedGroup(e.target.value)}
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-primary ${
                       isDark
                         ? 'border-slate-700 bg-slate-950 text-white'
                         : 'border-slate-200 bg-white text-slate-900'
@@ -1031,12 +1031,12 @@ export const PrintLabelSection = () => {
                     isDark ? 'text-slate-300' : 'text-slate-700'
                   }`}>
                     <span>{t('Brand', 'ម៉ាកយីហោ')}</span>
-                    {brands.length > 0 && <span className="text-[10px] text-[#77BC1F] font-mono">({brands.length} live)</span>}
+                    {brands.length > 0 && <span className="text-[10px] text-primary font-mono">({brands.length} live)</span>}
                   </label>
                   <select
                     value={selectedBrand}
                     onChange={(e) => setSelectedBrand(e.target.value)}
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-primary ${
                       isDark
                         ? 'border-slate-700 bg-slate-950 text-white'
                         : 'border-slate-200 bg-white text-slate-900'
@@ -1058,13 +1058,13 @@ export const PrintLabelSection = () => {
                 {/* Quick Matching Products Banner when Group or Brand is chosen */}
                 {(selectedGroup || selectedBrand) && (
                   <div className={`sm:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
-                    isDark ? 'border-[#77BC1F]/30 bg-[#77BC1F]/10' : 'border-[#77BC1F]/40 bg-[#77BC1F]/10'
+                    isDark ? 'border-primary/30 bg-primary/10' : 'border-primary/40 bg-primary/10'
                   }`}>
                     <div className="flex items-center gap-2">
                       <span className="text-sm">🏷️</span>
                       <span className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                         {t('Found', 'បានរកឃើញ')}{' '}
-                        <strong className="text-[#77BC1F] font-mono text-sm">{matchingGroupBrandProducts.length}</strong>{' '}
+                        <strong className="text-primary font-mono text-sm">{matchingGroupBrandProducts.length}</strong>{' '}
                         {t('product(s) in catalog matching selected filter.', 'ផលិតផលក្នុងបញ្ជីត្រូវនឹងលក្ខខណ្ឌ។')}
                       </span>
                     </div>
@@ -1072,7 +1072,7 @@ export const PrintLabelSection = () => {
                       <button
                         type="button"
                         onClick={addAllMatchingToQueue}
-                        className="rounded-xl bg-[#77BC1F] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-md shadow-[#77BC1F]/30 transition hover:bg-[#68a71b] hover:scale-105 active:scale-95"
+                        className="rounded-xl bg-primary px-3.5 py-1.5 text-xs font-extrabold text-white shadow-md shadow-primary/30 transition hover:bg-primary-600 hover:scale-105 active:scale-95"
                       >
                         + {t('Add All to Print Queue', 'បន្ថែមទាំងអស់ទៅក្នុងបញ្ជី')}
                       </button>
@@ -1095,7 +1095,7 @@ export const PrintLabelSection = () => {
                   <select
                     value={printPriceBy}
                     onChange={(e) => setPrintPriceBy(e.target.value)}
-                    className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:border-[#77BC1F] ${
+                    className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:border-primary ${
                       isDark
                         ? 'border-slate-700 bg-slate-900 text-white'
                         : 'border-slate-200 bg-white text-slate-800'
@@ -1111,14 +1111,14 @@ export const PrintLabelSection = () => {
                 <div className="flex items-center gap-2 pt-4">
                   <label className={`flex items-center gap-2 text-xs font-bold cursor-pointer border px-3.5 py-2 rounded-xl transition ${
                     isDark
-                      ? 'bg-slate-900 border-slate-700 text-white hover:border-[#77BC1F]'
-                      : 'bg-white border-slate-200 text-slate-800 hover:border-[#77BC1F]'
+                      ? 'bg-slate-900 border-slate-700 text-white hover:border-primary'
+                      : 'bg-white border-slate-200 text-slate-800 hover:border-primary'
                   }`}>
                     <input
                       type="checkbox"
                       checked={forceOneCopy}
                       onChange={(e) => setForceOneCopy(e.target.checked)}
-                      className="rounded accent-[#77BC1F] text-[#77BC1F] focus:ring-[#77BC1F]"
+                      className="rounded accent-primary text-primary focus:ring-primary"
                     />
                     <span>{t('1 copy for all items', '១ ច្បាប់ សម្រាប់គ្រប់ទំនិញ')}</span>
                   </label>
@@ -1136,7 +1136,7 @@ export const PrintLabelSection = () => {
               </span>
               <span>
                 {t('Total Tags to Print:', 'ចំនួនស្លាកត្រូវបោះពុម្ព:')}{' '}
-                <strong className="text-[#77BC1F] font-mono text-sm">{totalCopies}</strong>
+                <strong className="text-primary font-mono text-sm">{totalCopies}</strong>
               </span>
             </div>
           </div>
@@ -1189,7 +1189,7 @@ export const PrintLabelSection = () => {
             <button
               type="button"
               onClick={() => { setSearchModalQuery(''); setAddModalOpen(true) }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#77BC1F] px-4 py-2.5 text-xs font-black text-white shadow-lg shadow-[#77BC1F]/30 transition hover:bg-[#68a71b] hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-black text-white shadow-lg shadow-primary/30 transition hover:bg-primary-600 hover:scale-105 active:scale-95"
             >
               <span>+</span> {t('Add Product', 'បន្ថែមផលិតផល')}
             </button>
@@ -1243,12 +1243,12 @@ export const PrintLabelSection = () => {
                           isDark ? 'border-slate-800/60' : 'border-slate-100'
                         } ${
                           isSelected
-                            ? 'bg-[#77BC1F]/15'
+                            ? 'bg-primary/15'
                             : isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'
                         }`}
                       >
                         {/* Code */}
-                        <td className="px-5 py-3.5 font-mono text-xs font-bold text-[#77BC1F]">
+                        <td className="px-5 py-3.5 font-mono text-xs font-bold text-primary">
                           {item.code || '—'}
                         </td>
 
@@ -1293,8 +1293,8 @@ export const PrintLabelSection = () => {
                             onChange={(e) => patchQueueItem(idx, { copies: Math.max(1, parseInt(e.target.value) || 1) })}
                             className={`w-20 rounded-lg border px-2.5 py-1 text-center font-mono text-sm font-black outline-none transition disabled:opacity-50 ${
                               isDark
-                                ? 'border-slate-700 bg-slate-950 text-white focus:border-[#77BC1F]'
-                                : 'border-slate-200 bg-white text-slate-900 focus:border-[#77BC1F]'
+                                ? 'border-slate-700 bg-slate-950 text-white focus:border-primary'
+                                : 'border-slate-200 bg-white text-slate-900 focus:border-primary'
                             }`}
                           />
                         </td>
@@ -1346,7 +1346,7 @@ export const PrintLabelSection = () => {
                 onClick={() => selectQueueItem(idx)}
                 className={`rounded-2xl border p-4 transition cursor-pointer flex flex-col justify-between ${
                   previewProductIdx === idx
-                    ? `border-[#77BC1F] ring-2 ring-[#77BC1F]/30 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`
+                    ? `border-primary ring-2 ring-primary/30 ${isDark ? 'bg-slate-950' : 'bg-slate-50'}`
                     : isDark
                       ? 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
                       : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'
@@ -1354,7 +1354,7 @@ export const PrintLabelSection = () => {
               >
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-mono text-[#77BC1F] font-bold">{item.code}</span>
+                    <span className="font-mono text-primary font-bold">{item.code}</span>
                     <span className={`font-mono font-black ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
                       ${Number(item.basePrice ?? 0).toFixed(2)}
                     </span>
@@ -1405,7 +1405,7 @@ export const PrintLabelSection = () => {
             <span>·</span>
             <span>
               {t('Total Copies:', 'ចំនួនច្បាប់សរុប:')}{' '}
-              <strong className="text-[#77BC1F] font-mono text-sm">{totalCopies}</strong>
+              <strong className="text-primary font-mono text-sm">{totalCopies}</strong>
             </span>
           </div>
 
@@ -1456,7 +1456,7 @@ export const PrintLabelSection = () => {
                 value={searchModalQuery}
                 onChange={(e) => setSearchModalQuery(e.target.value)}
                 placeholder={t('Search catalog by code, barcode, or description...', 'ស្វែងរកតាមកូដ បារកូដ ឬឈ្មោះ...')}
-                className={`w-full rounded-xl border py-2 pl-10 pr-4 text-xs font-medium outline-none transition focus:border-[#77BC1F] focus:ring-1 focus:ring-[#77BC1F] ${
+                className={`w-full rounded-xl border py-2 pl-10 pr-4 text-xs font-medium outline-none transition focus:border-primary focus:ring-1 focus:ring-primary ${
                   isDark
                     ? 'border-slate-700 bg-slate-950/80 text-white placeholder-slate-500'
                     : 'border-slate-200 bg-white text-slate-900 placeholder-slate-400'
@@ -1468,7 +1468,7 @@ export const PrintLabelSection = () => {
               <select
                 value={modalGroupFilter}
                 onChange={(e) => setModalGroupFilter(e.target.value)}
-                className={`w-full rounded-xl border py-2 px-3 text-xs font-semibold outline-none transition focus:border-[#77BC1F] ${
+                className={`w-full rounded-xl border py-2 px-3 text-xs font-semibold outline-none transition focus:border-primary ${
                   isDark
                     ? 'border-slate-700 bg-slate-950/80 text-white'
                     : 'border-slate-200 bg-white text-slate-800'
@@ -1487,7 +1487,7 @@ export const PrintLabelSection = () => {
               <select
                 value={modalBrandFilter}
                 onChange={(e) => setModalBrandFilter(e.target.value)}
-                className={`w-full rounded-xl border py-2 px-3 text-xs font-semibold outline-none transition focus:border-[#77BC1F] ${
+                className={`w-full rounded-xl border py-2 px-3 text-xs font-semibold outline-none transition focus:border-primary ${
                   isDark
                     ? 'border-slate-700 bg-slate-950/80 text-white'
                     : 'border-slate-200 bg-white text-slate-800'
@@ -1543,7 +1543,7 @@ export const PrintLabelSection = () => {
                         <div className="flex items-center gap-2">
                           <h4 className={`font-bold text-sm truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>{pName(p)}</h4>
                           {pGroup && (
-                            <span className="rounded bg-[#77BC1F]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#77BC1F] shrink-0">
+                            <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary shrink-0">
                               {pGroup}
                             </span>
                           )}
@@ -1554,7 +1554,7 @@ export const PrintLabelSection = () => {
                           )}
                         </div>
                         <p className={`font-mono text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                          Code: <span className="text-[#77BC1F] font-semibold">{p.code || '—'}</span> · Barcode:{' '}
+                          Code: <span className="text-primary font-semibold">{p.code || '—'}</span> · Barcode:{' '}
                           <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{p.barCode || p.barcode || '—'}</span> · UOM:{' '}
                           <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{p.uom || 'Unit'}</span>
                         </p>
@@ -1571,9 +1571,9 @@ export const PrintLabelSection = () => {
                         className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
                           inQueue
                             ? isDark
-                              ? 'bg-[#77BC1F]/20 text-[#77BC1F] hover:bg-[#77BC1F] hover:text-white'
-                              : 'bg-[#77BC1F]/15 text-[#5a9412] hover:bg-[#77BC1F] hover:text-white'
-                            : 'bg-[#77BC1F] text-white shadow-md shadow-[#77BC1F]/30 hover:bg-[#68a71b]'
+                              ? 'bg-primary/20 text-primary hover:bg-primary hover:text-white'
+                              : 'bg-primary/15 text-primary-600 hover:bg-primary hover:text-white'
+                            : 'bg-primary text-white shadow-md shadow-primary/30 hover:bg-primary-600'
                         }`}
                       >
                         {inQueue ? `+1 ${t('Copy', 'ច្បាប់')}` : `+ ${t('Add', 'បន្ថែម')}`}

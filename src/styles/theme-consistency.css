@@ -23,7 +23,7 @@
     --hover-border: #a9b8cc;
     --scroll-track: #edf2f7;
     --scroll-thumb: #a4b3c7;
-    --ring: 0 0 0 3px #77bc1f35;
+    --ring: 0 0 0 3px rgba(var(--primary-rgb),0.208);
   }
   html[data-theme='dark'], body[data-theme='dark'] {
     --background: #0c1420;
@@ -91,14 +91,14 @@
   html[data-theme] .product-picture-dialog { background: var(--surface-elevated); color: var(--text); }
   html[data-theme] .product-picture-dialog-heading button { background: var(--surface-sunken); color: var(--text); }
   html[data-theme] .product-picture.placeholder { background: var(--surface-sunken); color: var(--text-muted); }
-  html[data-theme='dark'] :is(.report-area-badge.store, .report-view-switch button[aria-pressed='true']) { color: #b2e67a; }
+  html[data-theme='dark'] :is(.report-area-badge.store, .report-view-switch button[aria-pressed='true']) { color: var(--primary-400); }
   html[data-theme='dark'] .report-area-badge.stock_room { color: #95c6ff; }
   html[data-theme='dark'] .report-area-badge.warehouse { color: #d4b1ff; }
   html[data-theme='light'] .report-area-badge.store { color: #426d0a; }
   html[data-theme='light'] .report-area-badge.stock_room { color: #1d4ed8; }
   html[data-theme='light'] .report-area-badge.warehouse { color: #7e22ce; }
   html[data-theme] .dashboard-stock-error { color: var(--warning-text); }
-  ::selection { background: #77bc1f55; color: inherit; }
+  ::selection { background: rgba(var(--primary-rgb),0.333); color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

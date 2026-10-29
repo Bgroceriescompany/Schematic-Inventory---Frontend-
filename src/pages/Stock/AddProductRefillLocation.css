@@ -9,7 +9,7 @@
 }
 
 .apr-glow-green {
-  box-shadow: 0 0 25px -5px rgba(119, 188, 31, 0.25);
+  box-shadow: 0 0 25px -5px rgba(var(--primary-rgb), 0.25);
 }
 
 .apr-glow-purple {
@@ -95,10 +95,10 @@
 }
 
 .apr-mode-btn.active-refill {
-  background: linear-gradient(135deg, #77BC1F 0%, #5ca113 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-600) 100%);
   color: #ffffff !important;
-  border-color: rgba(119, 188, 31, 0.4);
-  box-shadow: 0 4px 14px -2px rgba(119, 188, 31, 0.4);
+  border-color: rgba(var(--primary-rgb), 0.4);
+  box-shadow: 0 4px 14px -2px rgba(var(--primary-rgb), 0.4);
 }
 
 .apr-mode-btn.active-deduct {

@@ -70,7 +70,7 @@ body.light {
   --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
 
   /* Ring */
-  --ring: 0 0 0 3px rgba(119, 188, 31, 0.12);
+  --ring: 0 0 0 3px rgba(var(--primary-rgb), 0.12);
 
   /* Hover States */
   --hover-bg: rgba(0, 0, 0, 0.04);
@@ -463,7 +463,7 @@ aside {
 [data-theme='dark'] .dash-section-badge,
 .dark .dash-section-badge {
   background: rgba(163, 230, 53, 0.16);
-  color: #a3e635;
+  color: var(--primary-400);
 }
 
 /* Category Cards */
@@ -1002,8 +1002,8 @@ body.light .btn.danger:hover {
 [data-theme='light'] .btn.primary,
 html.light .btn.primary,
 body.light .btn.primary {
-  background: linear-gradient(135deg, #77BC1F 0%, #4d7c0f 100%) !important;
-  border: 1px solid #4d7c0f !important;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-700) 100%) !important;
+  border: 1px solid var(--primary-700) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
@@ -1027,9 +1027,9 @@ body.light .btn.primary svg {
 [data-theme='light'] .btn.primary:hover,
 html.light .btn.primary:hover,
 body.light .btn.primary:hover {
-  background: linear-gradient(135deg, #84cc16 0%, #3f6212 100%) !important;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-700) 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(119, 188, 31, 0.35) !important;
+  box-shadow: 0 4px 14px rgba(var(--primary-rgb), 0.35) !important;
 }
 
 /* 8. Default Generic Buttons (.btn without variant modifier) */
@@ -1156,7 +1156,7 @@ body.light .lang-btn:hover:not(.active) {
 [data-theme='light'] .lang-btn.active,
 html.light .lang-btn.active,
 body.light .lang-btn.active {
-  background: #77BC1F !important;
+  background: var(--primary) !important;
   color: #ffffff !important;
   font-weight: 700 !important;
 }
@@ -1205,8 +1205,8 @@ html.light .nav-btn.active,
 html.light .sidebar-nav-btn.active,
 body.light .nav-btn.active,
 body.light .sidebar-nav-btn.active {
-  background: rgba(119, 188, 31, 0.12) !important;
-  color: #4f8a12 !important;
+  background: rgba(var(--primary-rgb), 0.12) !important;
+  color: var(--primary-700) !important;
   font-weight: 700 !important;
 }
 
@@ -1218,8 +1218,8 @@ html.light .nav-btn.active .nav-ico,
 html.light .sidebar-nav-btn.active .sidebar-nav-ico,
 body.light .nav-btn.active .nav-ico,
 body.light .sidebar-nav-btn.active .sidebar-nav-ico {
-  color: #4f8a12 !important;
-  stroke: #4f8a12 !important;
+  color: var(--primary-700) !important;
+  stroke: var(--primary-700) !important;
 }
 
 /* 13. Mobile Drawer Navigation & Actions */

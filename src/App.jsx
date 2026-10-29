@@ -1,3 +1,4 @@
+import { AUDIT_FEED_ENABLED } from './data/systemFeatures';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   LayoutDashboard,
@@ -149,6 +150,7 @@ function Shell() {
   });
 
   useEffect(() => {
+    if (!AUDIT_FEED_ENABLED) return;
     const syncUnreadCount = () => {
       try {
         setAuditUnreadCount(getUnreadAuditInfo().count);
@@ -180,7 +182,8 @@ function Shell() {
 
   const activeTabs = useMemo(() => {
     const list = allTabs.filter((tabKey) => {
-      if (tabKey === 'audit' || tabKey === 'reports') return true;
+      if (tabKey === 'audit') return AUDIT_FEED_ENABLED;
+      if (tabKey === 'reports') return true;
       const modKey =
         tabKey === 'locations' ? 'location' : tabKey === 'labels' ? 'labels' : tabKey;
       return tabKey === 'stock' ? canOpenStock : canAccessModule(user?.role, modKey);
@@ -328,7 +331,7 @@ function Shell() {
             )}
             {(tab === 'stock' || tab === 'products') && canOpenStock && <Stock />}
             {tab === 'reports' && <ReportsPage onNavigateTab={selectTab} />}
-            {tab === 'audit' && <AuditReportPage onNavigateTab={selectTab} />}
+            {AUDIT_FEED_ENABLED && tab === 'audit' && <AuditReportPage onNavigateTab={selectTab} />}
             {tab === 'mappings' && canAccessModule(user?.role, 'mapping') && <MappingsPage />}
             {tab === 'labels' && canAccessModule(user?.role, 'labels') && <QrLabelsPage />}
             {tab === 'users' && canAccessModule(user?.role, 'users') && <UsersPage />}

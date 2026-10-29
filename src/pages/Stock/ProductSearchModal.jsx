@@ -988,7 +988,7 @@ export default function ProductSearchModal({
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#77BC1F]/30 to-emerald-500/20 border border-[#77BC1F]/40 text-xl shadow-xs shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-primary/30 to-emerald-500/20 border border-primary/40 text-xl shadow-xs shrink-0">
               🗂️
             </div>
             <div>
@@ -1000,8 +1000,8 @@ export default function ProductSearchModal({
                 >
                   Browse Product Catalog
                 </h2>
-                <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#77BC1F]/15 text-[#77BC1F] border border-[#77BC1F]/30 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#77BC1F] animate-pulse" />
+                <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                   <span>{filteredProducts.length} Products</span>
                 </span>
                 <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
@@ -1065,7 +1065,7 @@ export default function ProductSearchModal({
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Search SKU, name, barcode, category, supplier..."
-                className={`w-full rounded-xl border py-2.5 pl-10 pr-24 text-xs sm:text-sm font-medium outline-none transition focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20 ${
+                className={`w-full rounded-xl border py-2.5 pl-10 pr-24 text-xs sm:text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
                   isDark
                     ? 'border-slate-700/80 bg-slate-900/90 text-white placeholder-slate-500'
                     : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 shadow-xs'
@@ -1087,7 +1087,7 @@ export default function ProductSearchModal({
                 <button
                   type="button"
                   onClick={() => setScannerOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold bg-[#77BC1F]/15 text-[#77BC1F] hover:bg-[#77BC1F] hover:text-white transition active:scale-95 cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold bg-primary/15 text-primary hover:bg-primary hover:text-white transition active:scale-95 cursor-pointer shadow-xs"
                   title="Open camera to scan barcode"
                 >
                   <ScanLine className="h-3 w-3" />
@@ -1147,7 +1147,7 @@ export default function ProductSearchModal({
               }}
               className={`relative px-3.5 py-2 rounded-xl border text-xs font-bold transition active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 showAdvanceFilter || activeAdvanceFilterCount > 0
-                  ? 'border-[#77BC1F] bg-[#77BC1F] text-white shadow-md shadow-[#77BC1F]/25'
+                  ? 'border-primary bg-primary text-white shadow-md shadow-primary/25'
                   : isDark
                   ? 'border-slate-700 bg-slate-900/80 text-slate-300 hover:text-white hover:border-slate-600'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 shadow-xs'
@@ -1173,7 +1173,7 @@ export default function ProductSearchModal({
                 onClick={() => setViewLayout('table')}
                 className={`p-1.5 rounded-lg text-xs font-bold transition ${
                   viewLayout === 'table'
-                    ? 'bg-[#77BC1F] text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-xs'
                     : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title="Table List View"
@@ -1185,7 +1185,7 @@ export default function ProductSearchModal({
                 onClick={() => setViewLayout('grid')}
                 className={`p-1.5 rounded-lg text-xs font-bold transition ${
                   viewLayout === 'grid'
-                    ? 'bg-[#77BC1F] text-white shadow-xs'
+                    ? 'bg-primary text-white shadow-xs'
                     : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title="Product Grid Cards View"
@@ -1207,7 +1207,7 @@ export default function ProductSearchModal({
               onClick={() => handleCategoryChipClick('ALL')}
               className={`px-2.5 py-1 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 cursor-pointer ${
                 appliedFilters.categories.length === 0
-                  ? 'bg-[#77BC1F] text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs'
                   : isDark
                   ? 'bg-slate-900/80 border border-slate-800 text-slate-300 hover:bg-slate-800'
                   : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 shadow-xs'
@@ -1398,7 +1398,7 @@ export default function ProductSearchModal({
           >
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-700/40">
               <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-lg bg-[#77BC1F]/20 text-[#77BC1F] text-base">
+                <span className="p-1.5 rounded-lg bg-primary/20 text-primary text-base">
                   ⚡
                 </span>
                 <div>
@@ -1499,7 +1499,7 @@ export default function ProductSearchModal({
                                   setDraftCategories(draftCategories.filter((c) => c !== cat))
                                 }
                               }}
-                              className="h-3.5 w-3.5 rounded border-slate-700 text-[#77BC1F] accent-[#77BC1F] cursor-pointer"
+                              className="h-3.5 w-3.5 rounded border-slate-700 text-primary accent-primary cursor-pointer"
                             />
                             <span className="truncate text-[11px]">{cat}</span>
                           </div>
@@ -1608,7 +1608,7 @@ export default function ProductSearchModal({
                       onClick={() => setDraftStockStatus(s.id)}
                       className={`p-1.5 rounded-lg border text-xs font-bold text-left transition flex items-center gap-1.5 cursor-pointer ${
                         draftStockStatus === s.id
-                          ? 'bg-[#77BC1F] text-white border-[#77BC1F] shadow-xs'
+                          ? 'bg-primary text-white border-primary shadow-xs'
                           : isDark
                           ? 'border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800'
                           : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -1673,7 +1673,7 @@ export default function ProductSearchModal({
                                 setDraftSuppliers(draftSuppliers.filter((s) => s !== sup))
                               }
                             }}
-                            className="h-3 w-3 rounded text-[#77BC1F] accent-[#77BC1F]"
+                            className="h-3 w-3 rounded text-primary accent-primary"
                           />
                           <span className="truncate text-[10px]">{sup}</span>
                         </label>
@@ -1687,7 +1687,7 @@ export default function ProductSearchModal({
             {/* Bottom Actions Bar of Panel */}
             <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-700/40 flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#77BC1F] font-bold flex items-center gap-1">
+                <span className="text-xs text-primary font-bold flex items-center gap-1">
                   <span>⚡ Preview:</span>
                   <span className="font-mono">{draftMatchCount} products match filters</span>
                 </span>
@@ -1706,7 +1706,7 @@ export default function ProductSearchModal({
                 <button
                   type="button"
                   onClick={handleApplyAdvance}
-                  className="px-5 py-1.5 rounded-xl bg-[#77BC1F] hover:bg-[#68a61b] text-xs font-bold text-white shadow-md shadow-[#77BC1F]/30 transition active:scale-95 flex items-center gap-1.5"
+                  className="px-5 py-1.5 rounded-xl bg-primary hover:bg-primary-600 text-xs font-bold text-white shadow-md shadow-primary/30 transition active:scale-95 flex items-center gap-1.5"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Apply Filters ({draftMatchCount})</span>
@@ -1745,7 +1745,7 @@ export default function ProductSearchModal({
                   onClick={() => setPageSize(sz)}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition ${
                     pageSize === sz
-                      ? 'bg-[#77BC1F] text-white'
+                      ? 'bg-primary text-white'
                       : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -1778,7 +1778,7 @@ export default function ProductSearchModal({
                             filteredProducts.every((p) => isProductSelected(p))
                           }
                           onChange={handleSelectAll}
-                          className="h-4 w-4 rounded border-slate-700 text-[#77BC1F] accent-[#77BC1F] cursor-pointer"
+                          className="h-4 w-4 rounded border-slate-700 text-primary accent-primary cursor-pointer"
                           title="Select / Deselect all filtered products"
                         />
                       ) : (
@@ -1788,7 +1788,7 @@ export default function ProductSearchModal({
                     <th className="py-2.5 px-2 text-center w-12">Photo</th>
                     <th
                       onClick={() => handleSort('code')}
-                      className="py-2.5 px-3 cursor-pointer hover:text-[#77BC1F] whitespace-nowrap"
+                      className="py-2.5 px-3 cursor-pointer hover:text-primary whitespace-nowrap"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>SKU / Code</span>
@@ -1797,7 +1797,7 @@ export default function ProductSearchModal({
                     </th>
                     <th
                       onClick={() => handleSort('barCode')}
-                      className="py-2.5 px-3 cursor-pointer hover:text-[#77BC1F] whitespace-nowrap"
+                      className="py-2.5 px-3 cursor-pointer hover:text-primary whitespace-nowrap"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Barcode</span>
@@ -1806,7 +1806,7 @@ export default function ProductSearchModal({
                     </th>
                     <th
                       onClick={() => handleSort('description')}
-                      className="py-2.5 px-3 cursor-pointer hover:text-[#77BC1F] min-w-[220px]"
+                      className="py-2.5 px-3 cursor-pointer hover:text-primary min-w-[220px]"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Product Title & Khmer Name</span>
@@ -1815,7 +1815,7 @@ export default function ProductSearchModal({
                     </th>
                     <th
                       onClick={() => handleSort('category')}
-                      className="py-2.5 px-3 cursor-pointer hover:text-[#77BC1F] whitespace-nowrap"
+                      className="py-2.5 px-3 cursor-pointer hover:text-primary whitespace-nowrap"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Department</span>
@@ -1824,7 +1824,7 @@ export default function ProductSearchModal({
                     </th>
                     <th
                       onClick={() => handleSort('onHand')}
-                      className="py-2.5 px-3 text-right cursor-pointer hover:text-[#77BC1F] whitespace-nowrap"
+                      className="py-2.5 px-3 text-right cursor-pointer hover:text-primary whitespace-nowrap"
                     >
                       <div className="flex items-center justify-end gap-1.5">
                         <span>Stock (On Hand)</span>
@@ -1833,7 +1833,7 @@ export default function ProductSearchModal({
                     </th>
                     <th
                       onClick={() => handleSort('uom')}
-                      className="py-2.5 px-3 text-center cursor-pointer hover:text-[#77BC1F] whitespace-nowrap"
+                      className="py-2.5 px-3 text-center cursor-pointer hover:text-primary whitespace-nowrap"
                     >
                       <div className="flex items-center justify-center gap-1.5">
                         <span>UOM</span>
@@ -1842,7 +1842,7 @@ export default function ProductSearchModal({
                     </th>
                     <th
                       onClick={() => handleSort('basePrice')}
-                      className="py-2.5 px-3 text-right cursor-pointer hover:text-[#77BC1F] whitespace-nowrap"
+                      className="py-2.5 px-3 text-right cursor-pointer hover:text-primary whitespace-nowrap"
                     >
                       <div className="flex items-center justify-end gap-1.5">
                         <span>Price ($)</span>
@@ -1880,7 +1880,7 @@ export default function ProductSearchModal({
                         <button
                           type="button"
                           onClick={handleClearAllAppliedFilters}
-                          className="px-4 py-1.5 rounded-xl bg-[#77BC1F]/20 text-[#77BC1F] hover:bg-[#77BC1F] hover:text-white text-xs font-bold transition mt-2 cursor-pointer shadow-xs"
+                          className="px-4 py-1.5 rounded-xl bg-primary/20 text-primary hover:bg-primary hover:text-white text-xs font-bold transition mt-2 cursor-pointer shadow-xs"
                         >
                           🔄 Clear All Filters
                         </button>
@@ -1900,7 +1900,7 @@ export default function ProductSearchModal({
                           onDoubleClick={() => handleDirectSelectProduct(item)}
                           className={`cursor-pointer transition select-none group ${
                             isSelected
-                              ? 'bg-[#77BC1F]/15 font-semibold text-emerald-950 dark:text-emerald-100 border-l-4 border-l-[#77BC1F]'
+                              ? 'bg-primary/15 font-semibold text-emerald-950 dark:text-emerald-100 border-l-4 border-l-primary'
                               : isDark
                               ? 'hover:bg-slate-800/60'
                               : 'hover:bg-slate-50'
@@ -1913,14 +1913,14 @@ export default function ProductSearchModal({
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => handleToggleRow(item)}
-                                className="h-4 w-4 rounded border-slate-700 text-[#77BC1F] accent-[#77BC1F] cursor-pointer"
+                                className="h-4 w-4 rounded border-slate-700 text-primary accent-primary cursor-pointer"
                               />
                             ) : (
                               <input
                                 type="radio"
                                 checked={isSelected}
                                 onChange={() => handleToggleRow(item)}
-                                className="h-4 w-4 text-[#77BC1F] accent-[#77BC1F] cursor-pointer"
+                                className="h-4 w-4 text-primary accent-primary cursor-pointer"
                               />
                             )}
                           </td>
@@ -2006,7 +2006,7 @@ export default function ProductSearchModal({
                           </td>
 
                           {/* Price */}
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-[#77BC1F] whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-primary whitespace-nowrap">
                             ${Number(item.basePrice).toFixed(2)}
                           </td>
 
@@ -2018,7 +2018,7 @@ export default function ProductSearchModal({
                               className={`px-3 py-1 rounded-xl font-bold text-[11px] shadow-xs transition active:scale-95 flex items-center justify-center gap-1 mx-auto cursor-pointer ${
                                 isSelected
                                   ? 'bg-emerald-600 hover:bg-rose-600 text-white group/btn'
-                                  : 'bg-[#77BC1F] hover:bg-[#68a61b] text-white'
+                                  : 'bg-primary hover:bg-primary-600 text-white'
                               }`}
                               title={isSelected ? 'Click to unselect' : 'Click to select this product'}
                             >
@@ -2061,7 +2061,7 @@ export default function ProductSearchModal({
                         onDoubleClick={() => handleDirectSelectProduct(item)}
                         className={`rounded-2xl border p-3 flex flex-col justify-between transition cursor-pointer relative group ${
                           isSelected
-                            ? 'border-[#77BC1F] bg-[#77BC1F]/10 shadow-md ring-2 ring-[#77BC1F]'
+                            ? 'border-primary bg-primary/10 shadow-md ring-2 ring-primary'
                             : isDark
                             ? 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
                             : 'border-slate-200 bg-white hover:shadow-md'
@@ -2096,7 +2096,7 @@ export default function ProductSearchModal({
                         </div>
 
                         <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-700/20">
-                          <span className="font-mono font-bold text-[#77BC1F] text-xs">
+                          <span className="font-mono font-bold text-primary text-xs">
                             ${Number(item.basePrice).toFixed(2)}
                           </span>
                           <button
@@ -2108,7 +2108,7 @@ export default function ProductSearchModal({
                             className={`px-2.5 py-1 rounded-lg font-bold text-[10px] shadow-xs transition cursor-pointer ${
                               isSelected
                                 ? 'bg-emerald-600 hover:bg-rose-600 text-white'
-                                : 'bg-[#77BC1F] hover:bg-[#68a61b] text-white'
+                                : 'bg-primary hover:bg-primary-600 text-white'
                             }`}
                           >
                             {isSelected ? '✓ Selected' : '+ Select'}
@@ -2159,7 +2159,7 @@ export default function ProductSearchModal({
                         onClick={() => setCurrentPage(pageNum)}
                         className={`h-7 w-7 rounded-lg text-xs font-bold transition ${
                           currentPage === pageNum
-                            ? 'bg-[#77BC1F] text-white shadow-xs'
+                            ? 'bg-primary text-white shadow-xs'
                             : isDark ? 'bg-slate-900 text-slate-400 hover:text-white' : 'bg-white text-slate-700 hover:bg-slate-100 shadow-xs'
                         }`}
                       >
@@ -2206,7 +2206,7 @@ export default function ProductSearchModal({
                   ))}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#77BC1F] flex items-center gap-1.5 truncate">
+                  <div className="text-xs font-bold text-primary flex items-center gap-1.5 truncate">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>Ready: {selectedProductsList.length} Products Selected</span>
                   </div>
@@ -2224,7 +2224,7 @@ export default function ProductSearchModal({
                   className="w-8 h-8 rounded-lg object-cover border border-emerald-500/40 bg-slate-800 shrink-0"
                 />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#77BC1F] flex items-center gap-1.5 truncate">
+                  <div className="text-xs font-bold text-primary flex items-center gap-1.5 truncate">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">Ready: {singleSelectedProduct.name}</span>
                   </div>
@@ -2255,7 +2255,7 @@ export default function ProductSearchModal({
             <button
               type="button"
               onClick={handleConfirm}
-              className="px-6 py-2 rounded-xl bg-[#77BC1F] hover:bg-[#68a61b] text-xs font-bold text-white shadow-md shadow-[#77BC1F]/25 transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              className="px-6 py-2 rounded-xl bg-primary hover:bg-primary-600 text-xs font-bold text-white shadow-md shadow-primary/25 transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="h-4 w-4" />
               <span>
@@ -2275,7 +2275,7 @@ export default function ProductSearchModal({
               isDark ? 'border-slate-800 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-900'
             }`}
           >
-            <div className="h-12 w-12 rounded-2xl bg-[#FF9900]/15 border border-[#FF9900]/30 text-[#FF9900] flex items-center justify-center mx-auto text-2xl">
+            <div className="h-12 w-12 rounded-2xl bg-accent/15 border border-accent/30 text-accent flex items-center justify-center mx-auto text-2xl">
               <AlertCircle className="h-6 w-6" />
             </div>
 
@@ -2291,7 +2291,7 @@ export default function ProductSearchModal({
             <button
               type="button"
               onClick={() => setAlertOpen(false)}
-              className="w-full py-2.5 rounded-xl bg-[#77BC1F] hover:bg-[#68a61b] text-xs font-bold text-white shadow-lg shadow-[#77BC1F]/30 transition active:scale-95 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-600 text-xs font-bold text-white shadow-lg shadow-primary/30 transition active:scale-95 cursor-pointer"
             >
               Ok, Got It
             </button>

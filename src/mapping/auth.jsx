@@ -5,7 +5,7 @@ import { beginAccountSession, watchAccountSession, SESSION_ACTIVITY_KEY, session
 const Ctx = createContext(null);
 const USER_KEY = 'store_mapping_user';
 const LOCAL_USERS_KEY = 'store_mapping_local_users';
-const ALLOW_OFFLINE_LOGIN = import.meta.env.DEV;
+const ALLOW_OFFLINE_LOGIN = import.meta.env.DEV && import.meta.env.VITE_ALLOW_OFFLINE_LOGIN === 'true';
 
 const INITIAL_LOCAL_USERS = [
   { id: 1, username: 'admin', password: 'admin123', fullName: 'Store Manager', role: 'STORE_MANAGER', active: true, mustChangePassword: false },

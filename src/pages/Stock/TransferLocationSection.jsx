@@ -310,7 +310,8 @@ export default function TransferLocationSection({
     const reference = docCode.trim();
     try {
       const requests = selectedItems.map(item => ({ productId: item.id, qty: Number(item.qty), fromLocationId: sourceLoc.id || sourceLoc.code,
-        toLocationId: destLoc.id || destLoc.code, type: 'TRANSFER', batchNo: null, refDoc: reference, reason: notes.trim() || reasonId, userId: user?.id || null }));
+        toLocationId: destLoc.id || destLoc.code, type: 'TRANSFER', batchNo: null, refDoc: reference, reason: notes.trim() || reasonId, userId: user?.id || null,
+        photoProofUrl: assignmentProof || null }));
       const response = await stockAPI.transferBatch(requests);
       if (response?.success === false || !Array.isArray(response?.data) || response.data.length !== requests.length) throw new Error(response?.message || 'The batch transfer was not confirmed. Retry using the same reference.');
       const total = requests.reduce((sum, item) => sum + item.qty, 0);
@@ -411,6 +412,7 @@ export default function TransferLocationSection({
         qty: parsedQty, batchNo: null, refDoc: docCode.trim(),
         reason: notes.trim() ? reasonLabel + ' — ' + notes.trim() : reasonLabel,
         userId: user?.username || user?.fullName || 'Stock Operator', type: 'TRANSFER',
+        photoProofUrl: assignmentProof || null,
       });
       if (resp?.success === false || !resp?.data?.id) throw new Error(resp?.message || 'Transfer was not confirmed');
       const movementId = resp.data.id;

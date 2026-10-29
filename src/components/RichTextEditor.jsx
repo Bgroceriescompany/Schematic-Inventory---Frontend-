@@ -23,7 +23,7 @@ import {
 const TEXT_COLORS = [
   { name: 'Default Dark', value: '#1e293b' },
   { name: 'Muted Slate', value: '#64748b' },
-  { name: 'Theme Green', value: '#77BC1F' },
+  { name: 'Theme Green', value: 'var(--primary)' },
   { name: 'Emerald', value: '#10b981' },
   { name: 'Sky Blue', value: '#0284c7' },
   { name: 'Indigo', value: '#6366f1' },
@@ -228,7 +228,7 @@ export function RichTextEditor({
       </label>
 
       {/* Bordered container (light gray border, subtle rounded corners) containing toolbar and text input area */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all focus-within:border-[#77BC1F] focus-within:ring-2 focus-within:ring-[#77BC1F]/20">
+      <div className="rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
         
         {/* TOOLBAR (Top section, separated by a bottom border) */}
         <div className="p-3 bg-white dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 space-y-2.5">
@@ -421,7 +421,7 @@ export function RichTextEditor({
                 value={selectedFont}
                 onChange={handleFontChange}
                 style={{ backgroundImage: 'none' }}
-                className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md py-1 pl-2.5 pr-7 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-[#77BC1F] cursor-pointer"
+                className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md py-1 pl-2.5 pr-7 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-primary cursor-pointer"
               >
                 {FONT_FAMILIES.map((f) => (
                   <option key={f.label} value={f.label}>
@@ -438,7 +438,7 @@ export function RichTextEditor({
                 value={selectedStyle}
                 onChange={handleStyleChange}
                 style={{ backgroundImage: 'none' }}
-                className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md py-1 pl-2.5 pr-7 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-[#77BC1F] cursor-pointer"
+                className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md py-1 pl-2.5 pr-7 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-primary cursor-pointer"
               >
                 {TEXT_STYLES.map((s) => (
                   <option key={s.label} value={s.label}>
@@ -487,7 +487,7 @@ export function RichTextEditor({
           <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <LinkIcon className="w-4 h-4 text-[#77BC1F]" />
+                <LinkIcon className="w-4 h-4 text-primary" />
                 Insert Link
               </h4>
               <button
@@ -504,7 +504,7 @@ export function RichTextEditor({
               placeholder="https://example.com"
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-[#77BC1F]"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-primary"
             />
             <div className="flex items-center justify-end gap-2">
               <button
@@ -517,7 +517,7 @@ export function RichTextEditor({
               <button
                 type="button"
                 onClick={handleConfirmLink}
-                className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#77BC1F] hover:brightness-105 rounded-lg"
+                className="px-3.5 py-1.5 text-xs font-bold text-white bg-primary hover:brightness-105 rounded-lg"
               >
                 Apply Link
               </button>
@@ -532,7 +532,7 @@ export function RichTextEditor({
           <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-[#77BC1F]" />
+                <ImageIcon className="w-4 h-4 text-primary" />
                 Insert Image URL
               </h4>
               <button
@@ -549,7 +549,7 @@ export function RichTextEditor({
               placeholder="https://example.com/banner.png"
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-[#77BC1F]"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-primary"
             />
             <div className="flex items-center justify-end gap-2">
               <button
@@ -562,7 +562,7 @@ export function RichTextEditor({
               <button
                 type="button"
                 onClick={handleConfirmImage}
-                className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#77BC1F] hover:brightness-105 rounded-lg"
+                className="px-3.5 py-1.5 text-xs font-bold text-white bg-primary hover:brightness-105 rounded-lg"
               >
                 Insert Image
               </button>

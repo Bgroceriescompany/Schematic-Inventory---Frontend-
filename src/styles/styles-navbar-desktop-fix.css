@@ -147,15 +147,15 @@
 }
 
 .nav-btn.active {
-  background: rgba(119, 188, 31, 0.12);
+  background: rgba(var(--primary-rgb), 0.12);
   color: #ffffff;
-  border: 1px solid rgba(119, 188, 31, 0.25);
-  box-shadow: inset 0 0 0 1px rgba(119, 188, 31, 0.1);
+  border: 1px solid rgba(var(--primary-rgb), 0.25);
+  box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), 0.1);
 }
 
 [data-theme='light'] .nav-btn.active {
-  color: var(--primary-dark, #4f8a12);
-  background: rgba(119, 188, 31, 0.1);
+  color: var(--primary-dark, var(--primary-700));
+  background: rgba(var(--primary-rgb), 0.1);
 }
 
 .nav-ico {
@@ -295,7 +295,7 @@
 }
 
 .lang-btn.active {
-  background: var(--primary, #77BC1F);
+  background: var(--primary);
   color: #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
@@ -337,8 +337,8 @@
   font-weight: 600;
   font-size: 13px;
   color: #fff;
-  background: linear-gradient(135deg, var(--primary) 0%, #5f9619 100%);
-  border: 2px solid rgba(119, 188, 31, 0.2);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-600) 100%);
+  border: 2px solid rgba(var(--primary-rgb), 0.2);
   flex-shrink: 0;
 }
 
@@ -363,7 +363,7 @@
 }
 
 [data-theme='light'] .user-name {
-  color: var(--text-heading, #232F3F);
+  color: var(--text-heading, var(--navy));
 }
 
 .user-role-badge {

@@ -548,7 +548,7 @@ export const ImportPlanogramModal = ({
                 onClick={() => setImportTarget('ALL')}
                 className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
                   importTarget === 'ALL'
-                    ? 'bg-[#77BC1F] text-white shadow-md'
+                    ? 'bg-primary text-white shadow-md'
                     : isDark
                     ? 'text-slate-300 hover:bg-slate-800'
                     : 'text-slate-700 hover:bg-white'
@@ -563,7 +563,7 @@ export const ImportPlanogramModal = ({
                 onClick={() => setImportTarget('STORE')}
                 className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
                   importTarget === 'STORE'
-                    ? 'bg-[#77BC1F] text-white shadow-md'
+                    ? 'bg-primary text-white shadow-md'
                     : isDark
                     ? 'text-slate-300 hover:bg-slate-800'
                     : 'text-slate-700 hover:bg-white'
@@ -578,7 +578,7 @@ export const ImportPlanogramModal = ({
                 onClick={() => setImportTarget('STOCK_ROOM')}
                 className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
                   importTarget === 'STOCK_ROOM'
-                    ? 'bg-[#FF9900] text-white shadow-md'
+                    ? 'bg-accent text-white shadow-md'
                     : isDark
                     ? 'text-slate-300 hover:bg-slate-800'
                     : 'text-slate-700 hover:bg-white'
@@ -602,7 +602,7 @@ export const ImportPlanogramModal = ({
                   {importTarget === 'ALL' ? '🌐' : importTarget === 'STOCK_ROOM' ? '📦' : '🏬'}
                 </span>
                 <div>
-                  <p className="font-bold text-xs" style={{ color: importTarget === 'STOCK_ROOM' ? '#FF9900' : '#77BC1F' }}>
+                  <p className="font-bold text-xs" style={{ color: importTarget === 'STOCK_ROOM' ? 'var(--accent)' : 'var(--primary)' }}>
                     {importTarget === 'ALL'
                       ? isKh
                         ? 'នាំចូលទាំងអស់៖ ផែនទីធ្នើ Planogram, ហាងសំខាន់, ឃ្លាំងស្តុក និងប្រភេទ (Categories)'
@@ -696,7 +696,7 @@ export const ImportPlanogramModal = ({
                   <div className="flex items-center gap-2.5 text-left">
                     <span className="text-2xl">📁</span>
                     <div>
-                      <strong className="text-sm font-bold text-[#77BC1F]">{inspection.fileName}</strong>
+                      <strong className="text-sm font-bold text-primary">{inspection.fileName}</strong>
                       <span className="text-xs opacity-75 block">
                         Size: {inspection.fileSize} • {inspection.sheets.length}{' '}
                         {isKh ? 'សន្លឹកបានរកឃើញ' : 'worksheets detected'}
@@ -711,7 +711,7 @@ export const ImportPlanogramModal = ({
             </div>
 
             {importing && !inspection && (
-              <div className="text-center py-4 text-xs font-semibold text-[#77BC1F] animate-pulse">
+              <div className="text-center py-4 text-xs font-semibold text-primary animate-pulse">
                 <span className="spinner mr-2" />
                 {importProgress.message || (isKh ? 'កំពុងអានឯកសារ Excel...' : 'Parsing spreadsheet...')}
               </div>
@@ -740,8 +740,8 @@ export const ImportPlanogramModal = ({
                     onChange={(e) => setSelectedSheetName(e.target.value)}
                     className={`w-full p-2.5 rounded-lg border-2 text-xs font-bold transition cursor-pointer ${
                       isDark
-                        ? 'bg-slate-950 border-[#77BC1F] text-white'
-                        : 'bg-white border-[#77BC1F] text-slate-900'
+                        ? 'bg-slate-950 border-primary text-white'
+                        : 'bg-white border-primary text-slate-900'
                     }`}
                   >
                     {inspection.combined && (
@@ -956,13 +956,13 @@ export const ImportPlanogramModal = ({
                                   isDark ? 'border-slate-800' : 'border-slate-100'
                                 }`}
                               >
-                                <td className="p-2 font-mono font-bold text-[#77BC1F]">{s.code}</td>
+                                <td className="p-2 font-mono font-bold text-primary">{s.code}</td>
                                 <td className="p-2">
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                       isSR
-                                        ? 'bg-[#FF9900]/20 text-[#FF9900]'
-                                        : 'bg-[#77BC1F]/20 text-[#77BC1F]'
+                                        ? 'bg-accent/20 text-accent'
+                                        : 'bg-primary/20 text-primary'
                                     }`}
                                   >
                                     {isSR ? '📦 Stock Room' : '🏬 Store'}
@@ -989,7 +989,7 @@ export const ImportPlanogramModal = ({
                       <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
                         {importProgress.message || (isKh ? 'កំពុងរក្សាទុក...' : 'Saving to system...')}
                       </span>
-                      <span className="font-mono text-[#77BC1F]">
+                      <span className="font-mono text-primary">
                         {importProgress.total > 0
                           ? `${Math.round((importProgress.current / importProgress.total) * 100)}% (${
                               importProgress.current
@@ -1012,7 +1012,7 @@ export const ImportPlanogramModal = ({
                                   Math.round((importProgress.current / importProgress.total) * 100)
                                 )}%`
                               : '50%',
-                          backgroundColor: '#77BC1F',
+                          backgroundColor: 'var(--primary)',
                         }}
                       />
                     </div>
@@ -1083,7 +1083,7 @@ export const ImportPlanogramModal = ({
                     <span className="text-xs text-slate-400 font-semibold">
                       {isKh ? 'ទីតាំងសរុប' : 'Total Locations'}
                     </span>
-                    <p className="text-2xl font-bold font-mono mt-0.5 text-[#77BC1F]">
+                    <p className="text-2xl font-bold font-mono mt-0.5 text-primary">
                       {importResult.imported}
                     </p>
                   </div>
@@ -1109,7 +1109,7 @@ export const ImportPlanogramModal = ({
                     <span className="text-xs text-slate-400 font-semibold">
                       📦 {isKh ? 'ឃ្លាំងស្តុក' : 'Stock Room'}
                     </span>
-                    <p className="text-2xl font-bold font-mono mt-0.5 text-[#FF9900]">
+                    <p className="text-2xl font-bold font-mono mt-0.5 text-accent">
                       {importResult.stockRoomImportCount}
                     </p>
                   </div>
@@ -1134,7 +1134,7 @@ export const ImportPlanogramModal = ({
                     isDark ? 'bg-slate-900/60 border-slate-700/60 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
                   }`}
                 >
-                  <p className="font-bold flex items-center gap-1.5 text-[#77BC1F]">
+                  <p className="font-bold flex items-center gap-1.5 text-primary">
                     <span>🗺️</span>
                     <span>
                       {isKh

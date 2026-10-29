@@ -94,8 +94,8 @@
 [data-theme='dark'] select:focus,
 [data-theme='dark'] textarea:focus {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(119, 188, 31, 0.5);
-  box-shadow: 0 0 0 3px rgba(119, 188, 31, 0.15);
+  border-color: rgba(var(--primary-rgb), 0.5);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
 }
 
 [data-theme='dark'] input::placeholder {
@@ -204,7 +204,7 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(119, 188, 31, 0.15);
+  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.15);
 }
 
 /* Consistent button styles */
@@ -236,20 +236,20 @@ textarea:focus-visible {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
   color: white;
   border-color: var(--primary);
-  box-shadow: 0 2px 8px rgba(119, 188, 31, 0.2);
+  box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.2);
 }
 
 .btn.primary:hover,
 .btn-primary:hover {
   background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary-dark) 100%);
-  box-shadow: 0 4px 12px rgba(119, 188, 31, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.3);
   transform: translateY(-1px);
 }
 
 .btn.primary:active,
 .btn-primary:active {
   transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(119, 188, 31, 0.2);
+  box-shadow: 0 1px 4px rgba(var(--primary-rgb), 0.2);
 }
 
 /* Secondary button */
@@ -285,7 +285,7 @@ textarea:focus-visible {
 }
 
 .btn.ghost:hover {
-  background: rgba(119, 188, 31, 0.08);
+  background: rgba(var(--primary-rgb), 0.08);
   color: var(--primary);
 }
 
@@ -415,7 +415,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(119, 188, 31, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.12);
 }
 
 /* Grid spacing */
@@ -708,9 +708,9 @@ html:not(.dark):not([data-theme='dark']) .topbar .nav-btn:hover {
 
 [data-theme='light'] .topbar .nav-btn.active,
 html:not(.dark):not([data-theme='dark']) .topbar .nav-btn.active {
-  color: #4f8a12 !important;
-  background: rgba(119, 188, 31, 0.12) !important;
-  border-color: rgba(119, 188, 31, 0.3) !important;
+  color: var(--primary-700) !important;
+  background: rgba(var(--primary-rgb), 0.12) !important;
+  border-color: rgba(var(--primary-rgb), 0.3) !important;
   font-weight: 700 !important;
 }
 
@@ -802,15 +802,15 @@ html:not(.dark):not([data-theme='dark']) .sidebar-nav-btn:hover {
 
 [data-theme='light'] .sidebar-nav-btn.active,
 html:not(.dark):not([data-theme='dark']) .sidebar-nav-btn.active {
-  background: rgba(119, 188, 31, 0.12) !important;
-  color: #4f8a12 !important;
+  background: rgba(var(--primary-rgb), 0.12) !important;
+  color: var(--primary-700) !important;
   font-weight: 700 !important;
 }
 
 [data-theme='light'] .sidebar-active-indicator,
 html:not(.dark):not([data-theme='dark']) .sidebar-active-indicator {
-  background: #77BC1F !important;
-  box-shadow: 0 0 8px rgba(119, 188, 31, 0.4) !important;
+  background: var(--primary) !important;
+  box-shadow: 0 0 8px rgba(var(--primary-rgb), 0.4) !important;
 }
 
 [data-theme='light'] .sidebar-footer,
@@ -874,9 +874,9 @@ html:not(.dark):not([data-theme='dark']) .sidebar-logout-btn:hover {
 
 [data-theme='dark'] .topbar .nav-btn.active,
 .dark .topbar .nav-btn.active {
-  color: #77BC1F !important;
-  background: rgba(119, 188, 31, 0.16) !important;
-  border-color: rgba(119, 188, 31, 0.35) !important;
+  color: var(--primary) !important;
+  background: rgba(var(--primary-rgb), 0.16) !important;
+  border-color: rgba(var(--primary-rgb), 0.35) !important;
   font-weight: 700 !important;
 }
 
@@ -928,8 +928,8 @@ html:not(.dark):not([data-theme='dark']) .mobile-nav-item {
 
 [data-theme='light'] .mobile-nav-item.active,
 html:not(.dark):not([data-theme='dark']) .mobile-nav-item.active {
-  background: rgba(119, 188, 31, 0.12) !important;
-  color: #4f8a12 !important;
+  background: rgba(var(--primary-rgb), 0.12) !important;
+  color: var(--primary-700) !important;
   font-weight: 700 !important;
 }
 
@@ -947,7 +947,7 @@ html:not(.dark):not([data-theme='dark']) .mobile-bottom-btn {
 
 [data-theme='light'] .mobile-bottom-btn.active,
 html:not(.dark):not([data-theme='dark']) .mobile-bottom-btn.active {
-  color: #4f8a12 !important;
+  color: var(--primary-700) !important;
 }
 
 [data-theme='dark'] .mobile-bottom-nav,
@@ -964,7 +964,7 @@ html:not(.dark):not([data-theme='dark']) .mobile-bottom-btn.active {
 
 [data-theme='dark'] .mobile-bottom-btn.active,
 .dark .mobile-bottom-btn.active {
-  color: #77BC1F !important;
+  color: var(--primary) !important;
 }
 
 /* RESPONSIVE TOUCH & CONTAINER GUARDS */

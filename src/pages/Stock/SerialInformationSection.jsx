@@ -24,7 +24,7 @@ const SortIcon = ({ field, currentField, currentDir }) => {
   if (field !== currentField) {
     return <span className="opacity-30 text-[10px] ml-1">⇅</span>
   }
-  return <span className="text-[#77BC1F] text-[10px] ml-1">{currentDir === 'asc' ? '▲' : '▼'}</span>
+  return <span className="text-primary text-[10px] ml-1">{currentDir === 'asc' ? '▲' : '▼'}</span>
 }
 
 const SERIAL_STORAGE_KEY = 'bg_serial_information_records_v1'
@@ -366,9 +366,9 @@ export const SerialInformationSection = () => {
         <div
           className={`fixed top-6 right-6 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-bold shadow-2xl backdrop-blur-md transition-all duration-200 ${
             toast.tone === 'green'
-              ? 'border-green-500/50 bg-[#77BC1F]/20 text-green-300'
+              ? 'border-green-500/50 bg-primary/20 text-green-300'
               : toast.tone === 'orange'
-              ? 'border-amber-500/50 bg-[#FF9900]/20 text-amber-300'
+              ? 'border-amber-500/50 bg-accent/20 text-amber-300'
               : isDark ? 'border-slate-700 bg-slate-900/95 text-slate-300' : 'border-slate-300 bg-white/95 text-slate-700'
           }`}
         >
@@ -383,12 +383,12 @@ export const SerialInformationSection = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <nav className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            <Link to="/admin/products" className={`transition hover:text-[#77BC1F] flex items-center gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <Link to="/admin/products" className={`transition hover:text-primary flex items-center gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span>📦</span>
               <span>{t('Stocks', 'ស្តុក')}</span>
             </Link>
             <span className={isDark ? 'text-slate-600' : 'text-slate-300'}>&gt;</span>
-            <span className="text-[#77BC1F]">{t('Serial Information', 'ព័ត៌មានសៀរៀល')}</span>
+            <span className="text-primary">{t('Serial Information', 'ព័ត៌មានសៀរៀល')}</span>
           </nav>
           <div className="flex items-center gap-3">
             <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border shadow-md ${
@@ -415,8 +415,8 @@ export const SerialInformationSection = () => {
           to="/admin/products"
           className={`inline-flex items-center gap-2 self-start rounded-xl border px-4 py-2 text-xs font-bold transition ${
             isDark
-              ? 'border-slate-800 bg-[#162232] text-slate-300 hover:border-[#77BC1F] hover:bg-slate-800 hover:text-white'
-              : 'border-slate-200 bg-white text-slate-700 hover:border-[#77BC1F] hover:bg-slate-50 hover:text-[#77BC1F] shadow-sm'
+              ? 'border-slate-800 bg-[#162232] text-slate-300 hover:border-primary hover:bg-slate-800 hover:text-white'
+              : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-slate-50 hover:text-primary shadow-sm'
           }`}
         >
           <span className="text-sm">←</span>
@@ -432,7 +432,7 @@ export const SerialInformationSection = () => {
       }`}>
         {/* Section Title */}
         <div className="flex items-center gap-3">
-          <div className="h-6 w-1.5 rounded-full bg-[#77BC1F]" />
+          <div className="h-6 w-1.5 rounded-full bg-primary" />
           <div>
             <h2 className={`text-sm font-bold uppercase tracking-wider font-['Montserrat'] ${
               isDark ? 'text-white' : 'text-slate-900'
@@ -462,7 +462,7 @@ export const SerialInformationSection = () => {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t('Search here', 'ស្វែងរកនៅទីនេះ...')}
-              className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-xs font-semibold outline-none transition focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20 ${
+              className={`w-full rounded-xl border py-2.5 pl-9 pr-3 text-xs font-semibold outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 ${
                 isDark
                   ? 'border-slate-700/80 bg-slate-950/90 text-white placeholder-slate-500'
                   : 'border-slate-200 bg-slate-50/80 text-slate-900 placeholder-slate-400'
@@ -475,7 +475,7 @@ export const SerialInformationSection = () => {
             <select
               value={onhandFilter}
               onChange={(e) => setOnhandFilter(e.target.value)}
-              className={`w-full rounded-xl border pl-3.5 pr-9 py-2.5 text-xs font-semibold outline-none transition focus:border-[#77BC1F] cursor-pointer ${
+              className={`w-full rounded-xl border pl-3.5 pr-9 py-2.5 text-xs font-semibold outline-none transition focus:border-primary cursor-pointer ${
                 isDark
                   ? 'border-slate-700/80 bg-slate-950/90 text-white'
                   : 'border-slate-200 bg-slate-50/80 text-slate-900'
@@ -492,7 +492,7 @@ export const SerialInformationSection = () => {
             <select
               value={searchBy}
               onChange={(e) => setSearchBy(e.target.value)}
-              className={`w-full rounded-xl border pl-3.5 pr-9 py-2.5 text-xs font-semibold outline-none transition focus:border-[#77BC1F] cursor-pointer ${
+              className={`w-full rounded-xl border pl-3.5 pr-9 py-2.5 text-xs font-semibold outline-none transition focus:border-primary cursor-pointer ${
                 isDark
                   ? 'border-slate-700/80 bg-slate-950/90 text-white'
                   : 'border-slate-200 bg-slate-50/80 text-slate-900'
@@ -508,7 +508,7 @@ export const SerialInformationSection = () => {
           <div className="sm:col-span-2 flex justify-end">
             <button
               type="submit"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#77BC1F] px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-[#77BC1F]/20 transition hover:brightness-105 active:scale-95"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-primary/20 transition hover:brightness-105 active:scale-95"
             >
               <span></span>
               <span>{t('Search', 'ស្វែងរក')}</span>
@@ -528,7 +528,7 @@ export const SerialInformationSection = () => {
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}>
           <div className="flex items-center gap-3">
-            <div className="h-6 w-1.5 rounded-full bg-[#FF9900]" />
+            <div className="h-6 w-1.5 rounded-full bg-accent" />
             <div>
               <h2 className={`text-sm font-bold uppercase tracking-wider font-['Montserrat'] ${
                 isDark ? 'text-white' : 'text-slate-900'
@@ -565,8 +565,8 @@ export const SerialInformationSection = () => {
               onClick={exportSerialsExcel}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-sm transition ${
                 isDark
-                  ? 'border-slate-700 bg-slate-950 text-slate-300 hover:border-[#77BC1F] hover:bg-slate-800 hover:text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#77BC1F] hover:bg-slate-50 hover:text-[#77BC1F]'
+                  ? 'border-slate-700 bg-slate-950 text-slate-300 hover:border-primary hover:bg-slate-800 hover:text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-slate-50 hover:text-primary'
               }`}
             >
               <span>📊</span>
@@ -720,7 +720,7 @@ export const SerialInformationSection = () => {
 
                       {/* Code Column */}
                       {visibleCols.has('code') && (
-                        <td className="px-4 py-3 font-mono font-bold text-[#77BC1F] align-middle">
+                        <td className="px-4 py-3 font-mono font-bold text-primary align-middle">
                           {row.code || '—'}
                         </td>
                       )}
@@ -744,7 +744,7 @@ export const SerialInformationSection = () => {
                           <span
                             className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-black ${
                               onhandQty > 0
-                                ? 'bg-[#77BC1F]/15 text-[#77BC1F] border border-[#77BC1F]/30'
+                                ? 'bg-primary/15 text-primary border border-primary/30'
                                 : 'bg-red-500/15 text-red-500 border border-red-500/30'
                             }`}
                           >
@@ -793,7 +793,7 @@ export const SerialInformationSection = () => {
             {t('Total:', 'សរុប:')} <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{filteredSerials.length} Lines</span>
           </span>
           <div className="flex items-center gap-3 text-[11px]">
-            <span className="text-[#77BC1F] font-semibold">
+            <span className="text-primary font-semibold">
               ● In Stock: {filteredSerials.filter((s) => Number(s.onhand || 0) > 0).length}
             </span>
             <span className={isDark ? 'text-slate-700' : 'text-slate-300'}>|</span>
@@ -835,7 +835,7 @@ export const SerialInformationSection = () => {
                   type="checkbox"
                   checked={visibleCols.has(col.key)}
                   onChange={() => toggleColumn(col.key)}
-                  className="rounded text-[#77BC1F] focus:ring-[#77BC1F] accent-[#77BC1F] h-4 w-4"
+                  className="rounded text-primary focus:ring-primary accent-primary h-4 w-4"
                 />
               </label>
             ))}
@@ -845,7 +845,7 @@ export const SerialInformationSection = () => {
             <button
               type="button"
               onClick={() => setColModalOpen(false)}
-              className="rounded-xl bg-[#77BC1F] px-5 py-2 text-xs font-black text-white shadow-md shadow-[#77BC1F]/20 transition hover:brightness-105"
+              className="rounded-xl bg-primary px-5 py-2 text-xs font-black text-white shadow-md shadow-primary/20 transition hover:brightness-105"
             >
               {t('Done', 'រួចរាល់')}
             </button>
@@ -908,7 +908,7 @@ export const SerialInformationSection = () => {
               <span
                 className={`rounded-xl px-2.5 py-1 text-xs font-black uppercase ${
                   Number(selectedSerial.onhand || 0) > 0
-                    ? 'bg-[#77BC1F]/20 text-[#77BC1F] border border-[#77BC1F]/30'
+                    ? 'bg-primary/20 text-primary border border-primary/30'
                     : 'bg-red-500/20 text-red-500 border border-red-500/30'
                 }`}
               >
@@ -922,7 +922,7 @@ export const SerialInformationSection = () => {
                 isDark ? 'border-slate-800/80 bg-slate-950/60' : 'border-slate-200 bg-slate-50'
               }`}>
                 <span className={`text-[10px] font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Product Code</span>
-                <p className="font-mono font-bold text-[#77BC1F]">{selectedSerial.code || '—'}</p>
+                <p className="font-mono font-bold text-primary">{selectedSerial.code || '—'}</p>
               </div>
 
               <div className={`rounded-xl border p-3 space-y-1 ${

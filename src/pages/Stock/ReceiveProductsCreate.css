@@ -38,7 +38,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #FF9900;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -55,7 +55,7 @@ textarea:focus-visible {
 
 /* Total cost summary */
 .cost-summary {
-  border-top: 1px solid rgba(255, 153, 0, 0.3);
+  border-top: 1px solid rgba(var(--accent-rgb), 0.3);
 }
 
 /* Mobile responsive */

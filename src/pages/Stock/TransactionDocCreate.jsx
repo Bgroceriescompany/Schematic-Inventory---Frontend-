@@ -8,7 +8,7 @@ import { LOCATIONS } from './stockStore'
 import { Field, TextInput, SelectInput, PrimaryButton, GhostButton, Pill } from './stockUI'
 import './TransactionDocCreate.css'
 
-const ORANGE = '#FF9900'
+const ORANGE = 'var(--accent)'
 
 const FALLBACK_OUTLETS = [
   { code: 'OUT-001', description: 'Koh Norea', name: 'Koh Norea', secondLanguage: 'កោះនរា (Koh Norea)' },
@@ -344,7 +344,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
           <span className={`rounded-full px-3 py-1 text-xs font-semibold border ${
             isDark ? 'bg-slate-800/80 border-slate-700/60 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
           }`}>
-            {outlet}: <span className="text-[#77BC1F] font-mono font-bold">{allProductsList.length}</span> {t('products available', 'ផលិតផល')}
+            {outlet}: <span className="text-primary font-mono font-bold">{allProductsList.length}</span> {t('products available', 'ផលិតផល')}
           </span>
         </div>
 
@@ -366,7 +366,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
               onKeyDown={(e) => { if (e.key === 'Enter' && matches.length) addProduct(matches[0]) }}
               placeholder={t('Search product by code / barcode / description…', 'ស្វែងរកផលិតផលតាមកូដ / បាកូដ / ពណ៌នា…')}
               style={{ paddingLeft: '40px', paddingRight: productQuery ? '36px' : '16px', height: '42px' }}
-              className={`w-full rounded-lg border text-sm outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+              className={`w-full rounded-lg border text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                 isDark
                   ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder:text-slate-500 focus:bg-slate-950'
                   : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:bg-white shadow-sm'
@@ -423,7 +423,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-xs font-semibold text-[#77BC1F] block">{t('on hand', 'ស្តុក')}: {Number(p.onHand) || 0}</span>
+                        <span className="text-xs font-semibold text-primary block">{t('on hand', 'ស្តុក')}: {Number(p.onHand) || 0}</span>
                         {p.basePrice != null && <span className={`text-[11px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>${Number(p.basePrice).toFixed(2)}</span>}
                       </div>
                     </button>
@@ -485,7 +485,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                         : <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${isDark ? 'bg-slate-800 text-slate-600' : 'bg-slate-100 text-slate-400'}`}>📦</span>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <p className="font-mono text-xs font-semibold text-[#77BC1F]">{l.code || `#${l.productId}`}</p>
+                      <p className="font-mono text-xs font-semibold text-primary">{l.code || `#${l.productId}`}</p>
                       <p className={`font-mono text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{l.barCode || '—'}</p>
                     </td>
                     <td className="px-4 py-3"><span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{l.name}</span></td>
@@ -499,7 +499,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                             onChange={(e) => patchLine(i, { counted: e.target.value })}
                             placeholder="0"
                             style={{ width: '104px', padding: '6px 10px' }}
-                            className={`rounded-lg border text-sm outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+                            className={`rounded-lg border text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                               isDark
                                 ? 'border-slate-700/70 bg-slate-950/60 text-white'
                                 : 'border-slate-200 bg-white text-slate-900 shadow-sm'
@@ -521,7 +521,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                             onChange={(e) => patchLine(i, { qty: e.target.value })}
                             placeholder="0"
                             style={{ width: '104px', padding: '6px 10px' }}
-                            className={`rounded-lg border text-sm outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+                            className={`rounded-lg border text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                               isDark
                                 ? 'border-slate-700/70 bg-slate-950/60 text-white'
                                 : 'border-slate-200 bg-white text-slate-900 shadow-sm'
@@ -536,7 +536,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                             onChange={(e) => patchLine(i, { cost: e.target.value })}
                             title={t('Unit cost (defaults to average cost)', 'ចំណាយ/ឯកតា (លំនាំដើមជាចំណាយមធ្យម)')}
                             style={{ width: '104px', padding: '6px 10px' }}
-                            className={`rounded-lg border text-sm outline-none transition focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/10 ${
+                            className={`rounded-lg border text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                               isDark
                                 ? 'border-slate-700/70 bg-slate-950/60 text-white'
                                 : 'border-slate-200 bg-white text-slate-900 shadow-sm'
@@ -548,7 +548,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                             value={l.uom}
                             onChange={(e) => patchLine(i, { uom: e.target.value })}
                             style={{ width: '120px', padding: '6px 28px 6px 10px' }}
-                            className={`rounded-lg border text-sm outline-none transition focus:border-[#77BC1F] cursor-pointer ${
+                            className={`rounded-lg border text-sm outline-none transition focus:border-primary cursor-pointer ${
                               isDark
                                 ? 'border-slate-700/70 bg-slate-950/60 text-white'
                                 : 'border-slate-200 bg-white text-slate-900 shadow-sm'
@@ -580,11 +580,11 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
                   {isAdjust ? (
                     <>
                       <td className="px-4 py-3 text-right"><Pill tone={totalDiff >= 0 ? 'green' : 'red'}>{totalDiff >= 0 ? `+${totalDiff}` : totalDiff}</Pill></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right"><span className="font-black text-[#77BC1F]">${grandTotal.toFixed(2)}</span></td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right"><span className="font-black text-primary">${grandTotal.toFixed(2)}</span></td>
                     </>
                   ) : (
                     <td colSpan={3} className="px-4 py-3 text-right">
-                      <span className="font-black text-[#77BC1F]">${grandTotal.toFixed(2)}</span>
+                      <span className="font-black text-primary">${grandTotal.toFixed(2)}</span>
                       <span className={`ml-3 font-semibold ${isDark ? 'text-white' : 'text-slate-800'}`}>{totalItems}<span className={`text-xs font-normal ${isDark ? 'text-slate-500' : 'text-slate-400'}`}> {t('items', 'ទំនិញ')}</span></span>
                     </td>
                   )}
@@ -603,7 +603,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
             <div className={`flex items-center gap-2 text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span>{t('Total Products:', 'ផលិតផលសរុប:')} <strong className={`font-mono ${isDark ? 'text-white' : 'text-slate-800'}`}>{allProductsList.length}</strong></span>
               <span>•</span>
-              <span>{t('Added:', 'បានបន្ថែម:')} <strong className="text-[#77BC1F] font-mono">{lines.length}</strong> {t('products', 'មុខទំនិញ')} ({lines.reduce((sum, l) => sum + (Number(l.qty || l.counted) || 0), 0)} {t('units', 'ចំនួន')})</span>
+              <span>{t('Added:', 'បានបន្ថែម:')} <strong className="text-primary font-mono">{lines.length}</strong> {t('products', 'មុខទំនិញ')} ({lines.reduce((sum, l) => sum + (Number(l.qty || l.counted) || 0), 0)} {t('units', 'ចំនួន')})</span>
             </div>
           </div>
           <PrimaryButton onClick={save} disabled={saving || !lines.length}>

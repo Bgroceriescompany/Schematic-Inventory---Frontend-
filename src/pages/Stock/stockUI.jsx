@@ -5,9 +5,9 @@ import './stockUI.css'
 
 // Shared building blocks for the Stocks sub-module pages (master data +
 // transactions). Responsive across dark (#0e1520) and light (#f8fafc) modes,
-// with Primary Green #77BC1F, Accent Orange #FF9900, and Navy #232F3F.
+// with Primary Green var(--primary), Accent Orange var(--accent), and Navy var(--navy).
 
-export const SectionShell = ({ icon, color = '#77BC1F', title, subtitle, actions, children }) => {
+export const SectionShell = ({ icon, color = 'var(--primary)', title, subtitle, actions, children }) => {
   const { lang } = useLanguage()
   const { isDark } = useTheme()
   const isImg = typeof icon === 'string' && (icon.includes('/') || icon.endsWith('.png') || icon.endsWith('.svg') || icon.endsWith('.webp'))
@@ -19,7 +19,7 @@ export const SectionShell = ({ icon, color = '#77BC1F', title, subtitle, actions
           <Link
             to="/admin/products"
             className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] transition"
-            style={{ color: '#77BC1F' }}
+            style={{ color: 'var(--primary)' }}
           >
             <ChevronLeftIcon /> {lang === 'en' ? 'Stocks' : 'ផលិតផល'}
           </Link>
@@ -27,7 +27,7 @@ export const SectionShell = ({ icon, color = '#77BC1F', title, subtitle, actions
             <span
               className="flex h-12 w-12 items-center justify-center rounded-2xl p-1.5 shadow-lg shadow-black/10 ring-1"
               style={{
-                background: `${color}25`,
+                background: `color-mix(in srgb, ${color} 15%, transparent)`,
                 borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
               }}
             >
@@ -69,7 +69,7 @@ export const Field = ({ label, required, error, children }) => {
         className="text-xs font-bold uppercase tracking-wide"
         style={{ color: 'var(--text-muted)' }}
       >
-        {label} {required && <span style={{ color: '#FF9900' }}>*</span>}
+        {label} {required && <span style={{ color: 'var(--accent)' }}>*</span>}
       </span>
       {children}
       {error && <span className="block text-xs font-semibold text-red-500">{error}</span>}
@@ -117,9 +117,9 @@ export const PrimaryButton = ({ children, ...props }) => (
     {...props}
     className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-black shadow-lg transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
     style={{
-      background: '#77BC1F',
-      color: 'var(--on-primary, #162600)',
-      boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+      background: 'var(--primary)',
+      color: 'var(--on-primary)',
+      boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
       ...props.style,
     }}
   >
@@ -260,8 +260,8 @@ export const DataTable = ({ headers, rows, emptyText, emptyIcon = '📋' }) => {
 // Small status pill
 export const Pill = ({ tone = 'green', children }) => {
   const TONES = {
-    green: ['rgba(119,188,31,0.15)', '#77BC1F'],
-    orange: ['rgba(255,153,0,0.15)', '#FF9900'],
+    green: ['rgba(var(--primary-rgb),0.15)', 'var(--primary)'],
+    orange: ['rgba(var(--accent-rgb),0.15)', 'var(--accent)'],
     red: ['rgba(244,63,94,0.15)', '#FB7185'],
     slate: ['rgba(148,163,184,0.12)', '#CBD5E1'],
     blue: ['rgba(56,189,248,0.12)', '#7DD3FC'],
@@ -285,6 +285,7 @@ export const ConfirmModal = ({
   cancelText = { en: 'Cancel', kh: 'បោះបង់' },
   type = 'danger', // 'danger' | 'save' | 'primary' | 'warning'
   loading = false,
+  zIndex = 50,
 }) => {
   const { lang } = useLanguage()
   const { isDark } = useTheme()
@@ -296,7 +297,7 @@ export const ConfirmModal = ({
   const isSave = type === 'save' || type === 'primary'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center modal-overlay p-3 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-overlay p-3 sm:p-4" style={{ zIndex }} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -348,8 +349,8 @@ export const ConfirmModal = ({
                 : 'text-white'
             }`}
             style={!isDanger ? {
-              background: '#77BC1F',
-              boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+              background: 'var(--primary)',
+              boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
             } : undefined}
           >
             {loading ? (lang === 'en' ? 'Processing…' : 'កំពុងដំណើរការ…') : t(confirmText)}

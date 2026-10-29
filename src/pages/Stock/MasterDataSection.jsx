@@ -4,7 +4,7 @@ import { useCollection } from './stockStore'
 import { SectionShell, Field, TextInput, SelectInput, PrimaryButton, GhostButton, Modal, DataTable, ConfirmModal } from './stockUI'
 import './MasterDataSection.css'
 
-const ORANGE = '#FF9900'
+const ORANGE = 'var(--accent)'
 
 // Shared header dictionary — every section picks the columns it shows.
 const H = {

@@ -8,7 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
 import { adminCategoryAPI, adminLocationCodeAPI } from '../../../api/api'
-import { SectionShell, Field, TextInput, SelectInput, PrimaryButton, GhostButton, Modal, Pill } from './stockUI'
+import { SectionShell, Field, TextInput, SelectInput, PrimaryButton, GhostButton, Modal, Pill, ConfirmModal } from './stockUI'
 import locationIcon from '../../../assets/icon/3dicons-location-dynamic-color.png'
 import * as XLSX from 'xlsx'
 import {
@@ -161,8 +161,8 @@ function findBestSheetAndData(workbook, targetArea = 'STORE') {
   return { sheetName: workbook.SheetNames[0] || 'Sheet1', rows: [], validCount: 0 }
 }
 
-const ORANGE = '#FF9900'
-const GREEN = '#77BC1F'
+const ORANGE = 'var(--accent)'
+const GREEN = 'var(--primary)'
 
 // Columns available in "Choose Column" modal.
 // "code" is the identity column and is always shown.
@@ -266,7 +266,7 @@ export const ToggleSwitch = ({ checked, onChange, label }) => {
         className={`pointer-events-none relative block h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
           checked ? '' : isDark ? 'bg-slate-700' : 'bg-slate-300'
         }`}
-        style={checked ? { backgroundColor: '#77BC1F' } : {}}
+        style={checked ? { backgroundColor: 'var(--primary)' } : {}}
       >
         <span
           className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
@@ -284,7 +284,7 @@ const Dot = ({ on }) => {
   return (
     <span
       className="inline-block h-2.5 w-2.5 rounded-full"
-      style={{ backgroundColor: on ? '#77BC1F' : isDark ? '#475569' : '#cbd5e1' }}
+      style={{ backgroundColor: on ? 'var(--primary)' : isDark ? '#475569' : '#cbd5e1' }}
       title={on ? '✓' : '—'}
     />
   )
@@ -344,22 +344,17 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   const navigate = useNavigate()
 
   const handleQuickRefill = (item) => {
-    if (!canOpen('/admin/products/add-product-refill-location')) return
+    if (!canOpen('/admin/products/stock-transfer')) return
     const code = item.code || item.fullCode || ''
-    navigate('/admin/products/add-product-refill-location', {
-      state: { locationCode: code, mode: 'refill' }
+    navigate('/admin/products/stock-transfer', {
+      state: { locationCode: code, mode: 'transfer' }
     })
   }
 
-  const handleQuickAddProduct = (item) => {
-    if (!canOpen('/admin/products/add-product-refill-location')) return
-    const code = item.code || item.fullCode || ''
-    navigate('/admin/products/add-product-refill-location', {
-      state: { locationCode: code, mode: 'add-product' }
-    })
-  }
 
   const [items, setItems] = useState([])
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [loadError, setLoadError] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -914,15 +909,24 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   }
 
   // Delete
-  const removeItem = async (item) => {
+  const removeItem = (item) => {
+    if (deleting) return
     if (!allow(item.area || 'STORE', 'delete')) return
     if (!['STORE','STOCK_ROOM','WAREHOUSE'].every(a => canArea(a, 'link') && canArea(a, 'edit')) && (toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length || toLocationArray(item.linkedWarehouseLocations || item.linkedWarehouse).length || toLocationArray(item.linkedStoreLocations || item.linkedStoreLocation).length)) { window.alert('Deleting linked locations requires permission for the connected areas.'); return }
-    if (!window.confirm(`${t('deleteConfirm', lang)} (${item.code})`)) return
+    setPendingDelete(item)
+  }
+
+  const performDelete = async () => {
+    if (!pendingDelete || deleting) return
+    setDeleting(true)
     try {
-      await adminLocationCodeAPI.delete(item.id || item.code)
-      refresh()
+      await adminLocationCodeAPI.delete(pendingDelete.id || pendingDelete.code)
+      setPendingDelete(null)
+      await refresh()
     } catch (err) {
       window.alert(err.message || 'Error deleting location code')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -1417,9 +1421,9 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
           <span
             className="font-mono font-bold px-2 py-1 rounded-md border"
             style={{
-              color: '#77BC1F',
-              backgroundColor: 'rgba(119,188,31,0.1)',
-              borderColor: 'rgba(119,188,31,0.25)',
+              color: 'var(--primary)',
+              backgroundColor: 'rgba(var(--primary-rgb),0.1)',
+              borderColor: 'rgba(var(--primary-rgb),0.25)',
             }}
           >
             {item.code || item.fullCode || '—'}
@@ -1485,7 +1489,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
     isDark
       ? 'border-slate-700/80 bg-slate-950/80 text-white hover:border-slate-600 focus:bg-slate-950'
       : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400 focus:bg-white'
-  } focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20`
+  } focus:border-primary focus:ring-2 focus:ring-primary/20`
 
   const ghostBtnCls = `inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
     isDark
@@ -1533,7 +1537,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
           isDark ? 'border-slate-700/60 bg-slate-800/40' : 'border-slate-200 bg-slate-50'
         }`}>
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#77BC1F]/15 border border-[#77BC1F]/30 text-xl shadow-xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 border border-primary/30 text-xl shadow-xs">
               🏬
             </span>
             <div>
@@ -1646,7 +1650,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 isDark
                   ? 'border-slate-700/80 bg-slate-950/80 text-white placeholder:text-slate-500 focus:bg-slate-950'
                   : 'border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white'
-              } focus:border-[#77BC1F] focus:ring-2 focus:ring-[#77BC1F]/20`}
+              } focus:border-primary focus:ring-2 focus:ring-primary/20`}
             />
             <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {query && (
@@ -1695,9 +1699,9 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
               className={`rounded-lg px-3 py-2 border font-mono font-bold text-xs flex items-center gap-1.5 ${
                 isDark ? 'bg-slate-950/70 border-slate-700/70' : 'bg-white border-slate-200 shadow-2xs'
               }`}
-              style={{ color: '#77BC1F' }}
+              style={{ color: 'var(--primary)' }}
             >
-              <span className="inline-block w-2 h-2 rounded-full bg-[#77BC1F]" />
+              <span className="inline-block w-2 h-2 rounded-full bg-primary" />
               {mainStoreLocations.length} {isKh ? 'ទីតាំង' : 'Locations'}
             </span>
           </div>
@@ -1785,20 +1789,13 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                         <button
                           type="button"
                           onClick={() => handleQuickRefill(item)}
-                          className="px-2 py-1 rounded-lg border border-[#77BC1F]/40 bg-[#77BC1F]/15 text-[#77BC1F] hover:bg-[#77BC1F] hover:text-white transition font-bold text-xs flex items-center gap-1 shadow-sm"
-                          title={isKh ? 'បំពេញស្តុកលើធ្នើនេះ' : 'Refill this Store Shelf'}
+                          className="px-2 py-1 rounded-lg border border-primary/40 bg-primary/15 text-primary hover:bg-primary hover:text-white transition font-bold text-xs flex items-center gap-1 shadow-sm"
+                          title={isKh ? 'បំពេញស្តុកលើធ្នើនេះ' : 'Transfer Stock to this Store Shelf'}
                         >
                           <span>🔄</span>
-                          <span>{isKh ? 'បំពេញ' : 'Refill'}</span>
+                          <span>{isKh ? 'បំពេញ' : 'Transfer'}</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickAddProduct(item)}
-                          className="p-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-400 hover:bg-sky-500 hover:text-white transition font-bold text-xs"
-                          title={isKh ? 'បន្ថែម / កំណត់ផលិតផល' : 'Add / Assign Product'}
-                        >
-                          ➕
-                        </button>
+                        
                         <GhostButton disabled={!canArea(item.area || 'STORE', 'edit')} onClick={() => openEdit(item)}>{t('edit', lang)}</GhostButton>
                         <button
                           type="button"
@@ -1834,7 +1831,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
           isDark ? 'border-slate-700/60 bg-slate-800/40' : 'border-slate-200 bg-slate-50'
         }`}>
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF9900]/15 border border-[#FF9900]/30 text-xl shadow-xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 border border-accent/30 text-xl shadow-xs">
               📦
             </span>
             <div>
@@ -1912,7 +1909,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                   isDark
                     ? 'border-slate-700/80 bg-slate-950/80 text-white placeholder:text-slate-500 focus:bg-slate-950'
                     : 'border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white'
-                } focus:border-[#FF9900] focus:ring-2 focus:ring-[#FF9900]/20`}
+                } focus:border-accent focus:ring-2 focus:ring-accent/20`}
               />
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 {query && (
@@ -1961,9 +1958,9 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 className={`rounded-lg px-3 py-2 border font-mono font-bold text-xs flex items-center gap-1.5 ${
                   isDark ? 'bg-slate-950/70 border-slate-700/70' : 'bg-white border-slate-200 shadow-2xs'
                 }`}
-                style={{ color: '#FF9900' }}
+                style={{ color: 'var(--accent)' }}
               >
-                <span className="inline-block w-2 h-2 rounded-full bg-[#FF9900]" />
+                <span className="inline-block w-2 h-2 rounded-full bg-accent" />
                 {displayedStockRoomLocations.length} {isKh ? 'ទីតាំង' : 'Locations'}
               </span>
             </div>
@@ -1996,7 +1993,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 onClick={() => setSelectedRack('all')}
                 className={`px-3 py-1 text-xs rounded-full font-semibold transition border ${
                   selectedRack === 'all'
-                    ? 'bg-[#FF9900] text-black border-[#FF9900] font-bold shadow-sm'
+                    ? 'bg-accent text-black border-accent font-bold shadow-sm'
                     : isDark
                       ? 'bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500'
                       : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300'
@@ -2018,7 +2015,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                     onClick={() => setSelectedRack(r)}
                     className={`px-3 py-1 text-xs rounded-full font-semibold transition border ${
                       selectedRack === r
-                        ? 'bg-[#FF9900] text-black border-[#FF9900] font-bold shadow-sm'
+                        ? 'bg-accent text-black border-accent font-bold shadow-sm'
                         : isDark
                           ? 'bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500'
                           : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300'
@@ -2125,9 +2122,9 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                             <span
                               className="font-mono font-bold px-2 py-1 rounded-md border"
                               style={{
-                                color: '#FF9900',
-                                backgroundColor: 'rgba(255,153,0,0.1)',
-                                borderColor: 'rgba(255,153,0,0.25)',
+                                color: 'var(--accent)',
+                                backgroundColor: 'rgba(var(--accent-rgb),0.1)',
+                                borderColor: 'rgba(var(--accent-rgb),0.25)',
                               }}
                             >
                               {code || '—'}
@@ -2166,12 +2163,12 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                                         : 'bg-slate-100 border-slate-200 text-slate-800'
                                     }`}
                                   >
-                                    <span className="text-[10px]" style={{ color: '#77BC1F' }}>🏪</span>
+                                    <span className="text-[10px]" style={{ color: 'var(--primary)' }}>🏪</span>
                                     {locCode}
                                   </span>
                                 ))}
                                 {locs.length > 1 && (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#77BC1F]/15 text-[#77BC1F]">
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary">
                                     {locs.length}
                                   </span>
                                 )}
@@ -2204,14 +2201,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                               <span>📦</span>
                               <span>{isKh ? 'ទទួលស្តុក' : 'Restock'}</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleQuickAddProduct(item)}
-                              className="p-1 rounded-lg border border-sky-500/40 bg-sky-500/15 text-sky-400 hover:bg-sky-500 hover:text-white transition font-bold text-xs"
-                              title={isKh ? 'បន្ថែម / កំណត់ផលិតផល' : 'Add / Assign Product'}
-                            >
-                              ➕
-                            </button>
+                            
                             <GhostButton disabled={!canArea(item.area || 'STORE', 'edit')} onClick={() => openEdit(item)}>{t('edit', lang)}</GhostButton>
                             <button
                               type="button"
@@ -2240,6 +2230,15 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
       )}
 
       {/* Choose Column Modal */}
+      <ConfirmModal
+        open={!!pendingDelete}
+        onClose={() => { if (!deleting) setPendingDelete(null) }}
+        onConfirm={performDelete}
+        title={t('deleteConfirm', lang)}
+        message={`${t('deleteConfirm', lang)} (${pendingDelete?.code || ''})`}
+        confirmText={isKh ? 'បញ្ជាក់ការលុប' : 'Confirm Delete'}
+        loading={deleting}
+      />
       {showColModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
@@ -2286,7 +2285,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleColDraft(col.key)}
-                      className="h-4 w-4 cursor-pointer rounded accent-[#77BC1F]"
+                      className="h-4 w-4 cursor-pointer rounded accent-primary"
                     />
                     {col.label[lang] || col.label.en}
                   </label>
@@ -2323,8 +2322,8 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                   onClick={applyColumns}
                   className="rounded-lg px-5 py-2 text-sm font-black text-white shadow-md transition hover:brightness-110 active:scale-95"
                   style={{
-                    backgroundColor: '#77BC1F',
-                    boxShadow: '0 4px 14px 0 rgba(119, 188, 31, 0.35)',
+                    backgroundColor: 'var(--primary)',
+                    boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
                   }}
                 >
                   {t('apply', lang)}
@@ -2347,12 +2346,12 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
           <div
             className="rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border"
             style={{
-              backgroundColor: 'rgba(119, 188, 31, 0.1)',
-              borderColor: 'rgba(119, 188, 31, 0.3)',
+              backgroundColor: 'rgba(var(--primary-rgb), 0.1)',
+              borderColor: 'rgba(var(--primary-rgb), 0.3)',
             }}
           >
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider block" style={{ color: '#77BC1F' }}>
+              <span className="text-[11px] font-bold uppercase tracking-wider block" style={{ color: 'var(--primary)' }}>
                 {isKh ? 'កូដទីតាំងធ្នើទំនិញ (Location Code Preview)' : 'Generated Location Code Preview'}
               </span>
               <span className={`font-mono text-base sm:text-lg font-black tracking-wide ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -2370,7 +2369,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                   setForm((f) => ({ ...f, code: autoCode, barcode: autoCode, isAutoCode: true }))
                 }}
                 className="text-xs underline font-semibold transition"
-                style={{ color: '#77BC1F' }}
+                style={{ color: 'var(--primary)' }}
               >
                 {isKh ? 'បង្កើតកូដស្វ័យប្រវត្តិឡើងវិញ' : 'Reset to Standard Auto'}
               </button>
@@ -2408,7 +2407,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                     <span>{isKh ? 'ទីតាំងហាងសំខាន់ៗដែលភ្ជាប់ (Linked Main Store Locations)' : 'Linked Main Store Locations'}</span>
                     <span
                       className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                      style={{ backgroundColor: 'rgba(119, 188, 31, 0.15)', color: '#77BC1F' }}
+                      style={{ backgroundColor: 'rgba(var(--primary-rgb), 0.15)', color: 'var(--primary)' }}
                     >
                       {(form.linkedStoreLocations || []).length} {isKh ? 'ទីតាំងបានភ្ជាប់' : 'Linked'}
                     </span>
@@ -2432,11 +2431,11 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                           className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg text-xs font-mono font-bold shadow-sm transition border"
                           style={{
                             backgroundColor: isDark ? 'rgba(30, 41, 59, 0.9)' : '#ffffff',
-                            borderColor: '#77BC1F',
+                            borderColor: 'var(--primary)',
                             color: isDark ? '#ffffff' : '#0f172a',
                           }}
                         >
-                          <span style={{ color: '#77BC1F' }}>🏪</span>
+                          <span style={{ color: 'var(--primary)' }}>🏪</span>
                           <span>{code}</span>
                           {storeItem?.categoryDesc && (
                             <span className="text-[10px] font-sans font-normal opacity-70">
@@ -2574,7 +2573,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                     isDark
                       ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder:text-slate-500 focus:bg-slate-950'
                       : 'border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:bg-white'
-                  } focus:border-[#77BC1F] focus:ring-4 focus:ring-[#77BC1F]/15`}
+                  } focus:border-primary focus:ring-4 focus:ring-primary/15`}
                 />
               </Field>
 
@@ -2830,9 +2829,9 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
             <div
               className="mx-auto w-16 h-16 rounded-full flex items-center justify-center text-3xl shadow-lg border"
               style={{
-                backgroundColor: 'rgba(119, 188, 31, 0.15)',
-                borderColor: 'rgba(119, 188, 31, 0.4)',
-                boxShadow: '0 0 24px rgba(119, 188, 31, 0.25)',
+                backgroundColor: 'rgba(var(--primary-rgb), 0.15)',
+                borderColor: 'rgba(var(--primary-rgb), 0.4)',
+                boxShadow: '0 0 24px rgba(var(--primary-rgb), 0.25)',
               }}
             >
               <span className="animate-bounce">✅</span>
@@ -2867,15 +2866,15 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 <span
                   className="text-[10px] font-bold px-2 py-0.5 rounded-full"
                   style={{
-                    backgroundColor: saveSuccessInfo.area === 'STOCK_ROOM' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(119, 188, 31, 0.15)',
-                    color: saveSuccessInfo.area === 'STOCK_ROOM' ? '#f59e0b' : '#77BC1F',
+                    backgroundColor: saveSuccessInfo.area === 'STOCK_ROOM' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(var(--primary-rgb), 0.15)',
+                    color: saveSuccessInfo.area === 'STOCK_ROOM' ? '#f59e0b' : 'var(--primary)',
                   }}
                 >
                   {saveSuccessInfo.area === 'STOCK_ROOM' ? '📦 Stock Room' : '🏬 Main Store'}
                 </span>
               </div>
 
-              <div className="font-mono text-base font-black" style={{ color: '#77BC1F' }}>
+              <div className="font-mono text-base font-black" style={{ color: 'var(--primary)' }}>
                 {saveSuccessInfo.code}
               </div>
 
@@ -2884,7 +2883,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                   isDark ? 'border-slate-800 text-slate-300' : 'border-slate-200 text-slate-600'
                 }`}>
                   <span className="font-semibold">{isKh ? 'ទីតាំងហាងបានភ្ជាប់៖' : 'Linked Store Locations:'}</span>
-                  <span className="font-bold text-[#77BC1F]">
+                  <span className="font-bold text-primary">
                     {saveSuccessInfo.linkedStoreCount} {isKh ? 'ទីតាំង' : 'locations'}
                   </span>
                 </div>
@@ -2955,7 +2954,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                   <h4 className="font-bold text-sm">
                     {isKh ? 'កូដទីតាំងហាងសំខាន់ (Main Store)' : 'Main Store Locations'}
                   </h4>
-                  <span className="text-xs font-mono font-bold text-[#77BC1F]">
+                  <span className="text-xs font-mono font-bold text-primary">
                     {mainStoreLocations.length} {isKh ? 'កូដ' : 'codes'}
                   </span>
                 </div>
@@ -2990,7 +2989,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                   <h4 className="font-bold text-sm">
                     {isKh ? 'កូដទីតាំងឃ្លាំងស្តុក (Stock Room)' : 'Stock Room Locations'}
                   </h4>
-                  <span className="text-xs font-mono font-bold text-[#FF9900]">
+                  <span className="text-xs font-mono font-bold text-accent">
                     {stockRoomLocations.length} {isKh ? 'កូដ' : 'codes'}
                   </span>
                 </div>
@@ -3195,14 +3194,14 @@ const SearchableStoreLocationDropdown = ({
         }}
         className={`w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-medium outline-none transition text-left cursor-pointer ${
           isOpen
-            ? 'border-[#77BC1F] ring-4 ring-[#77BC1F]/15'
+            ? 'border-primary ring-4 ring-primary/15'
             : isDark
             ? 'border-slate-700/70 bg-slate-950/60 text-white hover:border-slate-600'
             : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
         }`}
       >
         <div className="flex items-center gap-2 truncate min-w-0">
-          <span className="text-[#77BC1F] font-bold shrink-0">➕</span>
+          <span className="text-primary font-bold shrink-0">➕</span>
           <span className={`truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {isKh ? '-- ជ្រើសរើស ឬស្វែងរកទីតាំងហាងដើម្បីបន្ថែម --' : '-- Choose or search store location to add --'}
           </span>
@@ -3224,7 +3223,7 @@ const SearchableStoreLocationDropdown = ({
           stroke="currentColor"
           strokeWidth="2.2"
           className={`shrink-0 ml-1 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-[#77BC1F]' : isDark ? 'text-slate-400' : 'text-slate-500'
+            isOpen ? 'rotate-180 text-primary' : isDark ? 'text-slate-400' : 'text-slate-500'
           }`}
         >
           <polyline points="6 9 12 15 18 9" />
@@ -3274,8 +3273,8 @@ const SearchableStoreLocationDropdown = ({
                 }
                 className={`w-full rounded-lg border pl-8 pr-7 py-1.5 text-xs font-medium outline-none transition ${
                   isDark
-                    ? 'border-slate-700 bg-slate-900 text-white placeholder-slate-500 focus:border-[#77BC1F]'
-                    : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-[#77BC1F]'
+                    ? 'border-slate-700 bg-slate-900 text-white placeholder-slate-500 focus:border-primary'
+                    : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-primary'
                 }`}
               />
               {search && (
@@ -3350,13 +3349,13 @@ const SearchableStoreLocationDropdown = ({
                       .filter((c) => c && !linkedCodes.includes(c))
                     onAddAll(toAdd)
                   }}
-                  className="text-[10px] font-bold underline px-1 text-[#77BC1F] hover:opacity-80"
+                  className="text-[10px] font-bold underline px-1 text-primary hover:opacity-80"
                 >
                   {isKh ? `+ ភ្ជាប់ទាំងអស់ (${unlinkedFilteredCount})` : `+ Link All (${unlinkedFilteredCount})`}
                 </button>
               )}
               {linkedCodes.length > 0 && (
-                <span className="font-semibold text-[#77BC1F]">
+                <span className="font-semibold text-primary">
                   {linkedCodes.length} {isKh ? 'បានភ្ជាប់' : 'linked'}
                 </span>
               )}
@@ -3380,7 +3379,7 @@ const SearchableStoreLocationDropdown = ({
                       setSearch('')
                       searchInputRef.current?.focus()
                     }}
-                    className="mt-2 text-xs font-semibold underline text-[#77BC1F] hover:opacity-80"
+                    className="mt-2 text-xs font-semibold underline text-primary hover:opacity-80"
                   >
                     {isKh ? 'សម្អាតការស្វែងរក' : 'Clear search'}
                   </button>
@@ -3404,8 +3403,8 @@ const SearchableStoreLocationDropdown = ({
                     className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-xs transition cursor-pointer ${
                       isAlreadyLinked
                         ? isDark
-                          ? 'bg-[#77BC1F]/15 border border-[#77BC1F]/30 text-white'
-                          : 'bg-[#77BC1F]/10 border border-[#77BC1F]/40 text-slate-900'
+                          ? 'bg-primary/15 border border-primary/30 text-white'
+                          : 'bg-primary/10 border border-primary/40 text-slate-900'
                         : isDark
                         ? 'hover:bg-slate-800 text-slate-200 border border-transparent'
                         : 'hover:bg-slate-100 text-slate-800 border border-transparent'
@@ -3417,7 +3416,7 @@ const SearchableStoreLocationDropdown = ({
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className="font-mono font-bold tracking-tight text-xs"
-                            style={{ color: isAlreadyLinked ? '#77BC1F' : undefined }}
+                            style={{ color: isAlreadyLinked ? 'var(--primary)' : undefined }}
                           >
                             {code}
                           </span>
@@ -3444,7 +3443,7 @@ const SearchableStoreLocationDropdown = ({
                       {isAlreadyLinked ? (
                         <span
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm"
-                          style={{ backgroundColor: '#77BC1F' }}
+                          style={{ backgroundColor: 'var(--primary)' }}
                           title={isKh ? 'ចុចដើម្បីដកចេញ' : 'Click to unlink'}
                         >
                           ✓ {isKh ? 'បានភ្ជាប់' : 'Linked'}
@@ -3453,8 +3452,8 @@ const SearchableStoreLocationDropdown = ({
                         <span
                           className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${
                             isDark
-                              ? 'border-slate-700 text-slate-400 hover:border-[#77BC1F] hover:text-[#77BC1F]'
-                              : 'border-slate-300 text-slate-600 hover:border-[#77BC1F] hover:text-[#77BC1F]'
+                              ? 'border-slate-700 text-slate-400 hover:border-primary hover:text-primary'
+                              : 'border-slate-300 text-slate-600 hover:border-primary hover:text-primary'
                           }`}
                         >
                           + {isKh ? 'បន្ថែម' : 'Add'}
@@ -3560,7 +3559,7 @@ const SearchableStockRoomDropdown = ({
         }}
         className={`w-full flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-medium outline-none transition text-left cursor-pointer ${
           isOpen
-            ? 'border-[#77BC1F] ring-4 ring-[#77BC1F]/15'
+            ? 'border-primary ring-4 ring-primary/15'
             : isDark
             ? 'border-slate-700/70 bg-slate-950/60 text-white hover:border-slate-600'
             : 'border-slate-300 bg-white text-slate-800 hover:border-slate-400'
@@ -3570,7 +3569,7 @@ const SearchableStockRoomDropdown = ({
           <span className="shrink-0 text-base">📦</span>
           {selectedCode ? (
             <div className="flex items-center gap-2 truncate min-w-0">
-              <span className="font-mono font-bold text-xs" style={{ color: '#77BC1F' }}>
+              <span className="font-mono font-bold text-xs" style={{ color: 'var(--primary)' }}>
                 {selectedCode}
               </span>
               {(selectedItem?.remark || selectedItem?.categoryDesc) && (
@@ -3618,7 +3617,7 @@ const SearchableStockRoomDropdown = ({
             stroke="currentColor"
             strokeWidth="2.2"
             className={`transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-[#77BC1F]' : isDark ? 'text-slate-400' : 'text-slate-500'
+              isOpen ? 'rotate-180 text-primary' : isDark ? 'text-slate-400' : 'text-slate-500'
             }`}
           >
             <polyline points="6 9 12 15 18 9" />
@@ -3668,8 +3667,8 @@ const SearchableStockRoomDropdown = ({
                 }
                 className={`w-full rounded-lg border pl-8 pr-7 py-1.5 text-xs font-medium outline-none transition ${
                   isDark
-                    ? 'border-slate-700 bg-slate-900 text-white placeholder-slate-500 focus:border-[#77BC1F]'
-                    : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-[#77BC1F]'
+                    ? 'border-slate-700 bg-slate-900 text-white placeholder-slate-500 focus:border-primary'
+                    : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:border-primary'
                 }`}
               />
               {search && (
@@ -3766,7 +3765,7 @@ const SearchableStockRoomDropdown = ({
                       setSearch('')
                       searchInputRef.current?.focus()
                     }}
-                    className="mt-2 text-xs font-semibold underline text-[#77BC1F] hover:opacity-80"
+                    className="mt-2 text-xs font-semibold underline text-primary hover:opacity-80"
                   >
                     {isKh ? 'សម្អាតការស្វែងរក' : 'Clear search'}
                   </button>
@@ -3787,8 +3786,8 @@ const SearchableStockRoomDropdown = ({
                     className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left text-xs transition cursor-pointer ${
                       isSelected
                         ? isDark
-                          ? 'bg-[#77BC1F]/15 border border-[#77BC1F]/40 text-white'
-                          : 'bg-[#77BC1F]/10 border border-[#77BC1F]/40 text-slate-900'
+                          ? 'bg-primary/15 border border-primary/40 text-white'
+                          : 'bg-primary/10 border border-primary/40 text-slate-900'
                         : isDark
                         ? 'hover:bg-slate-800 text-slate-200 border border-transparent'
                         : 'hover:bg-slate-100 text-slate-800 border border-transparent'
@@ -3800,7 +3799,7 @@ const SearchableStockRoomDropdown = ({
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
                             className="font-mono font-bold tracking-tight text-xs"
-                            style={{ color: isSelected ? '#77BC1F' : undefined }}
+                            style={{ color: isSelected ? 'var(--primary)' : undefined }}
                           >
                             {code}
                           </span>
@@ -3828,7 +3827,7 @@ const SearchableStockRoomDropdown = ({
                       {isSelected ? (
                         <span
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm"
-                          style={{ backgroundColor: '#77BC1F' }}
+                          style={{ backgroundColor: 'var(--primary)' }}
                         >
                           ✓ {isKh ? 'បានជ្រើសរើស' : 'Selected'}
                         </span>
@@ -3836,8 +3835,8 @@ const SearchableStockRoomDropdown = ({
                         <span
                           className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${
                             isDark
-                              ? 'border-slate-700 text-slate-400 hover:border-[#77BC1F] hover:text-[#77BC1F]'
-                              : 'border-slate-300 text-slate-600 hover:border-[#77BC1F] hover:text-[#77BC1F]'
+                              ? 'border-slate-700 text-slate-400 hover:border-primary hover:text-primary'
+                              : 'border-slate-300 text-slate-600 hover:border-primary hover:text-primary'
                           }`}
                         >
                           {isKh ? 'ជ្រើសរើស' : 'Select'}

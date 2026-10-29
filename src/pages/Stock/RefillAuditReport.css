@@ -58,12 +58,12 @@
 }
 
 .rar-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(119, 188, 31, 0.4);
+  background: rgba(var(--primary-rgb), 0.4);
   border-radius: 999px;
 }
 
 .rar-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(119, 188, 31, 0.8);
+  background: rgba(var(--primary-rgb), 0.8);
 }
 
 /* KPI Card Animations */
