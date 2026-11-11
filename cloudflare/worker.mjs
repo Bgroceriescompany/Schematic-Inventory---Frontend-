@@ -5,7 +5,7 @@ export async function forwardApi(request, env, fetchBackend = fetch) {
     if (backend.protocol !== 'https:' || backend.username || backend.password ||
         backend.pathname !== '/' || backend.search || backend.hash) throw new Error();
   } catch {
-    return Response.json({ success: false, message: 'Set BACKEND_URL to the Railway backend HTTPS origin, without /api.' }, { status: 503 });
+    return Response.json({ success: false, message: 'Set BACKEND_URL to your backend HTTPS origin, without /api.' }, { status: 503 });
   }
   const source = new URL(request.url);
   backend.pathname = source.pathname;
