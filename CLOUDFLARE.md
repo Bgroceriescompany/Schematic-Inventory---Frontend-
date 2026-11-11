@@ -29,25 +29,27 @@ in VITE_* variables: those values become public JavaScript.
    | Build command | `npm run build` |
    | Deploy command | `npm run deploy:cloudflare` |
 
-3. In Worker Settings > Variables and Secrets add **runtime** text variable
-   `BACKEND_URL=https://api.example.com`, replacing the host with your Ubuntu API.
+3. The Worker runtime variable is configured in `wrangler.jsonc`:
+   `BACKEND_URL=https://need-abroad-september-filing.trycloudflare.com`.
    Use a public HTTPS origin with no /api, credentials, query or fragment.
    A build environment variable alone does not supply this Worker binding.
-4. Deploy/redeploy. `keep_vars: true` preserves dashboard variables on subsequent
-   Wrangler deployments. No old Render/Railway target is hardcoded. For an existing
-   Worker, explicitly replace the old BACKEND_URL in its dashboard settings.
+4. Deploy/redeploy. Wrangler applies the configured BACKEND_URL on deployment;
+   `keep_vars: true` preserves other dashboard variables. Change BACKEND_URL in
+   `wrangler.jsonc` when the backend hostname changes. This trycloudflare.com
+   address is a temporary tunnel: keep it running, and update this configuration
+   if a new tunnel generates a different hostname.
 5. Set backend FRONTEND_ORIGINS to the exact Worker/custom-domain HTTPS origins,
    comma separated, and restart the backend.
 
-For manual deployment authenticate with `npx wrangler login`, build, configure the
-runtime binding, then run `npm run deploy:cloudflare`. The API needs a publicly
+For manual deployment authenticate with `npx wrangler login`, build, then run
+`npm run deploy:cloudflare`. The API needs a publicly
 trusted TLS certificate and must be reachable from Cloudflare. Do not set BACKEND_URL
 to the frontend hostname, which would create a proxy loop.
 
 ## Verify
 
 ```bash
-curl --fail-with-body https://api.example.com/health
+curl --fail-with-body https://need-abroad-september-filing.trycloudflare.com/health
 curl --fail-with-body https://schematic-inventory---frontend.tech-bgroceries.workers.dev/health
 curl -i https://schematic-inventory---frontend.tech-bgroceries.workers.dev/api/products
 ```
