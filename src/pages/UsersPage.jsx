@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { ListPagination, useListPagination } from '../components/ListPagination'
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../mapping/auth';
@@ -153,7 +154,7 @@ export default function UsersPage() {
   };
 
   const handleDelete = async (u) => {
-    if (window.confirm(t('users.confirmDelete', { name: u.fullName || u.username }))) {
+    if ((await requestDeleteConfirmation(t('users.confirmDelete', { name: u.fullName || u.username })))) {
       try {
         await deleteUser(u.id);
         setNotice({ kind: 'success', text: t('users.deletedSuccess') });

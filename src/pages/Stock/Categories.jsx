@@ -1,7 +1,8 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
-import { adminCategoryAPI, adminProductAPI } from '../../../api/api'
+import { adminCategoryAPI } from '../../../api/api'
 import { SectionShell, Field, TextInput, PrimaryButton, GhostButton, Modal, Pill } from './stockUI'
 import './Categories.css'
 
@@ -162,42 +163,14 @@ export const Categories = () => {
   const [showColModal, setShowColModal] = useState(false)
   const [colDraft, setColDraft] = useState(new Set(DEFAULT_COLS))
 
-  // Fetch categories and sync missing product categories
+  // Reading categories must never recreate records the user deleted.
   const refresh = useCallback(async () => {
     try {
-      const [catRes, prdRes] = await Promise.allSettled([
-        adminCategoryAPI.getAll(),
-        adminProductAPI.getAll(),
-      ])
-
-      let catList = []
-      if (catRes.status === 'fulfilled' && Array.isArray(catRes.value?.data)) {
-        catList = [...catRes.value.data]
+      const response = await adminCategoryAPI.getAll()
+      if (response?.success === false || !Array.isArray(response?.data)) {
+        throw new Error(response?.message || t('loadFailed', lang))
       }
-
-      // Check if products have categories not yet in catList, tag them as 'PRODUCT'
-      if (prdRes.status === 'fulfilled' && Array.isArray(prdRes.value?.data)) {
-        const prdCategories = [...new Set(prdRes.value.data.map((p) => p.category).filter((c) => c && String(c).trim() !== '' && c !== 'other'))]
-        const existingNames = new Set(catList.map((c) => (c.description || '').trim().toLowerCase()))
-
-        for (const cName of prdCategories) {
-          const clean = String(cName).trim()
-          if (!existingNames.has(clean.toLowerCase())) {
-            const created = await adminCategoryAPI.create({
-              description: clean,
-              nameKh: clean,
-              categoryType: 'PRODUCT',
-              active: true,
-            })
-            if (created?.data) {
-              catList = [created.data, ...catList]
-              existingNames.add(clean.toLowerCase())
-            }
-          }
-        }
-      }
-
-      setItems(catList)
+      setItems(response.data)
       setLoadError(null)
     } catch (err) {
       setLoadError(err.message || t('loadFailed', lang))
@@ -362,7 +335,7 @@ export const Categories = () => {
   }
 
   const removeItem = async (item) => {
-    if (!window.confirm(t('deleteConfirm', lang))) return
+    if (!(await requestDeleteConfirmation(t('deleteConfirm', lang)))) return
     try {
       await adminCategoryAPI.delete(item.id)
       refresh()

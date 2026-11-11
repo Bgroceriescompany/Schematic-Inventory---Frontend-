@@ -1,0 +1,32 @@
+.product-stock-locations-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.product-stock-locations-dialog {
+  width: 100%;
+  max-width: 960px;
+  min-height: 0;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+
+.product-stock-locations-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.product-stock-locations-summary > div { min-width: 0; }
+.product-stock-locations-total { grid-column: 1 / -1; }
+
+@media (min-width: 800px) {
+  .product-stock-locations-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .product-stock-locations-total { grid-column: auto; }
+}

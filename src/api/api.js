@@ -1,3 +1,5 @@
+import { saveMappingCache } from '../utils/mappingCache';
+import { mainStoreCode } from '../utils/mainStoreCode';
 import { locationArea } from '../utils/locationArea';
 import { toLocationArray } from '../utils/planogramData';
 
@@ -55,6 +57,7 @@ async function request(path, options = {}) {
 }
 
 export const auditPostAPI = {
+  getAll: () => request('/audit-posts'),
   create: data => request('/audit-posts', { method: 'POST', body: JSON.stringify(data) }),
   remove: id => request(`/audit-posts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 }
@@ -168,6 +171,7 @@ export const productAPI = {
 //   createdAt, updatedAt }. Dates are ISO strings (yyyy-MM-dd), numbers may be
 // null. Do not rename fields — the admin Add/Edit Products page depends on them.
 export const adminProductAPI = {
+  deleteMany: ids => request('/admin/products/bulk', { method: 'DELETE', body: JSON.stringify(ids) }),
   importStock: data => request('/admin/products/import-stock', { method: 'POST', body: JSON.stringify(data) }),
   getAll: () => request('/admin/products'),
 
@@ -255,27 +259,8 @@ export function syncStockCategories(categories) {
   }
 }
 
-export const loadStockCategories = () => {
-  const existing = loadStockCollection('categories');
-  if (existing.length > 0) return existing;
-
-  // If local categories is empty, try seeding from store_mapping_db in localStorage
-  try {
-    const dbRaw = localStorage.getItem('store_mapping_db');
-    if (dbRaw) {
-      const db = JSON.parse(dbRaw);
-      if (Array.isArray(db?.products) && db.products.length > 0) {
-        const seeded = convertPlanogramProductsToCategories(db.products);
-        if (seeded.length > 0) {
-          syncStockCategories(seeded);
-          return seeded;
-        }
-      }
-    }
-  } catch {}
-
-  return [];
-};
+// Only explicit imports or successful writes may populate the category cache.
+export const loadStockCategories = () => loadStockCollection('categories');
 
 // ===== ADMIN PRODUCT GROUPS (Stocks → Groups) =====
 // Full product-group CRUD against /api/admin/product-groups (ROLE_ADMIN).
@@ -283,7 +268,7 @@ export const adminProductGroupAPI = {
   getAll: async () => {
     try {
       const res = await request('/admin/product-groups');
-      if (res && Array.isArray(res.data) && res.data.length > 0) {
+      if (res?.success !== false && Array.isArray(res?.data)) {
         saveStockCollection('product-groups', res.data);
         return res;
       }
@@ -304,10 +289,10 @@ export const adminProductGroupAPI = {
   },
 
   create: async (data) => {
-    let backendRes = null;
-    try {
-      backendRes = await request('/admin/product-groups', { method: 'POST', body: JSON.stringify(data) });
-    } catch {}
+    const backendRes = await request('/admin/product-groups', { method: 'POST', body: JSON.stringify(data) });
+    if (backendRes?.success === false || !backendRes?.data?.id) {
+      throw new Error(backendRes?.message || 'Could not create product group');
+    }
     const local = loadStockCollection('product-groups');
     const nextSeq = local.length + 1;
     const item = {
@@ -327,20 +312,21 @@ export const adminProductGroupAPI = {
   },
 
   update: async (id, data) => {
-    let backendRes = null;
-    try {
-      backendRes = await request(`/admin/product-groups/${id}`, { method: 'PUT', body: JSON.stringify(data) });
-    } catch {}
+    const backendRes = await request(`/admin/product-groups/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) });
+    if (backendRes?.success === false || !backendRes?.data) {
+      throw new Error(backendRes?.message || 'Could not update product group');
+    }
     const local = loadStockCollection('product-groups');
-    const updated = local.map((g) => (String(g.id) === String(id) ? { ...g, ...data, updatedAt: new Date().toISOString() } : g));
+    const updated = [backendRes.data, ...local.filter(g => String(g.id) !== String(id) && String(g.id) !== String(backendRes.data.id))];
     saveStockCollection('product-groups', updated);
-    return { success: true, data: updated.find((g) => String(g.id) === String(id)) };
+    return backendRes;
   },
 
   delete: async (id) => {
-    try {
-      await request(`/admin/product-groups/${id}`, { method: 'DELETE' });
-    } catch {}
+    const response = await request(`/admin/product-groups/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (response?.success === false) {
+      throw new Error(response.message || 'Could not delete product group');
+    }
     const local = loadStockCollection('product-groups');
     const updated = local.filter((g) => String(g.id) !== String(id));
     saveStockCollection('product-groups', updated);
@@ -352,59 +338,32 @@ export const adminProductGroupAPI = {
 // Full category CRUD against /api/admin/categories (ROLE_ADMIN) with robust local persistence.
 export const adminCategoryAPI = {
   getAll: async (params) => {
-    let filterType = null;
-    let activeOnly = false;
-    if (typeof params === 'string') {
-      filterType = params.trim().toUpperCase();
-    } else if (params && typeof params === 'object') {
-      if (params.type) filterType = String(params.type).trim().toUpperCase();
-      if (params.categoryType) filterType = String(params.categoryType).trim().toUpperCase();
-      if (params.activeOnly !== undefined) activeOnly = Boolean(params.activeOnly);
-    }
-
-    const local = loadStockCategories();
+    const filterType = (typeof params === 'string' ? params : params?.type || params?.categoryType || '').trim().toUpperCase();
+    const activeOnly = typeof params === 'object' && Boolean(params?.activeOnly);
+    let categories;
     try {
-      const queryParams = new URLSearchParams();
-      if (filterType && filterType !== 'ALL') queryParams.set('type', filterType);
-      if (activeOnly) queryParams.set('activeOnly', 'true');
-      const qs = queryParams.toString() ? `?${queryParams.toString()}` : '';
-
-      const res = await request(`/admin/categories${qs}`);
-      if (res && Array.isArray(res.data)) {
-        const normalizedBackend = res.data.map((c) => ({
-          ...c,
-          categoryType: (c.categoryType || c.type || 'PRODUCT').toUpperCase(),
-          type: (c.categoryType || c.type || 'PRODUCT').toUpperCase(),
-        }));
-
-        const backendDesc = new Set(normalizedBackend.map((c) => (c.description || '').trim().toLowerCase()));
-        const missing = local.filter((c) => c.description && !backendDesc.has(c.description.trim().toLowerCase()));
-        const merged = [...normalizedBackend, ...missing];
-        syncStockCategories(merged);
-
-        let filtered = merged;
-        if (filterType && filterType !== 'ALL') {
-          filtered = filtered.filter((c) => (c.categoryType || c.type || 'PRODUCT').toUpperCase() === filterType);
-        }
-        if (activeOnly) {
-          filtered = filtered.filter((c) => c.active !== false);
-        }
-        return { ...res, data: filtered };
+      // Cache the complete server list; filtered results must not revive stale rows.
+      const response = await request('/admin/categories');
+      if (response?.success === false || !Array.isArray(response?.data)) {
+        throw new Error(response?.message || 'Could not load categories');
       }
-    } catch {}
-
-    let filtered = local.map((c) => ({
-      ...c,
-      categoryType: (c.categoryType || c.type || 'PRODUCT').toUpperCase(),
-      type: (c.categoryType || c.type || 'PRODUCT').toUpperCase(),
-    }));
-    if (filterType && filterType !== 'ALL') {
-      filtered = filtered.filter((c) => (c.categoryType || c.type || 'PRODUCT').toUpperCase() === filterType);
+      categories = response.data.map(category => ({
+        ...category,
+        categoryType: (category.categoryType || category.type || 'PRODUCT').toUpperCase(),
+        type: (category.categoryType || category.type || 'PRODUCT').toUpperCase(),
+      }));
+      // Reads do not dispatch stock_categories_updated: that event triggers refresh.
+      saveStockCollection('categories', categories);
+    } catch {
+      categories = loadStockCategories().map(category => ({
+        ...category,
+        categoryType: (category.categoryType || category.type || 'PRODUCT').toUpperCase(),
+        type: (category.categoryType || category.type || 'PRODUCT').toUpperCase(),
+      }));
     }
-    if (activeOnly) {
-      filtered = filtered.filter((c) => c.active !== false);
-    }
-    return { success: true, data: filtered };
+    return { success: true, data: categories.filter(category =>
+      (!filterType || filterType === 'ALL' || category.categoryType === filterType) &&
+      (!activeOnly || category.active !== false)) };
   },
 
   getById: async (id) => {
@@ -435,89 +394,31 @@ export const adminCategoryAPI = {
 
   create: async (data) => {
     const assignedType = (data.categoryType || data.type || 'PRODUCT').toUpperCase();
-    const payload = {
-      ...data,
-      categoryType: assignedType,
-      type: assignedType,
-    };
-
-    let backendRes = null;
-    try {
-      backendRes = await request('/admin/categories', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-    } catch {}
-
-    const local = loadStockCategories();
-    const nextSeq = local.length + 1;
-    const newCat = {
-      id: backendRes?.data?.id || `cat-${Date.now()}-${nextSeq}`,
-      code: data.code || `CT-${String(nextSeq).padStart(4, '0')}`,
-      description: data.description || '',
-      nameKh: data.nameKh || data.description || '',
-      categoryType: assignedType,
-      type: assignedType,
-      active: data.active !== false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      ...backendRes?.data,
-    };
-
-    const updated = [newCat, ...local];
-    syncStockCategories(updated);
-    return { success: true, data: newCat };
+    const response = await request('/admin/categories', {
+      method: 'POST', body: JSON.stringify({ ...data, categoryType: assignedType, type: assignedType }),
+    });
+    if (response?.success === false || !response?.data?.id) throw new Error(response?.message || 'Could not create category');
+    const item = { ...response.data, categoryType: response.data.categoryType || assignedType, type: response.data.categoryType || assignedType };
+    syncStockCategories([item, ...loadStockCategories().filter(category => String(category.id) !== String(item.id))]);
+    return { ...response, data: item };
   },
 
   update: async (id, data) => {
     const assignedType = (data.categoryType || data.type || 'PRODUCT').toUpperCase();
-    const payload = {
-      ...data,
-      categoryType: assignedType,
-      type: assignedType,
-    };
-
-    let backendRes = null;
-    try {
-      backendRes = await request(`/admin/categories/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-    } catch {}
-
-    const local = loadStockCategories();
-    const updated = local.map((c) => {
-      if (String(c.id) === String(id)) {
-        const targetType = (data.categoryType || data.type || c.categoryType || c.type || 'PRODUCT').toUpperCase();
-        return {
-          ...c,
-          ...data,
-          code: data.code || c.code,
-          description: data.description || c.description,
-          nameKh: data.nameKh || c.nameKh,
-          categoryType: targetType,
-          type: targetType,
-          active: data.active !== undefined ? data.active : c.active,
-          updatedAt: new Date().toISOString(),
-          ...backendRes?.data,
-        };
-      }
-      return c;
+    const response = await request('/admin/categories/' + encodeURIComponent(id), {
+      method: 'PUT', body: JSON.stringify({ ...data, categoryType: assignedType, type: assignedType }),
     });
-
-    syncStockCategories(updated);
-    return { success: true, data: updated.find((c) => String(c.id) === String(id)) };
+    if (response?.success === false || !response?.data?.id) throw new Error(response?.message || 'Could not update category');
+    const item = { ...response.data, categoryType: response.data.categoryType || assignedType, type: response.data.categoryType || assignedType };
+    syncStockCategories([item, ...loadStockCategories().filter(category => String(category.id) !== String(id) && String(category.id) !== String(item.id))]);
+    return { ...response, data: item };
   },
 
   delete: async (id) => {
-    try {
-      await request(`/admin/categories/${id}`, { method: 'DELETE' });
-    } catch {}
-
-    const local = loadStockCategories();
-    const updated = local.filter((c) => String(c.id) !== String(id));
-    syncStockCategories(updated);
-    return { success: true, data: null };
+    const response = await request('/admin/categories/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (response?.success === false) throw new Error(response.message || 'Could not delete category');
+    syncStockCategories(loadStockCategories().filter(category => String(category.id) !== String(id)));
+    return response;
   },
 
   /**
@@ -629,7 +530,8 @@ export function syncLocationCodeToPlanogramDb(loc) {
     }
 
     // Check or add Floor (Bay / Level)
-    let bayCode = (targetArea === 'STOCK_ROOM'
+    const workbookCode = targetArea === 'STORE' ? mainStoreCode(cleanCode, loc) : null;
+    let bayCode = workbookCode?.bayCode || (targetArea === 'STOCK_ROOM'
       ? (loc.bay || loc.block || loc.shelf || '')
       : (loc.shelf || loc.bay || loc.block || '')
     ).trim().toUpperCase();
@@ -698,7 +600,7 @@ export function syncLocationCodeToPlanogramDb(loc) {
         locationCode: blockCode,
         barcode: loc.barcode || blockCode,
         cell: loc.shelf || loc.cell || 'S01',
-        position: loc.position || 'P01',
+        position: workbookCode ? '' : loc.position || 'P01',
         categoryDesc: loc.categoryDesc || '',
         categoryEn: loc.categoryEn || loc.categoryDesc || '',
         categoryKm: loc.categoryKm || '',
@@ -719,7 +621,7 @@ export function syncLocationCodeToPlanogramDb(loc) {
       block.floorId = floor.id;
       block.area = targetArea;
       block.cell = loc.shelf || loc.cell || block.cell;
-      block.position = loc.position || block.position;
+      block.position = workbookCode ? '' : loc.position || block.position;
       block.categoryDesc = loc.categoryDesc || block.categoryDesc;
       block.categoryEn = loc.categoryEn || block.categoryEn;
       block.categoryKm = loc.categoryKm || block.categoryKm;
@@ -780,8 +682,7 @@ export function syncLocationCodeToPlanogramDb(loc) {
       db.locationCodes.unshift(loc);
     }
 
-    localStorage.setItem('store-mapping-db-v2', JSON.stringify(db));
-    localStorage.setItem('store_mapping_db', JSON.stringify(db));
+    saveMappingCache(db);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('store_mapping_db_updated', { detail: db }));
       window.dispatchEvent(new Event('storage'));
@@ -809,19 +710,31 @@ export const loadStockLocationCodes = () => {
   return [];
 };
 
-function removeLocationFromPlanogram(id) {
-  const item = loadStockLocationCodes().find(loc => String(loc.id) === String(id) || String(loc.code) === String(id));
-  if (!item) return;
+function removeLocationsFromPlanogram(locationIds) {
+  const targets = new Set(locationIds.map(String));
+  const items = loadStockLocationCodes().filter(loc => targets.has(String(loc.id)) || targets.has(String(loc.code)));
+  if (!items.length) return;
   const raw = localStorage.getItem('store-mapping-db-v2') || localStorage.getItem('store_mapping_db');
   if (!raw) return;
   const db = JSON.parse(raw);
-  const ids = new Set((db.blocks || []).filter(block => block.id === item.blockId || block.code === item.code || block.locationCode === item.code).map(block => block.id));
+  const codes = new Set(items.map(item => item.code).filter(Boolean));
+  const blockIds = new Set(items.map(item => item.blockId).filter(Boolean));
+  const itemIds = new Set(items.map(item => item.id).filter(id => id != null));
+  const ids = new Set((db.blocks || []).filter(block => blockIds.has(block.id) || codes.has(block.code) || codes.has(block.locationCode)).map(block => block.id));
   db.blocks = (db.blocks || []).filter(block => !ids.has(block.id));
-  db.locationCodes = (db.locationCodes || []).filter(loc => loc.id !== item.id && loc.code !== item.code);
+  db.locationCodes = (db.locationCodes || []).filter(loc => !itemIds.has(loc.id) && !codes.has(loc.code));
   db.mappings = (db.mappings || []).filter(mapping => !ids.has(mapping.blockId) && !ids.has(mapping.stockBlockId) && !ids.has(mapping.storeBlockId));
-  localStorage.setItem('store-mapping-db-v2', JSON.stringify(db));
-  localStorage.setItem('store_mapping_db', JSON.stringify(db));
+  saveMappingCache(db);
   window.dispatchEvent(new CustomEvent('store_mapping_db_updated', { detail: db }));
+}
+const removeLocationFromPlanogram = id => removeLocationsFromPlanogram([id]);
+
+function commitDeletedLocations(ids) {
+  removeLocationsFromPlanogram(ids);
+  const targets = new Set(ids.map(String));
+  const updated = loadStockLocationCodes().filter(item => !targets.has(String(item.id)) && !targets.has(String(item.code)));
+  saveStockCollection('location-codes', updated);
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('stock_locations_updated', { detail: updated }));
 }
 
 export const adminLocationCodeAPI = {
@@ -914,7 +827,7 @@ export const adminLocationCodeAPI = {
       block: data.bay || data.block || 'B01',
       shelf: data.shelf || data.cell || 'S01',
       cell: data.shelf || data.cell || 'S01',
-      position: (data.position || 'P01').trim().toUpperCase(),
+      position: mainStoreCode(cleanCode, data) ? '' : (data.position || 'P01').trim().toUpperCase(),
       categoryDesc: data.categoryDesc || '',
       categoryEn: data.categoryEn || data.categoryDesc || '',
       categoryKm: data.categoryKm || '',
@@ -1058,8 +971,7 @@ export const adminLocationCodeAPI = {
           db.locationCodes.unshift(loc);
         }
       }
-      localStorage.setItem('store-mapping-db-v2', JSON.stringify(db));
-      localStorage.setItem('store_mapping_db', JSON.stringify(db));
+      saveMappingCache(db);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('store_mapping_db_updated', { detail: db }));
       }
@@ -1129,19 +1041,46 @@ export const adminLocationCodeAPI = {
     return { success: true, data: saved };
   },
 
-  delete: async (id) => {
-    const response = await request(`/locations/${id}`, { method: 'DELETE' });
-    if (response?.success === false) throw new Error(response.message || 'Location deletion failed');
-    removeLocationFromPlanogram(id);
-
-    const local = loadStockLocationCodes();
-    const updated = local.filter((item) => String(item.id) !== String(id) && String(item.code) !== String(id));
-    saveStockCollection('location-codes', updated);
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('stock_locations_updated', { detail: updated }));
+  delete: async (id, { deferLocal = false } = {}) => {
+    let message = 'Location deleted.';
+    try {
+      const response = await request(`/locations/${id}`, { method: 'DELETE' });
+      if (response?.success === false) throw new Error(response.message || 'Location deletion failed');
+      message = response.message || message;
+    } catch (error) {
+      if (/violates.*foreign key|stock_on_hand_location_id_fkey|location_code_registry.*RESTRICT/is.test(error.message || '')) {
+        throw new Error('This location still has stock records or transaction history. Move or adjust its stock first. If it has history, mark it inactive instead of deleting it.');
+      }
+      // A previous server delete may have succeeded before a local cache write
+      // failed. Only reconcile a retry after the server confirms the ID is gone.
+      if (!/location not found/i.test(error.message || '')) throw error;
+      const snapshot = await request('/locations');
+      if (snapshot?.success === false || !Array.isArray(snapshot?.data) || snapshot.data.some(item => [item.id, item.code, item.fullCode].some(value => value != null && String(value) === String(id)))) throw error;
     }
-    return { success: true, data: null };
+    if (!deferLocal) commitDeletedLocations([id]);
+    return { success: true, data: null, message };
+  },
+
+  deleteMany: async (ids, onProgress = () => {}) => {
+    const targets = [...new Set(ids.map(String))];
+    const completed = [];
+    let error = '';
+    const notices = [];
+    try {
+      for (const id of targets) {
+        const response = await adminLocationCodeAPI.delete(id, { deferLocal: true });
+        if (response.message?.includes('automatically transferred')) notices.push(response.message);
+        completed.push(id);
+        onProgress(completed.length, targets.length);
+      }
+    } catch (err) { error = err.message || 'Could not delete location.'; }
+    // Reconcile once, including successes before a failure. Never retry IDs
+    // whose server deletions have already succeeded.
+    if (completed.length) {
+      try { commitDeletedLocations(completed); }
+      catch (err) { error = [error, 'Server deletion succeeded, but the local cache could not update: ' + err.message].filter(Boolean).join(' '); }
+    }
+    return { completed, error, notice: notices.join('\n') };
   },
 
   resetByArea: async (area = 'ALL') => {
@@ -1210,8 +1149,7 @@ export const adminLocationCodeAPI = {
           db.mappings = [];
           db.locationCodes = [];
         }
-        localStorage.setItem('store-mapping-db-v2', JSON.stringify(db));
-        localStorage.setItem('store_mapping_db', JSON.stringify(db));
+        saveMappingCache(db);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('store_mapping_db_updated', { detail: db }));
         }
@@ -3235,6 +3173,7 @@ export const dualDisplayAPI = {
 
 // ===== STOCK & MOVEMENT LEDGER API (Phase 1) =====
 export const stockAPI = {
+  deductBatch: (data, writeOff = false) => request(`/stock/deduct/batch?writeOff=${writeOff}`, { method: 'POST', body: JSON.stringify(data) }),
   deduct: data => request('/stock/deduct', { method: 'POST', body: JSON.stringify(data) }),
   // Query stock on hand per location: GET /api/stock?productId=...&locationId=...&page=...&size=...
   getOnHand: (params = {}) => {

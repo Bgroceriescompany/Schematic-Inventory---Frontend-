@@ -48,6 +48,11 @@
 }
 
 /* Custom scrollbars */
+.rar-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; padding: 12px 0; }
+.rar-pagination-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.rar-pagination-controls .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Custom scrollbars */
 .rar-scrollbar::-webkit-scrollbar {
   height: 6px;
   width: 6px;

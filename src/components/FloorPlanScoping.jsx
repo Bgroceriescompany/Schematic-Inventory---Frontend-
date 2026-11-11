@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SearchBox } from './ui';
 import {
@@ -1050,9 +1051,9 @@ export default function FloorPlanScoping() {
                     <button
                       className="scope-area-del"
                       title={t('scope.removeArea')}
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (window.confirm(`Delete scope area "${area.label}"?`)) {
+                        if ((await requestDeleteConfirmation(`Delete scope area "${area.label}"?`))) {
                           setAreas((prev) => prev.filter((a) => a.id !== area.id));
                         }
                       }}
@@ -1417,8 +1418,9 @@ export default function FloorPlanScoping() {
                     <button
                       className="btn small danger ghost"
                       style={{ marginTop: 12 }}
-                      onClick={() => {
+                      onClick={async () => {
                         if (activePinInfo.mapping) {
+                          if (!(await requestDeleteConfirmation(`Delete mapping "${activePinInfo.mapping.code}"?`))) return;
                           act((d) => deleteMapping(d, activePinInfo.mapping.id));
                           setFeedback({
                             kind: 'success',
@@ -1497,8 +1499,8 @@ export default function FloorPlanScoping() {
             <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
               <button
                 className="btn small danger"
-                onClick={() => {
-                  if (window.confirm('Remove this scope pin from the floor plan?')) {
+                onClick={async () => {
+                  if ((await requestDeleteConfirmation('Remove this scope pin from the floor plan?'))) {
                     setPins((prev) => prev.filter((p) => p.id !== activePin.id));
                     setActivePinId(null);
                   }

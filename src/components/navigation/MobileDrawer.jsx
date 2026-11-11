@@ -6,6 +6,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import Logo1 from '../../assets/Logo1.png';
+import { useLogoVisibility } from '../../hooks/useLogoVisibility';
 import { ThemeToggle } from '../../mapping/theme';
 
 export default function MobileDrawer({
@@ -26,6 +27,7 @@ export default function MobileDrawer({
   onLogout,
   t,
 }) {
+  const { logoHidden } = useLogoVisibility();
   if (!isOpen) return null;
 
   return (
@@ -40,11 +42,22 @@ export default function MobileDrawer({
       >
         {/* Drawer Head */}
         <div className="mobile-drawer-head">
-          <div className="mobile-drawer-brand">
+          {!logoHidden && <div className="mobile-drawer-brand"
+            role="button" tabIndex={0} style={{ cursor: 'pointer' }}
+            title={t('nav.dashboard') || 'Dashboard'}
+            aria-label={t('nav.dashboard') || 'Dashboard'}
+            onClick={() => { onSelectTab('dashboard'); onClose(); }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onSelectTab('dashboard');
+                onClose();
+              }
+            }}>
             <div className="brand-logo-frame medium">
               <img src={Logo1} alt="B'Groceries" className="brand-logo-img" />
             </div>
-          </div>
+          </div>}
           <button
             type="button"
             className="btn-close"

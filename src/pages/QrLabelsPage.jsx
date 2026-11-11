@@ -7,6 +7,7 @@ import { useLang } from '../mapping/i18n';
 import { useStore } from '../mapping/store';
 import { useRoles } from '../mapping/roles';
 import { useAuth } from '../mapping/auth';
+import { labelAreaPermission, canPrintLabelAreas } from '../utils/labelAreaAccess';
 import { Barcode } from '../utils/barcodeGenerator';
 import { extractPlanogramFacets, parseLocationCode } from '../utils/planogramData';
 
@@ -35,10 +36,13 @@ export default function QrLabelsPage() {
   const { db, globalSearchQuery, setGlobalSearchQuery } = useStore();
   const { t, pick } = useLang();
   const { user } = useAuth();
-  const { canModifyModule, isRoleAdmin } = useRoles();
-  const canPrintLabels = isRoleAdmin(user?.role) || canModifyModule(user?.role, 'labels');
-
-  const [area, setArea] = useState('STORE');
+  const { getRolePermission, isRoleAdmin } = useRoles();
+  const permission = (module, feature) => getRolePermission(user?.role, module, feature);
+  const isAdmin = isRoleAdmin(user?.role);
+  const visibleAreas = AREA_OPTIONS.filter(opt => ['READ', 'MODIFY'].includes(labelAreaPermission(opt.key, permission, isAdmin)));
+  const [selectedArea, setArea] = useState('STORE');
+  const area = visibleAreas.some(opt => opt.key === selectedArea) ? selectedArea : visibleAreas[0]?.key;
+  const canPrintLabels = labelAreaPermission(area, permission, isAdmin) === 'MODIFY';
   const [query, setQuery] = useState('');
   const printRef = useRef(null);
 
@@ -93,7 +97,7 @@ export default function QrLabelsPage() {
     setSelectedIds(null);
   };
 
-  const allAreaBlocks = useMemo(() => blocksOfArea(db, area), [db, area]);
+  const allAreaBlocks = useMemo(() => area ? blocksOfArea(db, area) : [], [db, area]);
   const areaCounts = useMemo(
     () => Object.fromEntries(AREA_OPTIONS.map((o) => [o.key, blocksOfArea(db, o.key).length])),
     [db]
@@ -106,7 +110,7 @@ export default function QrLabelsPage() {
 
     return allAreaBlocks.filter((b) => {
       const code = b.code || blockCode(db, b) || '';
-      const parsed = parseLocationCode(code);
+      const parsed = parseLocationCode(code, b);
       const prod = db.products.find((x) => x.id === b.productId);
       const mapping = db.mappings.find((m) => m.storeBlockId === b.id || m.stockBlockId === b.id);
 
@@ -197,6 +201,7 @@ export default function QrLabelsPage() {
   // Opens a new window with ONLY the labels — no sidebar, topbar, or any app UI.
   // This completely solves the "sidebar showing in print preview" issue.
   const handlePrint = () => {
+    if (!canPrintLabels || !canPrintLabelAreas(labelsToPrint.map(b => blockArea(db, b)), permission, isAdmin)) return;
     if (!printRef.current || labelsToPrint.length === 0) return;
 
     const thermal = paperSize === 'thermal';
@@ -335,7 +340,7 @@ export default function QrLabelsPage() {
   const renderLabel = (b, index) => {
     const selected = isSelected(b.id);
     const code = b.code || blockCode(db, b);
-    const parsed = parseLocationCode(code);
+    const parsed = parseLocationCode(code, b);
     const p = db.products.find((x) => x.id === b.productId);
     const m = db.mappings.find((x) => x.storeBlockId === b.id || x.stockBlockId === b.id);
     const a = blockArea(db, b);
@@ -808,7 +813,7 @@ export default function QrLabelsPage() {
           marginBottom: '0.75rem',
         }}
       >
-        {AREA_OPTIONS.map((opt) => {
+        {visibleAreas.map((opt) => {
           const active = area === opt.key;
           const count = areaCounts[opt.key] || 0;
           return (

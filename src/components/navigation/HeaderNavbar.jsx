@@ -14,6 +14,8 @@ import {
   ScanLine,
 } from 'lucide-react';
 import Logo1 from '../../assets/Logo1.png';
+import DashboardClock from '../DashboardClock';
+import { useLogoVisibility } from '../../hooks/useLogoVisibility';
 import { ThemeToggle } from '../../mapping/theme';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -38,28 +40,32 @@ export default function HeaderNavbar({
   t,
 }) {
   const { theme } = useTheme();
+  const { logoHidden } = useLogoVisibility();
 
   return (
     <header className={`topbar no-print ${navLayout === 'sidebar' ? 'desktop-hide-sidebar' : ''}`}>
       <div className="topbar-inner">
         {/* Brand Logo & Home Trigger */}
-        <div
+        {!logoHidden && <div
           className="topbar-brand"
-          onClick={() => onSelectTab('locations')}
+          onClick={() => onSelectTab('dashboard')}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              onSelectTab('locations');
+              onSelectTab('dashboard');
             }
           }}
           role="button"
           tabIndex={0}
-          title={t('app.subtitle') || "B'Groceries Store Mapping & Refill System"}
+          title={t('nav.dashboard') || 'Dashboard'}
+          aria-label={t('nav.dashboard') || 'Dashboard'}
         >
           <div className="brand-logo-frame">
             <img src={Logo1} alt="B'Groceries" className="brand-logo-img" />
           </div>
-        </div>
+        </div>}
+
+        <DashboardClock isKh={lang === 'kh' || lang === 'km'} compact className="header-live-clock" />
 
         {/* Desktop Navigation Tabs */}
         <nav className="topbar-nav hide-on-mobile">

@@ -1,3 +1,4 @@
+import { mainStoreCode } from './mainStoreCode';
 import { readImportWorkbook } from './excelImport';
 import { resolveLocationConnections } from './locationConnections';
 import { locationArea } from './locationArea';
@@ -106,7 +107,7 @@ export function extractPlanogramFacets(blocks = []) {
   const posCount = new Map();
 
   for (const b of blocks) {
-    const parsed = parseLocationCode(b.code || '');
+    const parsed = parseLocationCode(b.code || '', b);
     if (!parsed || !parsed.isValid) continue;
 
     const cat = parsed.category.toUpperCase();
@@ -189,9 +190,27 @@ export function extractPlanogramFacets(blocks = []) {
  * 6. S01:  Cell (Shelf tier / floor level)
  * 7. P01:  Position (Item count from left to right)
  */
-export function parseLocationCode(code) {
+export function parseLocationCode(code, record = {}) {
   if (!code || typeof code !== 'string') return null;
   const trimmed = code.trim();
+  const main = mainStoreCode(trimmed, record);
+  if (main) {
+    const category = record.zone || 'STORE';
+    const categoryEn = record.categoryEn || record.categoryDesc || '';
+    const categoryKm = record.categoryKm || '';
+    return {
+      isValid: true, isStock: false, isMainStoreWorkbook: true, raw: trimmed,
+      store: record.store || 'BG01', category, categoryInfo: getCategoryInfo(category),
+      round: main.fixture, side: main.face, sideNameEn: main.face, sideNameKm: main.face,
+      block: main.bayCode, cell: main.level, position: '',
+      shelfEnd: main.bayCode, cellInShelfEnd: main.level, positionFromLeft: '',
+      categoryEn, categoryKm, categoryDesc: record.categoryDesc || [categoryEn, categoryKm].filter(Boolean).join(' / '),
+      zoneNameEn: record.zoneName || '', zoneNameKm: record.zoneNameKm || '',
+      barcode: record.barcode || trimmed,
+      summaryEn: `Fixture ${main.fixture} • Face ${main.face} • Bay ${main.bay} • Level ${main.level}`,
+      summaryKm: `លេខទូ ${main.fixture} • ខាង ${main.face} • ផ្នែក ${main.bay} • កម្រិត ${main.level}`,
+    };
+  }
   const rawItem = RAW_CODE_MAP.get(trimmed);
   const parts = trimmed.split('-');
   if (parts.length >= 7) {

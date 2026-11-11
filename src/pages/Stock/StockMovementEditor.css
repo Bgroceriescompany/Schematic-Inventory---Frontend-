@@ -1,0 +1,17 @@
+/* Scoped stock editors: stable control widths despite shared form styles. */
+.transfer-selection { padding: 20px !important; overflow: hidden; }
+.transfer-selection > div:first-child { gap: 16px; }
+.transfer-selection > p { opacity: .7; line-height: 1.6; margin-bottom: 18px; }
+.transfer-selection-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.transfer-selection-table th { padding: 12px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .75; text-align: right; }
+.transfer-selection-table td { padding: 16px !important; vertical-align: middle; text-align: right; border-top: 1px solid #8295b52b; }
+.transfer-selection-table th:first-child, .transfer-selection-table td:first-child { width: 27%; text-align: left; overflow-wrap: anywhere; }
+.transfer-selection-table th:nth-child(3), .transfer-selection-table td:nth-child(3) { width: 20%; text-align: center; }
+.transfer-selection-table th:last-child { width: 12%; }
+.transfer-selection-table td small { display: block; margin-top: 5px; font-size: 11px; }
+.transfer-selection-table input.transfer-selection-qty { display: inline-block !important; box-sizing: border-box; width: 112px !important; max-width: 100%; min-width: 0 !important; height: 42px; margin: 0 !important; text-align: center; font-weight: 700; }
+.transfer-selection-table input[aria-invalid="true"] { border-color: #f87171; background: #f8717110; }
+.transfer-selection-table td:last-child button, .transfer-selection > div:first-child button { padding: 7px 10px; border: 1px solid #8295b540; border-radius: 8px; font-size: 12px; white-space: nowrap; }
+.transfer-selection-table td:last-child button:hover { border-color: #f87171; color: #f87171; }
+@media (max-width: 640px) { .transfer-selection { padding: 12px !important; } }
+.transfer-product-section { scroll-margin-top:100px; display:grid; gap:14px; }

@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { useCallback, useEffect, useState } from 'react'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
@@ -222,7 +223,7 @@ export const ProductGroups = () => {
   }
 
   const removeItem = async (item) => {
-    if (!window.confirm(t('deleteConfirm', lang))) return
+    if (!(await requestDeleteConfirmation(t('deleteConfirm', lang)))) return
     try {
       await adminProductGroupAPI.delete(item.id)
       refresh()

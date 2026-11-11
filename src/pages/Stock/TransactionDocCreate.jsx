@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { outletStockProducts } from '../../utils/outletStock';
 import { loadAllLocationStock } from '../../utils/productLocationStock';
 import { useEffect, useRef, useState } from 'react'
@@ -181,7 +182,7 @@ export const TransactionDocCreate = ({ sectionKey, products, onCreated, onClose 
   const patchLine = (i, patch) =>
     setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
-  const removeLine = (i) => setLines(lines.filter((_, j) => j !== i))
+  const removeLine = async (i) => { if (!(await requestDeleteConfirmation("Remove this product line from the document?"))) return; return setLines(lines.filter((_, j) => j !== i)); }
 
   const lineDiff = (l) => (Number(l.counted) || 0) - (Number(l.onHand) || 0)
   // line cost = qty × unit cost for issues; counted-value change for adjustments

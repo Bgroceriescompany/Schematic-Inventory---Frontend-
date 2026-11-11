@@ -7,6 +7,8 @@ import {
   MapPin,
 } from 'lucide-react';
 import Logo1 from '../../assets/Logo1.png';
+import DashboardClock from '../DashboardClock';
+import { useLogoVisibility } from '../../hooks/useLogoVisibility';
 import { ThemeToggle } from '../../mapping/theme';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -32,6 +34,7 @@ export default function Sidebar({
   t,
 }) {
   const { theme } = useTheme();
+  const { logoHidden } = useLogoVisibility();
 
   return (
     <>
@@ -42,25 +45,26 @@ export default function Sidebar({
       >
         {/* Sidebar Header with Brand & Collapse Trigger */}
         <div className="sidebar-header">
-          <div
+          {!logoHidden && <div
             className="sidebar-brand-card"
-            onClick={() => onSelectTab('locations')}
+            onClick={() => onSelectTab('dashboard')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                onSelectTab('locations');
+                onSelectTab('dashboard');
               }
             }}
             role="button"
             tabIndex={0}
-            title={t('app.subtitle') || "B'Groceries Store Mapping"}
+            title={t('nav.dashboard') || 'Dashboard'}
+            aria-label={t('nav.dashboard') || 'Dashboard'}
           >
             <div className="sidebar-brand-top">
               <div className="brand-logo-frame large">
                 <img src={Logo1} alt="B'Groceries" className="brand-logo-img" />
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Sidebar collapse/expand toggle button */}
           <button
@@ -159,6 +163,7 @@ export default function Sidebar({
 
         {/* Sidebar Footer with Status, User & Controls */}
         <div className="sidebar-footer flex flex-col gap-2 p-3 mt-auto border-t">
+          <DashboardClock isKh={lang === 'kh' || lang === 'km'} compact={sidebarCollapsed} className="sidebar-live-clock" />
           {!sidebarCollapsed && (
             <div
               className="sidebar-status-indicator"

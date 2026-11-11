@@ -1,3 +1,9 @@
+import { mainStoreCode } from '../../utils/mainStoreCode';
+import { mainStoreTemplateForm, workbookLocationCode, validateMainStoreCode } from '../../utils/mainStoreLocationForm';
+import SearchableFilterSelect from '../../components/SearchableFilterSelect';
+import { locationArea } from '../../utils/locationArea';
+import { useLocationDeletion } from '../../hooks/useLocationDeletion';
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { readImportBuffer } from '../../utils/excelImport';
 import { useStockAccess } from '../../mapping/useStockAccess'
 import { saveLinkedLocation } from '../../services/locationAssignment'
@@ -8,7 +14,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
 import { adminCategoryAPI, adminLocationCodeAPI } from '../../../api/api'
-import { SectionShell, Field, TextInput, SelectInput, PrimaryButton, GhostButton, Modal, Pill, ConfirmModal } from './stockUI'
+import { SectionShell, Field, TextInput, SelectInput, PrimaryButton, GhostButton, Modal, Pill } from './stockUI'
 import locationIcon from '../../../assets/icon/3dicons-location-dynamic-color.png'
 import * as XLSX from 'xlsx'
 import {
@@ -323,6 +329,7 @@ const EMPTY_FORM = {
 }
 
 export function buildStandardLocationCode(f) {
+  if (f.codeFormat === 'workbook' && f.area === 'STORE') return workbookLocationCode(f)
   const s = (f.store || 'BG01').trim().toUpperCase()
   const z = (f.zone === 'OTHER' ? (f.customZone || 'GEN') : (f.zone || 'GRC')).trim().toUpperCase()
   const a = (f.aisle || 'A01').trim().toUpperCase()
@@ -353,8 +360,6 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
 
 
   const [items, setItems] = useState([])
-  const [pendingDelete, setPendingDelete] = useState(null)
-  const [deleting, setDeleting] = useState(false)
   const [loadError, setLoadError] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -393,6 +398,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   const [selectedRack, setSelectedRack] = useState('all')
   const [showResetModal, setShowResetModal] = useState(false)
   const [isSavingLocation, setIsSavingLocation] = useState(false)
+  const saveLocationInFlight = useRef(false)
   const [saveSuccessInfo, setSaveSuccessInfo] = useState(null)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [scannerTarget, setScannerTarget] = useState('STORE') // 'STORE' | 'STOCK_ROOM' | 'FILTER_STORE' | 'FILTER_STOCK'
@@ -491,21 +497,8 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   const refresh = useCallback(() => {
     console.log('🔄 Refreshing location codes...')
 
-    // First, try to sync from main Locations module (planogram database)
-    try {
-      const synced = adminLocationCodeAPI.syncFromPlanogram()
-      console.log('✅ Synced location codes from Locations module:', synced?.length || 0)
-
-      if (synced && synced.length > 0) {
-        console.log('  → Store locations:', synced.filter(l => l.area === 'STORE' || !l.area || l.code?.startsWith('BG')).length)
-        console.log('  → Stock room locations:', synced.filter(l => l.area === 'STOCK_ROOM' || l.code?.startsWith('SR-') || l.code?.startsWith('R')).length)
-      }
-    } catch (err) {
-      console.error('⚠️ Sync failed:', err)
-    }
-
-    // Then load all location codes (will include synced data)
-    adminLocationCodeAPI.getAll()
+    // Read the server without emitting another sync event from a refresh.
+    return adminLocationCodeAPI.getAll()
       .then((res) => {
         const locations = Array.isArray(res?.data) ? res.data : []
         console.log('📍 Loading location codes into Stock module:', locations.length)
@@ -565,7 +558,11 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
 
   useEffect(() => {
     refresh()
-    const handleSync = () => refresh()
+    const handleSync = event => {
+      const rows = Array.isArray(event?.detail) ? event.detail : event?.detail?.locationCodes;
+      if (Array.isArray(rows)) { setItems(rows); setLoadError(null); }
+      else refresh();
+    }
     window.addEventListener('stock_locations_updated', handleSync)
     window.addEventListener('store_mapping_db_updated', handleSync)
     window.addEventListener('storage', handleSync)
@@ -578,6 +575,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
 
   // Handle auto-open create modal if navigated from "Add Category / Zone"
   useEffect(() => {
+    if (items.length === 0 && !loadError) return
     const shouldOpenCreate =
       routerLocation.state?.openCreate ||
       sessionStorage.getItem('stock_target_action') === 'create'
@@ -595,12 +593,12 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
         ...EMPTY_FORM,
         area: targetArea === 'STOCK_ROOM' ? 'STOCK_ROOM' : 'STORE',
       }
-      initial.code = buildStandardLocationCode(initial)
-      initial.barcode = initial.code
+      if (initial.area === 'STORE') Object.assign(initial, mainStoreTemplateForm(items.find(item => locationArea(item) === 'STORE'), items, EMPTY_FORM))
+      else { initial.code = ''; initial.isAutoCode = false; initial.barcode = ''; }
       setForm(initial)
       setFormOpen(true)
     }
-  }, [routerLocation.state])
+  }, [routerLocation.state, items, loadError])
 
   // Recalculate auto-generated code when parts change if isAutoCode is true
   const handlePartChange = (field, val) => {
@@ -736,8 +734,8 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   }, [sortedStockRoomLocations, selectedRack])
 
   const locationFilterKey = JSON.stringify([areaFilter, statusFilter, query, searchBy])
-  const storePagination = useListPagination(mainStoreLocations, locationFilterKey)
-  const roomPagination = useListPagination(displayedStockRoomLocations, locationFilterKey + selectedRack)
+  const storePagination = useListPagination(mainStoreLocations, locationFilterKey, 20)
+  const roomPagination = useListPagination(displayedStockRoomLocations, locationFilterKey + selectedRack, 20)
 
 
 
@@ -768,9 +766,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   // Open add - Main Store
   const openAddMainStore = () => {
     if (!allow('STORE', 'create')) return
-    const initial = { ...EMPTY_FORM, area: 'STORE' }
-    initial.code = buildStandardLocationCode(initial)
-    initial.barcode = initial.code
+    const initial = mainStoreTemplateForm(items.find(item => locationArea(item) === 'STORE'), items, EMPTY_FORM)
     setForm(initial)
     setFormOpen(true)
   }
@@ -793,12 +789,16 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   // Open edit
   const openEdit = (item) => {
     if (!allow(item.area || 'STORE', 'edit')) return
-    const isMatchingAuto = item.code === buildStandardLocationCode(item)
+    const workbook = mainStoreCode(item.code || item.fullCode, item)
+    const isMatchingAuto = !!workbook || item.code === buildStandardLocationCode(item)
     const linkedStoreList = parseLinkedLocations(
       item.linkedStoreLocations || item.linkedStoreLocation || item.linkedStore
     )
     setForm({
       id: item.id,
+      codeFormat: workbook ? 'workbook' : 'standard',
+      bayWidth: (item.code || item.fullCode || '').match(/-[A-C](\d+)/)?.[1].length || 1,
+      fixture: workbook?.fixture || '', face: workbook?.face || 'A', fixtureBay: Number(workbook?.bay || 1), level: workbook?.level || 'A',
       store: item.store || 'BG01',
       zone: item.zone || 'GRC',
       customZone: item.zone || '',
@@ -830,7 +830,10 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
   const saveForm = async (e) => {
     e.preventDefault(); if (!allow(form.area, form.id ? 'edit' : 'create')) return
     e.preventDefault()
-    const cleanCode = (form.code || buildStandardLocationCode(form)).trim()
+    if (saveLocationInFlight.current) return
+    let cleanCode = (form.code || buildStandardLocationCode(form)).trim().toUpperCase()
+    try { if (form.area === 'STORE') cleanCode = validateMainStoreCode(cleanCode, items, form.id) }
+    catch (error) { window.alert(error.message); return }
     if (!cleanCode) {
       window.alert(lang === 'kh' ? 'សូមបញ្ចូលកូដទីតាំង!' : 'Location Code cannot be empty!')
       return
@@ -882,13 +885,20 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
       status: form.active ? 'ACTIVE' : 'INACTIVE',
     }
 
+    const parsedStore = form.area === 'STORE' ? mainStoreCode(cleanCode, { area: 'STORE' }) : null
+    if (parsedStore) Object.assign(payload, { aisle: parsedStore.fixture, round: parsedStore.fixture,
+      side: parsedStore.face, bay: parsedStore.bayCode, block: parsedStore.bayCode,
+      shelf: parsedStore.level, cell: parsedStore.level, position: '' })
+    else if (form.area === 'STORE') {
+      const [store, zone, aisle, side, bay, shelf, position] = cleanCode.split('-')
+      Object.assign(payload, { store, zone, aisle, round: aisle, side, bay, block: bay, shelf, cell: shelf, position })
+    }
     try {
+      saveLocationInFlight.current = true
       setIsSavingLocation(true)
-      // Visual feedback: ensure spinner displays smoothly even if local save is near instantaneous
-      await Promise.all([
-        saveLinkedLocation({ ...payload, id: form.id }, items, adminLocationCodeAPI, canArea),
-        new Promise((resolve) => setTimeout(resolve, 500)),
-      ])
+      const currentItems = (await adminLocationCodeAPI.getAll()).data || items
+      if (form.area === 'STORE') validateMainStoreCode(cleanCode, currentItems, form.id)
+      await saveLinkedLocation({ ...payload, id: form.id }, currentItems, adminLocationCodeAPI, canArea)
 
       setFormOpen(false)
       refresh()
@@ -904,31 +914,20 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
     } catch (err) {
       window.alert(err.message || 'Error saving location code')
     } finally {
+      saveLocationInFlight.current = false
       setIsSavingLocation(false)
     }
   }
 
-  // Delete
-  const removeItem = (item) => {
-    if (deleting) return
-    if (!allow(item.area || 'STORE', 'delete')) return
-    if (!['STORE','STOCK_ROOM','WAREHOUSE'].every(a => canArea(a, 'link') && canArea(a, 'edit')) && (toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length || toLocationArray(item.linkedWarehouseLocations || item.linkedWarehouse).length || toLocationArray(item.linkedStoreLocations || item.linkedStoreLocation).length)) { window.alert('Deleting linked locations requires permission for the connected areas.'); return }
-    setPendingDelete(item)
-  }
-
-  const performDelete = async () => {
-    if (!pendingDelete || deleting) return
-    setDeleting(true)
-    try {
-      await adminLocationCodeAPI.delete(pendingDelete.id || pendingDelete.code)
-      setPendingDelete(null)
-      await refresh()
-    } catch (err) {
-      window.alert(err.message || 'Error deleting location code')
-    } finally {
-      setDeleting(false)
-    }
-  }
+  const deletion = useLocationDeletion({
+    items, filterKey: locationFilterKey + selectedRack, isKh,
+    canRemove: item => {
+      if (!canArea(locationArea(item), 'delete')) throw new Error('Your role cannot delete this location.');
+      if (!['STORE','STOCK_ROOM','WAREHOUSE'].every(a => canArea(a, 'link') && canArea(a, 'edit')) && (toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length || toLocationArray(item.linkedWarehouseLocations || item.linkedWarehouse).length || toLocationArray(item.linkedStoreLocations || item.linkedStoreLocation).length)) throw new Error('Deleting linked locations requires permission for the connected areas.');
+    },
+    remove: id => adminLocationCodeAPI.delete(id), removeMany: (ids, progress) => adminLocationCodeAPI.deleteMany(ids, progress), refresh,
+  });
+  const removeItem = item => deletion.requestRemove([item]);
 
   // Sync from Planogram
   const handleSyncFromPlanogram = () => {
@@ -960,7 +959,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
     const confirmMsg = isKh
       ? `តើអ្នកពិតជាចង់កំណត់ឡើងវិញ ឬលុបកូដទីតាំងហាងទាំងអស់ (${mainStoreLocations.length} ទីតាំង) មែនទេ? កូដទីតាំងឃ្លាំងស្តុកនឹងមិនត្រូវបានប៉ះពាល់ទេ។`
       : `Are you sure you want to reset all Main Store location codes (${mainStoreLocations.length} locations)? Stock Room locations will NOT be affected.`
-    if (!window.confirm(confirmMsg)) return
+    if (!(await requestDeleteConfirmation(confirmMsg))) return
     try {
       await adminLocationCodeAPI.resetByArea('STORE')
       refresh()
@@ -980,7 +979,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
     const confirmMsg = isKh
       ? `តើអ្នកពិតជាចង់កំណត់ឡើងវិញ ឬលុបកូដទីតាំងឃ្លាំងស្តុកទាំងអស់ (${stockRoomLocations.length} ទីតាំង) មែនទេ? កូដទីតាំងហាងនឹងមិនត្រូវបានប៉ះពាល់ទេ។`
       : `Are you sure you want to reset all Stock Room location codes (${stockRoomLocations.length} locations)? Main Store locations will NOT be affected.`
-    if (!window.confirm(confirmMsg)) return
+    if (!(await requestDeleteConfirmation(confirmMsg))) return
     try {
       await adminLocationCodeAPI.resetByArea('STOCK_ROOM')
       refresh()
@@ -1000,7 +999,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
     const confirmMsg = isKh
       ? `តើអ្នកពិតជាចង់កំណត់ឡើងវិញ ឬលុបកូដទីតាំងទាំងអស់ (${items.length} ទីតាំង) មែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។`
       : `Are you sure you want to reset ALL location codes (${items.length} locations)? This action cannot be undone.`
-    if (!window.confirm(confirmMsg)) return
+    if (!(await requestDeleteConfirmation(confirmMsg))) return
     try {
       await adminLocationCodeAPI.resetByArea('ALL')
       refresh()
@@ -1734,6 +1733,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
           )}
         </div>
 
+        {deletion.toolbar(mainStoreLocations)}
         {/* Data Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
@@ -1741,6 +1741,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
               <tr className={`border-b text-xs font-bold uppercase tracking-wide ${
                 isDark ? 'border-slate-700/60 bg-slate-800/40 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-700 font-bold'
               }`}>
+                <th className="px-3 py-3">{deletion.pageCheckbox(storePagination.items)}</th>
                 <th className="w-12 px-3 py-3 text-center">#</th>
                 <th className="whitespace-nowrap px-4 py-3">{t('code', lang)}</th>
                 {COLUMN_DEFS.filter((col) => visibleCols.has(col.key)).map((col) => (
@@ -1754,7 +1755,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
             <tbody>
               {mainStoreLocations.length === 0 ? (
                 <tr>
-                  <td colSpan={3 + visibleCols.size} className="px-4 py-14 text-center">
+                  <td colSpan={4 + visibleCols.size} className="px-4 py-14 text-center">
                     <span className={`mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full ${
                       isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
                     }`}>
@@ -1773,6 +1774,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                       isDark ? 'border-slate-800/60 hover:bg-slate-800/40' : 'border-slate-200 hover:bg-slate-50/80'
                     }`}
                   >
+                    <td className="px-3 py-3">{deletion.rowCheckbox(item)}</td>
                     <td className={`w-12 px-3 py-3 text-center font-mono text-xs font-bold ${
                       isDark ? 'text-slate-400' : 'text-slate-500'
                     }`}>
@@ -2029,6 +2031,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
           )}
         </div>
 
+        {deletion.toolbar(displayedStockRoomLocations)}
         {/* Data Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
@@ -2036,6 +2039,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
               <tr className={`border-b text-xs font-bold uppercase tracking-wide ${
                 isDark ? 'border-slate-700/60 bg-slate-800/40 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-700 font-bold'
               }`}>
+                <th className="px-3 py-3">{deletion.pageCheckbox(roomPagination.items)}</th>
                 <th className="w-12 px-3 py-3 text-center">#</th>
                 <th className="whitespace-nowrap px-4 py-3">{isKh ? 'កូដទីតាំង (Rack-Level-Slot)' : 'Location Code (Rack-Level-Slot)'}</th>
                 <th className="whitespace-nowrap px-4 py-3">{isKh ? 'ទីតាំងហាងភ្ជាប់' : 'Linked Store Location'}</th>
@@ -2048,7 +2052,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
             <tbody>
               {displayedStockRoomLocations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-14 text-center">
+                  <td colSpan={8} className="px-4 py-14 text-center">
                     <span className={`mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full ${
                       isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
                     }`}>
@@ -2086,7 +2090,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                     return [
                       isNewRackGroup ? (
                         <tr key={`group-${rack}`} className={isDark ? 'bg-slate-800/90 border-y border-amber-500/30' : 'bg-amber-50/90 border-y border-amber-200'}>
-                          <td colSpan={7} className="px-4 py-2">
+                          <td colSpan={8} className="px-4 py-2">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
                                 <span className="text-base">📦</span>
@@ -2112,10 +2116,11 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                           isDark ? 'border-slate-800/60 hover:bg-slate-800/40' : 'border-slate-200 hover:bg-slate-50/80'
                         }`}
                       >
+                        <td className="px-3 py-3">{deletion.rowCheckbox(item)}</td>
                         <td className={`w-12 px-3 py-3 text-center font-mono text-xs font-bold ${
                           isDark ? 'text-slate-400' : 'text-slate-500'
                         }`}>
-                          {idx + 1}
+                          {roomPagination.offset + idx + 1}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -2230,15 +2235,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
       )}
 
       {/* Choose Column Modal */}
-      <ConfirmModal
-        open={!!pendingDelete}
-        onClose={() => { if (!deleting) setPendingDelete(null) }}
-        onConfirm={performDelete}
-        title={t('deleteConfirm', lang)}
-        message={`${t('deleteConfirm', lang)} (${pendingDelete?.code || ''})`}
-        confirmText={isKh ? 'បញ្ជាក់ការលុប' : 'Confirm Delete'}
-        loading={deleting}
-      />
+      {deletion.dialog}
       {showColModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
@@ -2371,23 +2368,35 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 className="text-xs underline font-semibold transition"
                 style={{ color: 'var(--primary)' }}
               >
-                {isKh ? 'បង្កើតកូដស្វ័យប្រវត្តិឡើងវិញ' : 'Reset to Standard Auto'}
+                {isKh ? 'បង្កើតកូដស្វ័យប្រវត្តិឡើងវិញ' : 'Regenerate code'}
               </button>
             </div>
           </div>
 
-          <p className="text-xs text-slate-400 leading-relaxed">{t('autoCodeHint', lang)}</p>
+          <p className="text-xs text-slate-400 leading-relaxed">{form.codeFormat === 'workbook' ? (isKh ? 'កូដថ្មីតាមទម្រង់ទីតាំងដែលមាន។ ពិនិត្យកូដមុនរក្សាទុក។' : 'Matches your existing fixture, face, bay and shelf format. Review the suggested unused code before saving.') : t('autoCodeHint', lang)}</p>
 
           {/* Area Selection - Show first to determine form layout */}
           <Field label={isKh ? 'តំបន់ហាង (Store Area)' : 'Store Area'} required>
             <SelectInput
               value={form.area}
+              disabled={true}
               onChange={(e) => setForm({ ...form, area: e.target.value })}
             >
               <option value="STORE">{isKh ? '🏬 ហាងសំខាន់' : '🏬 Main Store'}</option>
               <option value="STOCK_ROOM">{isKh ? '📦 ឃ្លាំងស្តុក' : '📦 Stock Room'}</option>
             </SelectInput>
           </Field>
+
+          {form.area === 'STORE' && !form.id && <Field label={isKh ? 'ប្រើទីតាំងដែលមានជាគំរូ' : 'Use existing location as template'}>
+            <SearchableFilterSelect label="Existing Main Store location" value="ALL" isKh={isKh}
+              onChange={event => {
+                const template = items.find(item => String(item.id || item.code) === event.target.value)
+                if (template) setForm(mainStoreTemplateForm(template, items, EMPTY_FORM))
+              }}>
+              <option value="ALL">{isKh ? 'ជ្រើសរើសទីតាំងគំរូ…' : 'Choose a location to match its format and category…'}</option>
+              {items.filter(item => locationArea(item) === 'STORE').map(item => <option key={item.id || item.code} value={String(item.id || item.code)}>{item.code || item.fullCode} — {item.categoryDesc || item.categoryEn || item.zoneName || ''}</option>)}
+            </SearchableFilterSelect>
+          </Field>}
 
           {/* Form Grid - Different layout based on area */}
           {form.area === 'STOCK_ROOM' ? (
@@ -2396,7 +2405,7 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
               <Field label={isKh ? 'កូដទីតាំងឃ្លាំងស្តុក (Stock Room Location ID)' : 'Stock Room Location ID'} required>
                 <TextInput
                   value={form.code}
-                  onChange={(e) => setForm({ ...form, code: e.target.value, isAutoCode: false })}
+                  onChange={(e) => setForm(previous => ({ ...previous, code: e.target.value, barcode: !previous.barcode || previous.barcode === previous.code ? e.target.value : previous.barcode, isAutoCode: false }))}
                   placeholder="SR-GRC-A01 or WAREHOUSE-SHELF-A1"
                 />
               </Field>
@@ -2585,6 +2594,17 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 />
               </div>
             </div>
+          ) : form.codeFormat === 'workbook' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <Field label="Fixture (R1, DAI1, FRZ1, CH1…)" required><TextInput value={form.fixture || ''} onChange={event => handlePartChange('fixture', event.target.value.toUpperCase())} /></Field>
+              {!/^CH\d+$/i.test(form.fixture || '') && <>
+                <Field label="Face" required><SelectInput value={form.face || 'A'} onChange={event => handlePartChange('face', event.target.value)}>{['A', 'B', ...(/^R\d+$/i.test(form.fixture || '') ? [] : ['C'])].map(face => <option key={face} value={face}>{face}</option>)}</SelectInput></Field>
+                <Field label="Bay number" required><TextInput type="number" min="1" step="1" value={form.fixtureBay || ''} onChange={event => handlePartChange('fixtureBay', event.target.value)} /></Field>
+              </>}
+              <Field label="Shelf / Level" required><SelectInput value={form.level || 'A'} onChange={event => handlePartChange('level', event.target.value)}>{['A','B','C','D','E','F','G'].map(level => <option key={level} value={level}>{level}</option>)}</SelectInput></Field>
+              <Field label="Zone / Category" required><TextInput value={form.zone} onChange={event => handlePartChange('zone', event.target.value.toUpperCase())} /></Field>
+              <Field label="Zone name"><TextInput value={form.zoneName} onChange={event => handlePartChange('zoneName', event.target.value)} /></Field>
+            </div>
           ) : (
             /* REGULAR STORE LOCATION FULL FORM */
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
@@ -2681,8 +2701,8 @@ export const LocationCodes = ({ areaFilter: propAreaFilter }) => {
                 <Field label={isKh ? 'កូដទីតាំងពិត (Location Code String)' : 'Final Location Code'} required>
                   <TextInput
                     value={form.code}
-                    onChange={(e) => setForm({ ...form, code: e.target.value, isAutoCode: false })}
-                    placeholder="BG01-GRC-A01-L-B01-S01-P01"
+                    onChange={(e) => setForm(previous => ({ ...previous, code: e.target.value, barcode: !previous.barcode || previous.barcode === previous.code ? e.target.value : previous.barcode, isAutoCode: false }))}
+                    placeholder={form.codeFormat === 'workbook' ? 'R1-A1-A' : 'BG01-GRC-A01-L-B01-S01-P01'}
                   />
                 </Field>
 

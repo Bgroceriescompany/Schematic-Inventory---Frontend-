@@ -16,16 +16,45 @@ function harness(saved, failSave = false) {
       window: { dispatchEvent() {} }, CustomEvent: function () {} });
     return module.exports;
   }
-  const data = load('data/rolePrivilegesData.js', {});
+  const access = load('utils/stockLocationAccess.js', {});
+  const data = load('data/rolePrivilegesData.js', { '../utils/stockLocationAccess': access });
   const roles = load('mapping/roles.jsx', {
     react: { createContext: () => ({ Provider: 'provider' }), useEffect() {}, useState: (initial) => {
       if (!state) state = initial();
       return [state, (next) => { state = next; }];
     } },
-    'react/jsx-runtime': { jsx: (_, props) => props }, './i18n': {}, '../data/rolePrivilegesData': data,
+    'react/jsx-runtime': { jsx: (_, props) => props }, './i18n': {}, '../data/rolePrivilegesData': data, '../utils/stockLocationAccess': access,
   });
   return { api: () => roles.RolesProvider({}).value, saved: () => value, defaults: roles.DEFAULT_ROLES };
 }
+
+test('QR Label area permissions remain independent after saving and reloading', () => {
+  const h = harness();
+  const role = h.api().roles.find(r => r.id === 'STOCK_CONTROLLER');
+  const permissions = JSON.parse(JSON.stringify(role.permissions));
+  permissions.modules.labels = 'MODIFY';
+  permissions.features.labels_area_store = 'MODIFY';
+  permissions.features.labels_area_stock_room = 'READ';
+  permissions.features.labels_area_warehouse = 'NO_ACCESS';
+  assert.equal(h.api().updateRole(role.id, { permissions }).success, true);
+  const reloaded = harness(h.saved()).api();
+  assert.equal(reloaded.getRolePermission(role.id, 'labels', 'labels_area_store'), 'MODIFY');
+  assert.equal(reloaded.getRolePermission(role.id, 'labels', 'labels_area_stock_room'), 'READ');
+  assert.equal(reloaded.getRolePermission(role.id, 'labels', 'labels_area_warehouse'), 'NO_ACCESS');
+});
+
+test('legacy global label grants migrate without overwriting explicit area restrictions', () => {
+  const seed = JSON.parse(JSON.stringify(harness().defaults));
+  const role = seed.find(r => r.id === 'STOCK_CONTROLLER');
+  delete role.permissions.features.labels_area_store;
+  delete role.permissions.features.labels_area_stock_room;
+  role.permissions.features.labels_area_warehouse = 'NO_ACCESS';
+  role.permissions.features.labels_print = 'MODIFY';
+  const h = harness(JSON.stringify(seed));
+  assert.equal(h.api().getRolePermission(role.id, 'labels', 'labels_area_store'), 'MODIFY');
+  assert.equal(h.api().getRolePermission(role.id, 'labels', 'labels_area_stock_room'), 'MODIFY');
+  assert.equal(h.api().getRolePermission(role.id, 'labels', 'labels_area_warehouse'), 'NO_ACCESS');
+});
 
 test('deleted optional default roles stay deleted after reload', () => {
   const h = harness();
@@ -93,12 +122,13 @@ function modalHarness() {
     });
     return module.exports;
   };
-  const data = compile('data/rolePrivilegesData.js', {});
+  const access = compile('utils/stockLocationAccess.js', {});
+  const data = compile('data/rolePrivilegesData.js', { '../utils/stockLocationAccess': access });
   const component = compile('components/RoleManagementModal.jsx', {
     react, 'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     '../mapping/i18n': { useLang: () => ({ t: (key) => key, lang: 'en' }) },
     '../mapping/roles': { useRoles: () => provider.api(), RoleBadge: 'badge' },
-    '../data/rolePrivilegesData': data, './RoleManagementModal.css': {},
+    '../data/rolePrivilegesData': data, '../utils/stockLocationAccess': access, './RoleManagementModal.css': {},
     '../api/api': { roleActivityAPI: { report: async () => ({ success: true }) } },
     '../utils/roleActivity': compile('utils/roleActivity.js', {}),
   }).default;
@@ -142,4 +172,41 @@ test('requested role presets are available without replacing existing permission
   assert.equal(api.canAccessModule('PURCHASE_SUPERVISOR', 'users'), false);
   assert.equal(api.canModifyFeature('PURCHASE_SUPERVISOR', 'stock_product_delete', 'stock'), false);
   assert.equal(api.canAccessModule('ASSISTANT_STORE_MANAGER', 'users'), false);
+});
+
+test('admin transfer and deduction restrictions survive save, reload, and editing', () => {
+  const h = harness();
+  const permissions = JSON.parse(JSON.stringify(h.api().getEffectivePermissions('ADMIN')));
+  permissions.features.stock_transfer_receiving_warehouse = 'NO_ACCESS';
+  permissions.features.stock_transfer_warehouse_stock_room = 'READ';
+  permissions.features.stock_deduct_warehouse = 'NO_ACCESS';
+  assert.equal(h.api().updateRole('ADMIN', { permissions }).success, true);
+  const api = harness(h.saved()).api();
+  assert.equal(api.isRoleAdmin('ADMIN'), true);
+  for (const [feature, level] of Object.entries(permissions.features)) {
+    if (!feature.startsWith('stock_transfer_') && !feature.startsWith('stock_deduct_')) continue;
+    assert.equal(api.getRolePermission('ADMIN', 'stock', feature), level);
+    assert.equal(api.getEffectivePermissions('ADMIN').features[feature], level);
+  }
+  assert.equal(api.getRolePermission('ADMIN', 'users', 'users_create'), 'MODIFY');
+});
+
+test('legacy transfer settings migrate once without restoring explicit denials', () => {
+  const seed = JSON.parse(JSON.stringify(harness().defaults));
+  const role = seed.find(r => r.id === 'WAREHOUSE_STAFF');
+  delete role.permissions.features.stock_transfer_receiving_warehouse;
+  role.permissions.features.stock_transfer_warehouse_stock_room = 'NO_ACCESS';
+  const h = harness(JSON.stringify(seed));
+  assert.equal(h.api().getRolePermission(role.id, 'stock', 'stock_transfer_receiving_warehouse'), 'MODIFY');
+  assert.equal(harness(h.saved()).api().getRolePermission(role.id, 'stock', 'stock_transfer_warehouse_stock_room'), 'NO_ACCESS');
+});
+
+test('existing admins gain newly available route controls without losing denials', () => {
+  const seed = JSON.parse(JSON.stringify(harness().defaults));
+  const admin = seed.find(r => r.id === 'ADMIN');
+  delete admin.permissions.features.stock_transfer_store_warehouse;
+  admin.permissions.features.stock_transfer_warehouse_stock_room = 'NO_ACCESS';
+  const api = harness(JSON.stringify(seed)).api();
+  assert.equal(api.getRolePermission('ADMIN', 'stock', 'stock_transfer_store_warehouse'), 'MODIFY');
+  assert.equal(api.getRolePermission('ADMIN', 'stock', 'stock_transfer_warehouse_stock_room'), 'NO_ACCESS');
 });

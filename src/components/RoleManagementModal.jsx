@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import React, { useState, useMemo, useRef } from 'react';
 import { roleActivityAPI } from '../api/api';
 import { roleChangeSummary } from '../utils/roleActivity';
@@ -196,7 +197,7 @@ export default function RoleManagementModal({
   // Change Feature-level permission
   const handleFeatureLevelChange = (moduleId, featureId, level) => {
     setDirty(true);
-    setFormIsAdmin(false);
+    if (!featureId.startsWith('stock_transfer_') && !featureId.startsWith('stock_deduct_')) setFormIsAdmin(false);
     const nextPerms = { ...formPermissions };
     const nextModules = { ...(nextPerms.modules || {}) };
     const nextFeatures = { ...(nextPerms.features || {}) };
@@ -327,7 +328,7 @@ export default function RoleManagementModal({
       return;
     }
 
-    if (window.confirm(t('roles.deleteConfirm', { name: r.name }) || `Delete role "${r.name}"?`)) {
+    if ((await requestDeleteConfirmation(t('roles.deleteConfirm', { name: r.name }) || `Delete role "${r.name}"?`))) {
       const res = deleteRole(r.id, users);
       if (!res.success) {
         alert(res.error);
@@ -624,7 +625,7 @@ export default function RoleManagementModal({
           {(activeTab === 'create' || activeTab === 'edit') && (
             <form onSubmit={handleSubmit} onChange={() => setDirty(true)} className="role-form-view">
               {dirty && <p className="field-hint" role="status">Unsaved changes</p>}
-              {formIsAdmin && <div className="notice roles-notice">Administrator access grants all permissions. Changing an individual permission switches this role to custom access.</div>}
+              {formIsAdmin && <div className="notice roles-notice">Transfer and deduction permissions apply to administrators too. Changing other permissions switches this role to custom access.</div>}
               {/* TOP SECTION: Basic Information */}
               <div className="role-section-header">
                 <h5>1. {isKh ? 'ព័ត៌មានទូទៅនៃតួនាទី' : 'Basic Role Information'}</h5>

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { canDeductStockLocation, canTransferStockAreas, TRANSFER_ROUTES } from '../utils/stockLocationAccess';
 import { useLang } from './i18n';
 import {
   PERMISSION_LEVELS,
@@ -17,8 +18,8 @@ export const DEFAULT_ROLES = [
   {
     id: 'WAREHOUSE_STAFF', name: 'Warehouse', icon: '🏭', tone: 'cyan',
     isAdmin: false, isSystem: true,
-    description: 'Manage Warehouse location codes only. No Main Store, Stock Room, inventory or cross-area link access.',
-    permissions: createDefaultPermissions('WAREHOUSE_ONLY'),
+    description: 'Deduct stock at Warehouse and Receive Stage only. Transfer Receiving Stage to Warehouse and Warehouse to Stock Room only.',
+    permissions: createDefaultPermissions('WAREHOUSE_OPERATIONS'),
   },
   {
     id: 'STORE_MANAGER',
@@ -47,7 +48,7 @@ export const DEFAULT_ROLES = [
     tone: 'blue',
     isAdmin: false,
     isSystem: true,
-    description: 'Warehouse logistics, inventory intake, and stockroom-to-floor allocations.',
+    description: 'Deduct stock at Receive Stage, Main Store and Stock Room only. Transfer Warehouse to Stock Room and Stock Room to Main Store.',
     permissions: createDefaultPermissions('OPERATIONS'),
   },
   {
@@ -114,6 +115,22 @@ function getStoredRoles() {
 
     // Rename only legacy default labels; keep customized permissions and names.
     for (const role of parsed) {
+      const previousWarehouse = createDefaultPermissions('WAREHOUSE_OPERATIONS');
+      previousWarehouse.features.stock_refill_mgmt = 'NO_ACCESS';
+      if (role.id === 'WAREHOUSE_STAFF' && JSON.stringify(role.permissions) === JSON.stringify(previousWarehouse)) {
+        role.permissions = createDefaultPermissions('WAREHOUSE_OPERATIONS');
+        role.description = DEFAULT_ROLES.find(r => r.id === role.id).description;
+        hasMerged = true;
+      }
+      if (role.id === 'STOCK_CONTROLLER' && ['Warehouse logistics, inventory intake, and stockroom-to-floor allocations.', 'Manage and deduct stock at outlet Main Store and Stock Room locations only. Warehouse stock changes are blocked.'].includes(role.description)) {
+        role.description = DEFAULT_ROLES.find(r => r.id === role.id).description;
+        hasMerged = true;
+      }
+      if (role.id === 'WAREHOUSE_STAFF' && JSON.stringify(role.permissions) === JSON.stringify(createDefaultPermissions('WAREHOUSE_ONLY'))) {
+        role.permissions = createDefaultPermissions('WAREHOUSE_OPERATIONS');
+        role.description = DEFAULT_ROLES.find(r => r.id === role.id).description;
+        hasMerged = true;
+      }
       if (role.id === 'IT_DEV' && role.name === 'IT Dev') { role.name = 'IT'; hasMerged = true; }
       if (role.id === 'WAREHOUSE_STAFF' && role.name === 'Warehouse Staff') { role.name = 'Warehouse'; hasMerged = true; }
     }
@@ -132,6 +149,37 @@ function getStoredRoles() {
         hasMerged = true;
       }
     });
+
+    for (const role of parsed) {
+      for (const route of TRANSFER_ROUTES) {
+        if (role.permissions.features[route.id] === undefined) {
+          role.permissions.features[route.id] = canTransferStockAreas(role.id, route.from, route.to) ? 'MODIFY' : 'NO_ACCESS';
+          hasMerged = true;
+        }
+      }
+      for (const area of ['RECEIVING', 'STORE', 'STOCK_ROOM', 'WAREHOUSE']) {
+        const key = `stock_deduct_${area.toLowerCase()}`;
+        if (role.permissions.features[key] === undefined) {
+          role.permissions.features[key] = canDeductStockLocation(role.id, area) ? 'MODIFY' : 'NO_ACCESS';
+          hasMerged = true;
+        }
+      }
+      if (['STOCK_CONTROLLER', 'WAREHOUSE_STAFF'].includes(role.id) && role.description?.startsWith(role.id === 'STOCK_CONTROLLER' ? 'Deduct stock at Main Store' : 'Manage Warehouse stock.')) {
+        role.description = DEFAULT_ROLES.find(r => r.id === role.id).description;
+        hasMerged = true;
+      }
+    }
+    // Make legacy label grants explicit so the new area controls match effective access.
+    for (const role of parsed) {
+      const permissions = role.permissions;
+      const legacy = permissions.features.labels_print ?? permissions.modules.labels ?? 'NO_ACCESS';
+      for (const key of ['labels_area_store', 'labels_area_stock_room', 'labels_area_warehouse']) {
+        if (permissions.features[key] === undefined) {
+          permissions.features[key] = legacy;
+          hasMerged = true;
+        }
+      }
+    }
 
     if (hasMerged) {
       localStorage.setItem(ROLES_STORAGE_KEY, JSON.stringify(parsed));
@@ -225,6 +273,10 @@ export function RolesProvider({ children }) {
   const getRolePermission = (roleOrId, moduleId, featureId = null) => {
     const role = typeof roleOrId === 'object' && roleOrId ? roleOrId : getRole(roleOrId);
 
+    // Stock movement restrictions apply even when the role retains administrator access.
+    if (featureId?.startsWith('stock_transfer_') || featureId?.startsWith('stock_deduct_')) {
+      return role?.permissions?.features?.[featureId] || PERMISSION_LEVELS.NO_ACCESS;
+    }
     // If role is superadmin or has isAdmin flag
     if (role && role.isAdmin) {
       return PERMISSION_LEVELS.MODIFY;
@@ -306,7 +358,11 @@ export function RolesProvider({ children }) {
   const getEffectivePermissions = (roleOrId) => {
     const role = typeof roleOrId === 'object' && roleOrId ? roleOrId : getRole(roleOrId);
     if (role && role.isAdmin) {
-      return createDefaultPermissions('ADMIN');
+      const effective = createDefaultPermissions('ADMIN');
+      for (const [key, value] of Object.entries(role.permissions?.features || {})) {
+        if (key.startsWith('stock_transfer_') || key.startsWith('stock_deduct_')) effective.features[key] = value;
+      }
+      return effective;
     }
     if (role && role.permissions) {
       return role.permissions;

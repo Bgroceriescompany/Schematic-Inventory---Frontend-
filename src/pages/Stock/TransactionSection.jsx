@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { mergeStockDocuments } from '../../utils/reportData';
 import { loadAllLocationStock } from '../../utils/productLocationStock';
 import { useEffect, useState } from 'react'
@@ -470,6 +471,8 @@ export const TransactionSection = ({ sectionKey }) => {
   // Removing a request only moves workflow state; issue/adjust/receive
   // documents are permanent records with no delete action.
   const deleteDoc = async (d) => {
+    if (!(await requestDeleteConfirmation(`Delete transfer request "${d.code || d.id}"?`))) return;
+
     requestApi.remove(d.raw ? d.raw.id : d.id)
     setFeedback({ tone: 'green', text: t(`✓ Transfer ${d.code} deleted`, `✓ ការផ្ទេរ ${d.code} បានលុប`), fails: [] })
   }
@@ -683,8 +686,8 @@ export const TransactionSection = ({ sectionKey }) => {
         </>
       )}
 
-      {/* ---------- Receive List (unchanged layout, incl. Choose Column) ---------- */}
-      {op.kind === 'receive' && (
+      {/* Show the Receive List only outside the create form. */}
+      {op.kind === 'receive' && !showCreatePage && (
         <section className={`overflow-hidden rounded-2xl border shadow-sm ${
           isDark ? 'border-slate-800 bg-[#162232]' : 'border-slate-200 bg-white'
         }`}>

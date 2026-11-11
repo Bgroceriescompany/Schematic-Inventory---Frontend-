@@ -1,3 +1,5 @@
+import { searchReceiveProducts } from '../../utils/receiveProductSearch';
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
@@ -74,6 +76,8 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
   const [productQuery, setProductQuery] = useState('')
   const [searchFocused, setSearchFocused] = useState(false)
   const searchBoxRef = useRef(null)
+  const searchInputRef = useRef(null)
+  const [activeResult, setActiveResult] = useState(0)
   const [productSearchScannerOpen, setProductSearchScannerOpen] = useState(false)
   const saveGuard = useRef(false)
   const [saving, setSaving] = useState(false)
@@ -130,20 +134,13 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
 
   /* ---------- product search & add ---------- */
   const allProductsList = liveProducts.length > 0 ? liveProducts : (Array.isArray(products) ? products : [])
-  const matches = (() => {
-    const q = productQuery.trim().toLowerCase()
-    if (!q) {
-      return allProductsList.slice(0, 40)
-    }
-    return allProductsList.filter((p) => {
-      const codeStr = String(p.code || p.sku || '').toLowerCase()
-      const barCodeStr = String(p.barCode || p.barcode || '').toLowerCase()
-      const nameEnStr = String(typeof p.name === 'object' ? (p.name?.en || '') : (p.name || '')).toLowerCase()
-      const nameKhStr = String(p.nameKh || (typeof p.name === 'object' ? (p.name?.kh || '') : '') || '').toLowerCase()
-      const descStr = String(p.description || '').toLowerCase()
-      return codeStr.includes(q) || barCodeStr.includes(q) || nameEnStr.includes(q) || nameKhStr.includes(q) || descStr.includes(q)
-    }).slice(0, 40)
-  })()
+  const searchResults = searchReceiveProducts(allProductsList, productQuery, lines)
+  const matches = searchResults.slice(0, 40)
+  const resultIndex = Math.min(activeResult, Math.max(0, matches.length - 1))
+  useEffect(() => {
+    if (searchFocused) searchBoxRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [activeResult, searchFocused])
+
 
   const addProduct = (p) => {
     if (!p) return
@@ -171,7 +168,9 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
       serials: [],
     }])
     setProductQuery('')
-    setSearchFocused(false)
+    setSearchFocused(true)
+    setActiveResult(0)
+    searchInputRef.current?.focus()
   }
 
   const handleProductBarcodeScanned = (scannedCode) => {
@@ -196,7 +195,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
   const patchLine = (i, patch) =>
     setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
-  const removeLine = (i) => setLines(lines.filter((_, j) => j !== i))
+  const removeLine = async (i) => { if (!(await requestDeleteConfirmation("Remove this product line from the receipt?"))) return; return setLines(lines.filter((_, j) => j !== i)); }
 
   const lineTotal = (l) => (Number(l.qty) || 0) * (Number(l.cost) || 0)
   const grandTotal = lines.reduce((s, l) => s + lineTotal(l), 0)
@@ -328,8 +327,8 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
   }
 
   return (<>
-    <fieldset disabled={saving || !!postedDoc} className="space-y-5 min-w-0">
-      <button type="button" onClick={() => setProductSearchScannerOpen(true)} className="rounded-xl border px-4 py-2">Scan product barcode</button>
+    <fieldset disabled={saving || !!postedDoc} className="receive-editor space-y-5 min-w-0">
+
       {/* ---------- product side ---------- */}
       <section className={`overflow-hidden rounded-2xl border shadow-sm ${
         isDark ? 'border-slate-800 bg-[#162232]' : 'border-slate-200 bg-white'
@@ -340,7 +339,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
           <h2 className={`text-sm font-extrabold uppercase tracking-wide ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            {t('Product', 'ផលិតផល')}
+            {t('Products to receive', 'ផលិតផល')}
           </h2>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold border ${
             isDark ? 'bg-slate-800/80 border-slate-700/60 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
@@ -353,18 +352,31 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
         <div ref={searchBoxRef} className={`relative border-b p-4 ${
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></span>
+          <label htmlFor="receive-product-search" className="receive-search-label">Find a product</label>
+          <div className="receive-search-toolbar">
+          <div className="receive-search-input">
+            <span aria-hidden="true" className="receive-search-icon">⌕</span>
             <input
-              type="text"
+              type="search" id="receive-product-search" ref={searchInputRef}
+              role="combobox" aria-autocomplete="list" aria-controls="receive-search-results"
+              aria-expanded={searchFocused} aria-activedescendant={searchFocused && matches.length ? `receive-result-${resultIndex}` : undefined}
+              autoComplete="off"
               value={productQuery}
               onFocus={() => setSearchFocused(true)}
               onChange={(e) => {
                 setProductQuery(e.target.value)
+                setActiveResult(0)
                 setSearchFocused(true)
               }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && matches.length) addProduct(matches[0]) }}
-              placeholder={t('Search product by code / barcode / description…', 'ស្វែងរកផលិតផលតាមកូដ / បាកូដ / ពណ៌នា…')}
+              onKeyDown={e => {
+                if (e.key === 'Escape') { setSearchFocused(false); return; }
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault(); setSearchFocused(true);
+                  setActiveResult(index => Math.max(0, Math.min(matches.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1))));
+                }
+                if (e.key === 'Enter') { e.preventDefault(); if (searchFocused && matches.length) addProduct(matches[resultIndex]); }
+              }}
+              placeholder={t('Search by product name, SKU or barcode…', 'ស្វែងរកផលិតផលតាមកូដ / បាកូដ / ពណ៌នា…')}
               className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10 ${
                 isDark
                   ? 'border-slate-700/70 bg-slate-950/60 text-white placeholder:text-slate-500 focus:bg-slate-950'
@@ -372,21 +384,26 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
               }`}
             />
           </div>
-          {(searchFocused || productQuery.trim()) && matches.length > 0 && (
-            <div className={`absolute left-4 right-4 z-30 mt-1 max-h-72 overflow-hidden rounded-xl border shadow-2xl flex flex-col ${
+          <button type="button" className="receive-scan-button" onClick={() => setProductSearchScannerOpen(true)}>Scan barcode</button>
+          </div>
+          <p className="receive-search-help">Search English or Khmer names. Use ↑ ↓ to browse and Enter to add.</p>
+          {searchFocused && matches.length > 0 && (
+            <div className={`receive-search-results mt-3 max-h-72 overflow-hidden rounded-xl border shadow-2xl flex flex-col ${
               isDark ? 'border-slate-700 bg-slate-900 shadow-black/80' : 'border-slate-200 bg-white shadow-slate-300/60'
             }`}>
               <div className={`flex items-center justify-between px-4 py-2 text-[11px] font-semibold border-b ${
                 isDark ? 'text-slate-400 bg-slate-950 border-slate-800' : 'text-slate-600 bg-slate-50 border-slate-200'
               }`}>
-                <span>{productQuery.trim() ? t(`Search Results (${matches.length})`, `លទ្ធផលស្វែងរក (${matches.length})`) : t(`All Catalog Products (${allProductsList.length})`, `ផលិតផលទាំងអស់ក្នុងប្រព័ន្ធ (${allProductsList.length})`)}</span>
-                <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>{t('Click item to add', 'ចុចដើម្បីបន្ថែម')}</span>
+                <span>{productQuery.trim() ? t(`Search Results (${searchResults.length})`, `លទ្ធផលស្វែងរក (${matches.length})`) : t(`Available Products (${searchResults.length})`, `ផលិតផលទាំងអស់ក្នុងប្រព័ន្ធ (${allProductsList.length})`)}</span>
+                <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>{t(searchResults.length > 40 ? 'First 40 shown · refine your search' : 'Select to add', 'ចុចដើម្បីបន្ថែម')}</span>
               </div>
-              <ul className={`overflow-y-auto divide-y max-h-60 ${isDark ? 'divide-slate-800/60' : 'divide-slate-100'}`}>
-                {matches.map((p) => (
-                  <li key={p.id}>
+              <ul id="receive-search-results" role="listbox" aria-label="Product search results" className={`overflow-y-auto divide-y max-h-60 ${isDark ? 'divide-slate-800/60' : 'divide-slate-100'}`}>
+                {matches.map((p, result) => (
+                  <li key={p.id} role="presentation">
                     <button
                       type="button"
+                      id={`receive-result-${result}`} role="option" aria-selected={result === resultIndex}
+                      onMouseEnter={() => setActiveResult(result)}
                       onClick={() => addProduct(p)}
                       className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition ${
                         isDark ? 'text-slate-200 hover:bg-slate-800' : 'text-slate-800 hover:bg-slate-50'
@@ -428,6 +445,10 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
               </ul>
             </div>
           )}
+          {searchFocused && matches.length === 0 && <div className="receive-search-empty" role="status">
+            <strong>{productQuery.trim() ? 'No available products match your search' : 'All catalog products have been added'}</strong>
+            <span>{productQuery.trim() ? 'Try a name, SKU or barcode. Products already in this receipt are excluded.' : 'Adjust the quantities below or clear the search to start again.'}</span>
+          </div>}
           {error && (
             <p className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-400">{error}</p>
           )}
@@ -435,7 +456,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
 
         {/* added-product table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="receive-lines-table w-full min-w-[860px] text-left text-sm">
             <thead>
               <tr className={`border-b text-xs font-bold uppercase tracking-wide ${
                 isDark ? 'border-slate-800 bg-slate-950/60 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-600'
@@ -453,18 +474,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
               </tr>
             </thead>
             <tbody>
-              {lines.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="px-4 py-14 text-center">
-                    <span className={`mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full ${
-                      isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'
-                    }`}></span>
-                    <p className={`text-sm font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{t('No products added yet — search above to add.', 'មិនទាន់បានបន្ថែមផលិតផល — ស្វែងរកខាងលើដើម្បីបន្ថែម។')}</p>
-                    <p className={`mt-1 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{t(`You have ${allProductsList.length} product(s) available in your store catalog.`, `អ្នកមាន ${allProductsList.length} ផលិតផលនៅក្នុងកាតាឡុកហាងរបស់អ្នក។`)}</p>
-                  </td>
-                </tr>
-              ) : (
-                lines.map((l, i) => (
+              {lines.map((l, i) => (
                   <tr key={l.productId} className={`border-b transition last:border-0 ${
                     isDark ? 'border-slate-800/60 hover:bg-slate-800/40' : 'border-slate-100 hover:bg-slate-50'
                   }`}>
@@ -480,6 +490,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
                     <td className="px-4 py-3"><span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{l.name}</span></td>
                     <td className="px-4 py-3 text-right"><span className={isDark ? 'text-slate-400' : 'text-slate-500'}>{Number(l.onHand).toFixed(2)}</span></td>
                     <td className="px-4 py-3">
+                      <div className="receive-qty-control">
                       <button type="button" aria-label={'Decrease quantity for ' + l.name} onClick={() => handleStepQty(i,l,-1)} className="mr-2">−</button>
                       <input
                         type="number" min="1" step="1" aria-label={'Quantity for ' + l.name}
@@ -492,6 +503,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
                         }`}
                       />
                       <button type="button" aria-label={'Increase quantity for ' + l.name} onClick={() => handleStepQty(i,l,1)} className="ml-2">+</button>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <input
@@ -527,8 +539,7 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
                       </button>
                     </td>
                   </tr>
-                ))
-              )}
+                ))}
               {lines.length > 0 && (
                 <tr className={isDark ? 'bg-slate-800/30' : 'bg-slate-50'}>
                   <td colSpan={8} className={`px-4 py-3 text-right text-xs font-bold uppercase tracking-wide ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -541,6 +552,13 @@ export const ReceiveProductsCreate = ({ products, onPosted, onClose }) => {
             </tbody>
           </table>
         </div>
+
+        {lines.length === 0 && (
+          <div className="px-4 py-12 text-center" role="status">
+            <p className={isDark ? 'text-sm font-semibold text-slate-300' : 'text-sm font-semibold text-slate-700'}>{t('No products added yet — search above to add.', 'មិនទាន់បានបន្ថែមផលិតផល — ស្វែងរកខាងលើដើម្បីបន្ថែម។')}</p>
+            <p className={isDark ? 'mt-1 text-xs text-slate-500' : 'mt-1 text-xs text-slate-400'}>{t('You have ' + allProductsList.length + ' product(s) available in your store catalog.', 'អ្នកមាន ' + allProductsList.length + ' ផលិតផលនៅក្នុងកាតាឡុកហាងរបស់អ្នក។')}</p>
+          </div>
+        )}
 
         {/* footer actions */}
         <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 border-t px-5 py-4 ${

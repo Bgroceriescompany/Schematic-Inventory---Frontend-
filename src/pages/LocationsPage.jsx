@@ -1,7 +1,11 @@
+import DeleteConfirmationDialog from '../components/DeleteConfirmationDialog';
+import { buildLocationIndex } from '../utils/locationIndex';
+import LocationCodeGuide from '../components/LocationCodeGuide';
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { useStockAccess } from '../mapping/useStockAccess';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdvanceFilterBar from '../components/AdvanceFilterBar';
-import { EmptyState, PageHeader, StatCard, StatGrid } from '../components/ui';
+import { EmptyState, StatCard, StatGrid } from '../components/ui';
 import {
   addBlock,
   addFloor,
@@ -189,7 +193,8 @@ export default function LocationsPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const pageSize = 10;
+  const pageSize = 20;
+  useEffect(() => { setTablePage(1); }, [searchQuery, area]);
 
   const handleFilterChange = (key, val) => {
     setFilters((prev) => ({ ...prev, [key]: val }));
@@ -238,14 +243,16 @@ export default function LocationsPage() {
   };
 
   const confirmDelete = (name, fn) => {
-    if (!canModifyLocation || deleting) return;
+    if (!canModifyLocation || deleteInFlight.current || pendingDelete) return;
     if (!['STORE', 'STOCK_ROOM', 'WAREHOUSE'].every(a => canArea(a, 'link') && canArea(a, 'edit'))) { setMsg({ kind: 'error', text: 'Deleting hierarchy records requires access to linked location areas.' }); return; }
     setPendingDelete({ name, fn });
     setDeleteError('');
   };
 
+  const deleteInFlight = useRef(false);
   const performDelete = async () => {
-    if (!pendingDelete || deleting) return;
+    if (!pendingDelete || deleteInFlight.current) return;
+    deleteInFlight.current = true;
     setDeleting(true);
     setDeleteError('');
     try {
@@ -257,6 +264,7 @@ export default function LocationsPage() {
       setDeleteError(error.message || 'Could not delete location. Please try again.');
       setMsg({ kind: 'error', text: error.message || 'Could not delete location. Please try again.' });
     } finally {
+      deleteInFlight.current = false;
       setDeleting(false);
     }
   };
@@ -317,12 +325,8 @@ export default function LocationsPage() {
     return `${stockRoomCount} reserve rack slots`;
   }, [stockRoomMappedCount, stockRoomCount]);
 
-  /** Collect blocks belonging to a zone (for per-zone progress). */
-  const zoneBlocks = (zoneId) => {
-    const tIds = new Set((db?.tables || []).filter((x) => x && x.zoneId === zoneId).map((x) => x.id));
-    const fIds = new Set((db?.floors || []).filter((x) => x && tIds.has(x.tableId)).map((x) => x.id));
-    return (db?.blocks || []).filter((x) => x && fIds.has(x.floorId));
-  };
+  const locationIndex = useMemo(() => buildLocationIndex(db), [db.zones, db.tables, db.floors, db.blocks, db.products, db.mappings]);
+  const zoneBlocks = (zoneId) => locationIndex.blocksByZone.get(zoneId) || [];
 
   const toggleAll = (open) => {
     setExpanded(open);
@@ -491,15 +495,15 @@ export default function LocationsPage() {
     return allAreaBlocks.filter((b) => {
       const code = b.code || blockCode(db, b) || '';
       const parsed = parseLocationCode(code);
-      const prod = db.products.find((p) => p.id === b.productId);
-      const mapping = db.mappings.find((m) => m.storeBlockId === b.id || m.stockBlockId === b.id);
+      const prod = locationIndex.products.get(b.productId);
+      const mapping = locationIndex.mappings.get(b.id);
 
       // 1. Department / Zone Filter
       if (filters.category && filters.category !== 'ALL') {
         const bCat = (parsed?.category || '').toUpperCase();
-        const floor = db.floors.find((f) => f.id === b.floorId);
-        const table = floor && db.tables.find((t) => t.id === floor.tableId);
-        const zone = table && db.zones.find((z) => z.id === table.zoneId);
+        const floor = locationIndex.floors.get(b.floorId);
+        const table = floor && locationIndex.tables.get(floor.tableId);
+        const zone = table && locationIndex.zones.get(table.zoneId);
         const zCode = (zone?.code || '').toUpperCase();
 
         const filterCatUpper = filters.category.toUpperCase();
@@ -522,8 +526,8 @@ export default function LocationsPage() {
       // 3. Round / Aisle Filter
       if (filters.round && filters.round !== 'ALL') {
         const bRound = (parsed?.round || '').toUpperCase();
-        const floor = db.floors.find((f) => f.id === b.floorId);
-        const table = floor && db.tables.find((t) => t.id === floor.tableId);
+        const floor = locationIndex.floors.get(b.floorId);
+        const table = floor && locationIndex.tables.get(floor.tableId);
         const tCode = (table?.code || table?.nameEn || '').toUpperCase();
         if (bRound !== filters.round.toUpperCase() && !tCode.includes(filters.round.toUpperCase())) {
           return false;
@@ -539,7 +543,7 @@ export default function LocationsPage() {
       // 5. Block Bay Filter
       if (filters.block && filters.block !== 'ALL') {
         const bBlock = (parsed?.block || '').toUpperCase();
-        const floor = db.floors.find((f) => f.id === b.floorId);
+        const floor = locationIndex.floors.get(b.floorId);
         const fCode = (floor?.code || floor?.nameEn || '').toUpperCase();
         if (bBlock !== filters.block.toUpperCase() && !fCode.includes(filters.block.toUpperCase())) {
           return false;
@@ -599,7 +603,7 @@ export default function LocationsPage() {
 
       return true;
     });
-  }, [allAreaBlocks, filters, searchQuery, db]);
+  }, [allAreaBlocks, filters, searchQuery, db, locationIndex]);
 
   const matchingBlockIdSet = useMemo(
     () => new Set(filteredBlocks.map((b) => b.id)),
@@ -609,151 +613,31 @@ export default function LocationsPage() {
   const filteredZones = useMemo(() => {
     if (!isFilterActive) return zones;
     return zones.filter((z) => {
-      const tbs = db.tables.filter((t) => t.zoneId === z.id);
+      const tbs = (locationIndex.tablesByZone.get(z.id) || []);
       return tbs.some((tb) => {
-        const flrs = db.floors.filter((f) => f.tableId === tb.id);
+        const flrs = (locationIndex.floorsByTable.get(tb.id) || []);
         return flrs.some((f) => {
-          return db.blocks.some((b) => b.floorId === f.id && matchingBlockIdSet.has(b.id));
+          return (locationIndex.blocksByFloor.get(f.id) || []).some((b) => matchingBlockIdSet.has(b.id));
         });
       });
     });
-  }, [zones, isFilterActive, matchingBlockIdSet, db]);
-
-  const paginatedBlocks = useMemo(() => {
-    return filteredBlocks.slice((tablePage - 1) * pageSize, tablePage * pageSize);
-  }, [filteredBlocks, tablePage, pageSize]);
+  }, [zones, isFilterActive, matchingBlockIdSet, locationIndex]);
 
   const totalPages = Math.ceil(filteredBlocks.length / pageSize) || 1;
+  const currentPage = Math.min(tablePage, totalPages);
+  useEffect(() => { setTablePage(currentPage); }, [currentPage]);
+  const paginatedBlocks = useMemo(() => {
+    return filteredBlocks.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  }, [filteredBlocks, currentPage, pageSize]);
+  const treeBlockIds = useMemo(() => new Set(paginatedBlocks.map(b => b.id)), [paginatedBlocks]);
+  const limitTree = true;
+  const visibleTreeZones = useMemo(() => !limitTree ? filteredZones
+    : filteredZones.filter(z => (locationIndex.blocksByZone.get(z.id) || []).some(b => treeBlockIds.has(b.id))),
+    [limitTree, filteredZones, locationIndex, treeBlockIds]);
 
   return (
     <div className="page">
-      <PageHeader
-        icon="location"
-        eyebrow="B'Groceries Hyperstore • Planogram"
-        title={t('nav.locations')}
-        desc="Real store location planogram mapping, aisle walkways, gondola blocks, shelf cells, and refill management."
-        actions={
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {canModifyLocation ? (
-              <>
-                <button
-                  className="btn primary"
-                  onClick={() => setShowImportModal(true)}
-                  title="Import Excel Planogram File"
-                >
-                  📥 {t('loc.importExcel')}
-                </button>
-                <button
-                  className="btn ghost"
-                  onClick={() => {
-                    if (window.confirm("Restore real B'Groceries Planogram (852 location slots & 168 categories)?")) {
-                      applyImport(buildPlanogramDB());
-                    }
-                  }}
-                  title="Reload pre-configured Planogram from Excel"
-                >
-                  🔄 {t('loc.syncReal')}
-                </button>
-                <button
-                  className="btn danger"
-                  onClick={() => setShowResetModal(true)}
-                  title={isKh ? 'កំណត់ឡើងវិញទិន្នន័យហាង ឬឃ្លាំង' : 'Reset Main Store, Stock Room, or All Data'}
-                >
-                  🗑️ {t('common.reset')} ▾
-                </button>
-              </>
-            ) : (
-              <span className="badge info" style={{ padding: '6px 12px', fontSize: 13 }}>
-                👁️ View Only Mode
-              </span>
-            )}
-          </div>
-        }
-      />
-
-      {/* Visual B'Groceries Location Code Convention Banner */}
-      <div
-        className="card"
-        style={{
-          marginBottom: '1.25rem',
-          padding: '1.25rem',
-          borderLeft: '4px solid var(--primary)',
-          background: 'var(--card-bg, #ffffff)',
-          boxShadow: 'var(--shadow-sm)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontSize: '1.35rem' }}>🏪</span>
-            <div>
-              <strong style={{ fontSize: '1rem', color: 'var(--text)' }}>
-                B'Groceries Location Code Format:
-              </strong>
-              <code
-                style={{
-                  marginLeft: '0.6rem',
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(var(--primary-rgb), 0.15)',
-                  color: 'var(--primary-700)',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  letterSpacing: '0.5px',
-                }}
-              >
-                BG01-PRO-AW1-L-B01-S01-P01
-              </code>
-            </div>
-          </div>
-          <span className="count-pill light" style={{ fontSize: '0.75rem' }}>
-            Store • Category • Round • Side • Block • Cell • Position
-          </span>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
-            gap: '0.5rem',
-          }}
-        >
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#16a34a', fontWeight: 800, fontSize: '0.95rem' }}>BG01</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Store</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>B'Groceries (សាខាទី១)</div>
-          </div>
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#0284c7', fontWeight: 800, fontSize: '0.95rem' }}>PRO / GRC</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Category</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Department / Zone</div>
-          </div>
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#d97706', fontWeight: 800, fontSize: '0.95rem' }}>AW1 / A01</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Round / Aisle</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Walkway round in store</div>
-          </div>
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#7c3aed', fontWeight: 800, fontSize: '0.95rem' }}>L / R</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Side</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Left (ឆ្វេង) / Right (ស្តាំ)</div>
-          </div>
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#db2777', fontWeight: 800, fontSize: '0.95rem' }}>B01 / BE01</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Gondola / Table Bay</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Gondola / Table Bay</div>
-          </div>
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#2563eb', fontWeight: 800, fontSize: '0.95rem' }}>S01 - S07</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Cell (Shelf)</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Tier floor level (1, 2, 3...)</div>
-          </div>
-          <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--bg, #f8fafc)', border: '1px solid var(--border)' }}>
-            <div style={{ color: '#059669', fontWeight: 800, fontSize: '0.95rem' }}>P01 - P07</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>Position</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Count left to right</div>
-          </div>
-        </div>
-      </div>
+      <LocationCodeGuide />
 
       <div
         className="toolbar"
@@ -906,6 +790,14 @@ export default function LocationsPage() {
             </button>
           </>
         )}
+        <nav aria-label="Location pagination" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            Showing {filteredBlocks.length ? (currentPage - 1) * pageSize + 1 : 0} – {Math.min(currentPage * pageSize, filteredBlocks.length)} of {filteredBlocks.length}
+          </span>
+          <button type="button" className="btn small ghost" disabled={currentPage <= 1} onClick={() => setTablePage(Math.max(1, currentPage - 1))}>◀ Previous</button>
+          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Page {currentPage} / {totalPages}</span>
+          <button type="button" className="btn small ghost" disabled={currentPage >= totalPages} onClick={() => setTablePage(Math.min(totalPages, currentPage + 1))}>Next ▶</button>
+        </nav>
         {canModifyLocation && (
           <button
             className="btn primary"
@@ -921,13 +813,11 @@ export default function LocationsPage() {
         <EmptyState
           icon="folder"
           title={zones.length === 0 ? t('common.empty') : t('ui.noResults')}
-          desc={zones.length === 0 ? "No locations in this area yet. You can click 'Sync Real Planogram' above to load the real Excel layout." : t('ui.tryAgain')}
+          desc={zones.length === 0 ? "No locations in this area yet." : t('ui.tryAgain')}
           action={
             zones.length === 0 ? (
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button className="btn primary" onClick={() => applyImport(buildPlanogramDB())}>
-                  🔄 {t('loc.syncReal')}
-                </button>
+
                 <button className="btn secondary" onClick={handleAddCategoryZone}>
                   + {t('loc.addZone')}
                 </button>
@@ -962,10 +852,10 @@ export default function LocationsPage() {
                 ) : (
                   paginatedBlocks.map((b, idx) => {
                     const fullLocCode = b.code || b.locationCode || blockCode(db, b);
-                    const parsed = parseLocationCode(fullLocCode || '');
+                    const parsed = parseLocationCode(fullLocCode || '', b);
                     const cat = parsed?.categoryInfo || getCategoryInfo(parsed?.category);
                     const barcodeVal = parsed?.barcode || b.barcode || fullLocCode;
-                    const rowNum = (tablePage - 1) * pageSize + idx + 1;
+                    const rowNum = (currentPage - 1) * pageSize + idx + 1;
                     const rowLinkedInfo = findLinkedStockRoomInfo(fullLocCode, b, db);
 
                     return (
@@ -1125,52 +1015,16 @@ export default function LocationsPage() {
             </table>
           </div>
 
-          {totalPages > 1 && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.75rem 1rem',
-                borderTop: '1px solid var(--border)',
-                background: 'var(--bg, #f8fafc)',
-              }}
-            >
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Showing {(tablePage - 1) * pageSize + 1} – {Math.min(tablePage * pageSize, filteredBlocks.length)} of {filteredBlocks.length}
-              </span>
-              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="btn small ghost"
-                  disabled={tablePage <= 1}
-                  onClick={() => setTablePage((p) => Math.max(1, p - 1))}
-                >
-                  ◀ Previous
-                </button>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, padding: '0 0.5rem' }}>
-                  Page {tablePage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="btn small ghost"
-                  disabled={tablePage >= totalPages}
-                  onClick={() => setTablePage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next ▶
-                </button>
-              </div>
-            </div>
-          )}
+
         </div>
       ) : (
         <div key={`${area}-${treeKey}`} className="tree">
-          {filteredZones.map((z) => {
-            const tables = db.tables.filter((x) => x.zoneId === z.id).sort((a, b) => a.number - b.number);
+          {visibleTreeZones.map((z) => {
+            const tables = [...(locationIndex.tablesByZone.get(z.id) || [])].sort((a, b) => area === 'STORE' ? String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) : a.number - b.number);
             const matchingTables = tables.filter((tb) => {
-              if (!isFilterActive) return true;
-              const flrs = db.floors.filter((f) => f.tableId === tb.id);
-              return flrs.some((f) => db.blocks.some((b) => b.floorId === f.id && matchingBlockIdSet.has(b.id)));
+              if (!limitTree) return true;
+              const flrs = (locationIndex.floorsByTable.get(tb.id) || []);
+              return flrs.some((f) => (locationIndex.blocksByFloor.get(f.id) || []).some((b) => treeBlockIds.has(b.id)));
             });
             const zb = zoneBlocks(z.id);
             const zAssigned = zb.filter((b) => b.productId).length;
@@ -1209,10 +1063,10 @@ export default function LocationsPage() {
 
                 <div className="node-children">
                   {matchingTables.map((tb) => {
-                    const floors = db.floors.filter((x) => x.tableId === tb.id).sort((a, b) => a.number - b.number);
+                    const floors = [...(locationIndex.floorsByTable.get(tb.id) || [])].sort((a, b) => area === 'STORE' ? String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) : a.number - b.number);
                     const matchingFloors = floors.filter((f) => {
-                      if (!isFilterActive) return true;
-                      return db.blocks.some((b) => b.floorId === f.id && matchingBlockIdSet.has(b.id));
+                      if (!limitTree) return true;
+                      return (locationIndex.blocksByFloor.get(f.id) || []).some((b) => treeBlockIds.has(b.id));
                     });
                     return (
                       <details key={tb.id} className="node table" open={isFilterActive ? true : expanded}>
@@ -1245,12 +1099,11 @@ export default function LocationsPage() {
 
                         <div className="node-children">
                           {matchingFloors.map((f) => {
-                            const blocks = db.blocks
-                              .filter((x) => x.floorId === f.id)
-                              .sort((a, b) => a.number - b.number);
+                            const blocks = [...(locationIndex.blocksByFloor.get(f.id) || [])]
+                              .sort((a, b) => area === 'STORE' ? String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true }) : a.number - b.number);
                             const matchingBlocks = blocks.filter((b) => {
-                              if (!isFilterActive) return true;
-                              return matchingBlockIdSet.has(b.id);
+                              if (!limitTree) return true;
+                              return treeBlockIds.has(b.id);
                             });
                             return (
                               <div key={f.id} className="floor-row">
@@ -1275,7 +1128,7 @@ export default function LocationsPage() {
                                 <div className="block-grid">
                                   {matchingBlocks.map((b) => {
                                     const fullLocCode = b.code || b.locationCode || blockCode(db, b);
-                                    const parsed = parseLocationCode(fullLocCode || '');
+                                    const parsed = parseLocationCode(fullLocCode || '', b);
                                     const barcodeVal = parsed?.barcode || b.barcode || fullLocCode;
                                     const bAssignedProd = db.products.find(
                                       (p) => p.id === b.productId || (b.assignedProductSku && p.sku === b.assignedProductSku)
@@ -1556,31 +1409,25 @@ export default function LocationsPage() {
         </div>
       )}
 
+      <div className="toolbar" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+        <nav aria-label="Location pagination" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            Showing {filteredBlocks.length ? (currentPage - 1) * pageSize + 1 : 0} – {Math.min(currentPage * pageSize, filteredBlocks.length)} of {filteredBlocks.length}
+          </span>
+          <button type="button" className="btn small ghost" disabled={currentPage <= 1} onClick={() => setTablePage(Math.max(1, currentPage - 1))}>◀ Previous</button>
+          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Page {currentPage} / {totalPages}</span>
+          <button type="button" className="btn small ghost" disabled={currentPage >= totalPages} onClick={() => setTablePage(Math.min(totalPages, currentPage + 1))}>Next ▶</button>
+        </nav>
+      </div>
+
       {/* Reset Data Modal - Main Store vs Stock Room vs All */}
-      {pendingDelete && (
-        <div className="modal-backdrop" style={{ zIndex: 1400 }}
-          onClick={() => { if (!deleting) setPendingDelete(null); }}
-          onKeyDown={(event) => { if (event.key === 'Escape' && !deleting) setPendingDelete(null); }}>
-          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="location-delete-title"
-            aria-describedby="location-delete-message" style={{ maxWidth: 480, width: '92%' }}
-            onClick={(event) => event.stopPropagation()}>
-            <div className="modal-header">
-              <h4 id="location-delete-title">{isKh ? 'លុបទីតាំង?' : 'Delete location?'}</h4>
-            </div>
-            <div className="modal-body">
-              <p id="location-delete-message">{t('common.confirmDelete', { name: pendingDelete.name })}</p>
-              <p className="muted">{isKh ? 'ទីតាំងរងនឹងត្រូវលុបផងដែរ។' : 'Any locations inside it will also be deleted.'}</p>
-              {deleteError && <p role="alert" style={{ color: 'var(--danger, #dc2626)' }}>{deleteError}</p>}
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn ghost" autoFocus disabled={deleting} onClick={() => setPendingDelete(null)}>{t('common.cancel')}</button>
-              <button type="button" className="btn danger" disabled={deleting} onClick={performDelete}>
-                {deleting ? (isKh ? 'កំពុងលុប…' : 'Deleting…') : (isKh ? 'បញ្ជាក់ការលុប' : 'Confirm Delete')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeleteConfirmationDialog open={!!pendingDelete} busy={deleting} isKh={isKh}
+        title={isKh ? 'លុបទីតាំង?' : 'Delete location?'}
+        onClose={() => { if (!deleteInFlight.current) setPendingDelete(null); }} onConfirm={performDelete}>
+        <p>{t('common.confirmDelete', { name: pendingDelete?.name })}</p>
+        <p>{isKh ? 'ទីតាំងរងនឹងត្រូវលុបផងដែរ។' : 'Any locations inside it will also be deleted.'}</p>
+        {deleteError && <p role="alert">{deleteError}</p>}
+      </DeleteConfirmationDialog>
       {showResetModal && (
         <div className="modal-backdrop" onClick={() => setShowResetModal(false)}>
           <div
@@ -1650,8 +1497,8 @@ export default function LocationsPage() {
                   type="button"
                   className="btn danger ghost"
                   style={{ whiteSpace: 'nowrap', fontWeight: 700 }}
-                  onClick={() => {
-                    if (window.confirm(t('common.confirmResetStore'))) {
+                  onClick={async () => {
+                    if ((await requestDeleteConfirmation(t('common.confirmResetStore')))) {
                       reset('STORE');
                       setShowResetModal(false);
                       setMsg({
@@ -1701,8 +1548,8 @@ export default function LocationsPage() {
                   type="button"
                   className="btn secondary ghost"
                   style={{ whiteSpace: 'nowrap', fontWeight: 700, borderColor: '#a855f7', color: '#a855f7' }}
-                  onClick={() => {
-                    if (window.confirm(t('common.confirmResetStockRoom'))) {
+                  onClick={async () => {
+                    if ((await requestDeleteConfirmation(t('common.confirmResetStockRoom')))) {
                       reset('STOCK_ROOM');
                       setShowResetModal(false);
                       setMsg({
@@ -1748,8 +1595,8 @@ export default function LocationsPage() {
                   type="button"
                   className="btn danger"
                   style={{ whiteSpace: 'nowrap', fontWeight: 700 }}
-                  onClick={() => {
-                    if (window.confirm(t('common.confirmResetAll'))) {
+                  onClick={async () => {
+                    if ((await requestDeleteConfirmation(t('common.confirmResetAll')))) {
                       reset('ALL');
                       setShowResetModal(false);
                       setMsg({
@@ -2192,7 +2039,10 @@ export default function LocationsPage() {
           db={db}
           act={act}
           onClose={() => setSelectedBlock(null)}
-          onDelete={(blockId, code) => confirmDelete(code, (d) => deleteBlock(d, blockId))}
+          onDelete={(blockId, code) => {
+            confirmDelete(code, (d) => deleteBlock(d, blockId));
+            setSelectedBlock(null);
+          }}
           onViewMore={(locCode) => {
             if (viewLocationProducts) {
               viewLocationProducts(locCode);

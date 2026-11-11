@@ -1,3 +1,4 @@
+import SearchableFilterSelect from './SearchableFilterSelect';
 import { useMemo, useState } from 'react';
 import { useLang } from '../mapping/i18n';
 import { useStore } from '../mapping/store';
@@ -19,7 +20,7 @@ export default function AdvanceFilterBar({
   extraActions = null,
   scanOrigin = 'locations',
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { openScanner } = useStore();
   const [panelOpen, setPanelOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -433,7 +434,7 @@ export default function AdvanceFilterBar({
               {/* 1. Department / Zone Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>🏬 {t('filter.department')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.department')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.category || 'ALL'}
                   onChange={(e) => {
                     onFilterChange('category', e.target.value);
@@ -456,13 +457,13 @@ export default function AdvanceFilterBar({
                       {c.info?.icon || '🏷️'} {c.code} — {c.info?.nameEn || c.code} / {c.info?.nameKm || ''} ({c.count})
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
 
               {/* 2. Merchandise Category Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>🏷️ {t('filter.merchCategory')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.merchCategory')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.merchCategory || 'ALL'}
                   onChange={(e) => onFilterChange('merchCategory', e.target.value)}
                   style={{
@@ -482,13 +483,13 @@ export default function AdvanceFilterBar({
                       {m.nameEn} • {m.nameKm} ({m.count})
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
 
               {/* 3. Round / Aisle Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>🚶 {t('filter.round')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.round')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.round || 'ALL'}
                   onChange={(e) => onFilterChange('round', e.target.value)}
                   style={{
@@ -506,13 +507,13 @@ export default function AdvanceFilterBar({
                       {r.code} ({r.count} slots)
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
 
               {/* 4. Side Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>↔️ {t('filter.side')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.side')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.side || 'ALL'}
                   onChange={(e) => onFilterChange('side', e.target.value)}
                   style={{
@@ -530,7 +531,7 @@ export default function AdvanceFilterBar({
                       {s.code === 'L' ? 'Left ឆ្វេង (L)' : s.code === 'R' ? 'Right ស្តាំ (R)' : s.code} ({s.count})
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
             </div>
           </div>
@@ -564,7 +565,7 @@ export default function AdvanceFilterBar({
               {/* Gondola / Table Bay Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>🪑 {t('filter.block')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.block')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.block || 'ALL'}
                   onChange={(e) => onFilterChange('block', e.target.value)}
                   style={{
@@ -582,13 +583,13 @@ export default function AdvanceFilterBar({
                       {b.code} ({b.count})
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
 
               {/* Cell (Shelf Tier) Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>🧱 {t('filter.cell')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.cell')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.cell || 'ALL'}
                   onChange={(e) => onFilterChange('cell', e.target.value)}
                   style={{
@@ -606,13 +607,13 @@ export default function AdvanceFilterBar({
                       {c.code} ({c.count})
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
 
               {/* Position (Count Left to Right) Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>🎯 {t('filter.position')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.position')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.position || 'ALL'}
                   onChange={(e) => onFilterChange('position', e.target.value)}
                   style={{
@@ -630,13 +631,13 @@ export default function AdvanceFilterBar({
                       {p.code} ({p.count})
                     </option>
                   ))}
-                </select>
+                </SearchableFilterSelect>
               </label>
 
               {/* Placement Status Dropdown */}
               <label className="field" style={{ margin: 0 }}>
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>📌 {t('filter.status')}</span>
-                <select
+                <SearchableFilterSelect label={t('filter.status')} isKh={lang === 'km' || lang === 'kh'}
                   value={filters.status || 'ALL'}
                   onChange={(e) => onFilterChange('status', e.target.value)}
                   style={{
@@ -652,7 +653,7 @@ export default function AdvanceFilterBar({
                   <option value="assigned">🟢 {t('filter.assigned')}</option>
                   <option value="empty">⚪ {t('filter.empty')}</option>
                   <option value="mapped">🔗 {t('filter.mapped')}</option>
-                </select>
+                </SearchableFilterSelect>
               </label>
             </div>
           </div>

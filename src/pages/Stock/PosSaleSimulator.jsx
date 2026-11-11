@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import React, { useState, useEffect } from 'react'
 import {
   ShoppingCart,
@@ -100,7 +101,9 @@ export default function PosSaleSimulator() {
     }
   }
 
-  const handleRemoveItem = (index) => {
+  const handleRemoveItem = async (index) => {
+    if (!(await requestDeleteConfirmation("Remove this product from the order?"))) return;
+
     setOrderItems(orderItems.filter((_, i) => i !== index))
   }
 

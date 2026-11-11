@@ -1,9 +1,8 @@
 import { useStockAccess } from '../../mapping/useStockAccess'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
-import { adminProductAPI, adminLocationCodeAPI } from '../../../api/api'
 import bagIcon from '../../../assets/icon/3dicons-bag-dynamic-color.png'
 import folderIcon from '../../../assets/icon/3dicons-folder-dynamic-color.png'
 import bookmarkIcon from '../../../assets/icon/3dicons-bookmark-fav-dynamic-color.png'
@@ -167,106 +166,10 @@ export const ProductsHub = () => {
   const { isDark } = useTheme()
   const { lang } = useLanguage()
   const isKh = lang === 'kh' || lang === 'km'
-  const [stats, setStats] = useState({ totalProducts: 0, totalLocations: 0, loading: true })
   const [showImportModal, setShowImportModal] = useState(false)
-
-  // Load live counts for dynamic KPI
-  useEffect(() => {
-    Promise.all([
-      adminProductAPI.getAll().catch(() => ({ data: [] })),
-      adminLocationCodeAPI.getAll().catch(() => ({ data: [] })),
-    ]).then(([pRes, lRes]) => {
-      const pCount = Array.isArray(pRes?.data) ? pRes.data.length : 0
-      const lCount = Array.isArray(lRes?.data) ? lRes.data.length : 0
-      setStats({ totalProducts: pCount, totalLocations: lCount, loading: false })
-    })
-  }, [])
 
   return (
     <div className={`space-y-6 ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
-      {/* 1. HERO BANNER WITH DYNAMIC GLOW & LIVE KPIS */}
-      <section className={`relative overflow-hidden rounded-3xl border p-5 sm:p-7 shadow-2xl ${
-        isDark
-          ? 'border-green-500/20 bg-gradient-to-br from-[#1e293b] via-[#0f172a] to-[#0b0f17] shadow-green-500/10'
-          : 'border-green-500/20 bg-gradient-to-br from-green-50/70 via-white to-slate-50 shadow-slate-200/50'
-      }`}>
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 left-1/4 h-px w-2/3 bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-4">
-            <Link
-              to="/admin"
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] transition active:scale-95 ${
-                isDark
-                  ? 'border-slate-700/80 bg-slate-950/60 text-green-300 hover:border-primary hover:text-white'
-                  : 'border-slate-200 bg-white text-green-700 hover:border-primary hover:text-slate-950 shadow-xs'
-              }`}
-            >
-              <ChevronLeftIcon />
-            </Link>
-
-            <div className="flex items-center gap-3.5">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/15 p-2 ring-1 ring-primary/30 shadow-lg shadow-primary/20">
-                <img src={bagIcon} alt="" className="h-9 w-9 object-contain drop-shadow-md" />
-              </span>
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.25em] text-primary">
-                  {lang === 'en' ? "B'Groceries Stocks Hub" : 'មជ្ឈមណ្ឌលគ្រប់គ្រងស្តុក'}
-                </p>
-                <h1 className={`text-2xl sm:text-3xl font-black tracking-tight font-['Montserrat'] ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                  {lang === 'en' ? 'Stocks & Inventory Hub' : 'មជ្ឈមណ្ឌលស្តុក និងទំនិញ'}
-                </h1>
-              </div>
-            </div>
-
-            <p className={`max-w-2xl text-xs sm:text-sm leading-relaxed font-['Montserrat'] ${isDark ? 'text-slate-300' : 'text-slate-800 font-medium'}`}>
-              {lang === 'en'
-                ? 'Central command for your supermarket inventory — master catalog, barcode scales, location refills, and stock adjustments.'
-                : 'មជ្ឈមណ្ឌលបញ្ជាកណ្តាលសម្រាប់ស្តុកទំនិញផ្សារទំនើប — កាតាឡុកមេ ជញ្ជីងបារកូដ ការបំពេញតាមទីតាំង និងការកែប្រែស្តុក។'}
-            </p>
-          </div>
-
-          {/* Quick Stats & Import Action Widget */}
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 min-w-[200px]">
-            <div className={`w-full rounded-2xl border p-4 shadow-md ${isDark ? 'border-slate-800 bg-slate-950/80' : 'border-slate-200 bg-white shadow-xs'}`}>
-              <div className={`flex items-center justify-between text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600 font-semibold'}`}>
-                <span>{lang === 'en' ? 'Live SKUs & Locations' : 'មុខទំនិញ & កូដទីតាំង'}</span>
-                <span className="text-emerald-500 font-bold">● Active</span>
-              </div>
-              <div className="flex items-center justify-between mt-1.5">
-                <div>
-                  <p className={`font-mono text-xl font-black ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                    {stats.loading ? '…' : stats.totalProducts}
-                  </p>
-                  <span className="text-[10px] opacity-60">Products</span>
-                </div>
-                <div className="h-7 w-px bg-slate-700/40" />
-                <div>
-                  <p className={`font-mono text-xl font-black ${isDark ? 'text-primary' : 'text-emerald-700'}`}>
-                    {stats.loading ? '…' : stats.totalLocations}
-                  </p>
-                  <span className="text-[10px] opacity-60">Locations</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => { if (canImportAll) setShowImportModal(true) }}
-              className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black text-white shadow-md transition-all duration-300 hover:brightness-110 active:scale-95"
-              style={{
-                backgroundColor: 'var(--primary)',
-                boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
-              }}
-            >
-              <span>📥</span>
-              <span>{isKh ? 'នាំចូល Planogram Excel' : 'Import Planogram Excel'}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
       {canImportAll && <>
       {/* PLANOGRAM & SCHEMATICS EXCEL IMPORT FEATURE CARD */}
       <div
@@ -486,12 +389,6 @@ const ModuleCard = ({ section, lang }) => {
     </Link>
   )
 }
-
-const ChevronLeftIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-    <polyline points="15 18 9 12 15 6" />
-  </svg>
-)
 
 const ChevronIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">

@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { useLocationStock } from '../hooks/useLocationStock';
 import LocationConnections, { LocationConnectionSummary } from '../components/LocationConnections';
 import { useLocationConnections } from '../hooks/useLocationConnections';
@@ -5,7 +6,10 @@ import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react';
 import { Barcode, getBarcodeSvgHtml } from '../utils/barcodeGenerator';
 import { parseLocationCode, getCategoryInfo } from '../utils/planogramData';
-import { blockCode, setBlockProduct } from '../mapping/db';
+import { blockArea, blockCode, setBlockProduct } from '../mapping/db';
+import { useAuth } from '../mapping/auth';
+import { useRoles } from '../mapping/roles';
+import { canPrintLabelAreas } from '../utils/labelAreaAccess';
 import { useLang } from '../mapping/i18n';
 import { useStore } from '../mapping/store';
 import { PageHeader, StatCard, StatGrid, SearchBox, EmptyState } from '../components/ui';
@@ -31,6 +35,8 @@ export default function LocationProductsPage({
     setActiveTab,
   } = useStore();
   const { t, pick } = useLang();
+  const { user } = useAuth();
+  const { getRolePermission, isRoleAdmin } = useRoles();
   const { stockedProductsAt, stockError, stockLoading, refreshStock } = useLocationStock(locationCode);
 
   // Search & Filter State (Default to OCCUPIED: show placed products)
@@ -141,6 +147,8 @@ export default function LocationProductsPage({
   // Linked Stock Room resolution
   const linkedInfo = useLocationConnections(targetLocCode, targetBlock, db);
   const area = linkedInfo.area;
+  const canPrintItems = items => canPrintLabelAreas(items.map(item => blockArea(db, item.block) || item.parsed?.area || area),
+    (m, f) => getRolePermission(user?.role, m, f), isRoleAdmin(user?.role));
 
   // Hierarchy lookup
   const floor = targetBlock ? db.floors.find((f) => f.id === targetBlock.floorId) : null;
@@ -403,6 +411,7 @@ export default function LocationProductsPage({
   };
 
   const handlePrintSingleLabel = (item) => {
+    if (!canPrintItems([item])) return;
     const printWindow = window.open('', '_blank', 'width=560,height=440');
     if (!printWindow) {
       alert('Pop-up blocked. Please allow pop-ups to print shelf label.');
@@ -485,6 +494,7 @@ export default function LocationProductsPage({
   };
 
   const handlePrintAllBayLabels = () => {
+    if (!canPrintItems(enrichedSlots)) return;
     const printWindow = window.open('', '_blank', 'width=780,height=600');
     if (!printWindow) {
       alert('Pop-up blocked. Please allow pop-ups to print shelf labels.');
@@ -806,7 +816,7 @@ export default function LocationProductsPage({
   };
 
   const handleUnassignSlot = async (slotBlockId, productId) => {
-    if (window.confirm('Remove product from this shelf location?')) {
+    if ((await requestDeleteConfirmation('Remove product from this shelf location?'))) {
       try {
         if (slotBlockId && unassignProductFromBlock) {
           await unassignProductFromBlock(slotBlockId, productId);
@@ -923,6 +933,7 @@ export default function LocationProductsPage({
             type="button"
             className="btn small secondary"
             onClick={handlePrintAllBayLabels}
+            disabled={!canPrintItems(enrichedSlots)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' }}
           >
             🖨️ Bay Labels ({enrichedSlots.length})
@@ -1932,6 +1943,7 @@ export default function LocationProductsPage({
                         type="button"
                         className="btn small secondary"
                         onClick={() => handlePrintSingleLabel(item)}
+                        disabled={!canPrintItems([item])}
                         style={{ padding: '4px 8px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
                         title="Print shelf label barcode for this item"
                       >
@@ -2076,6 +2088,7 @@ export default function LocationProductsPage({
                             className="icon-btn tiny"
                             title="Print Label"
                             onClick={() => handlePrintSingleLabel(item)}
+                            disabled={!canPrintItems([item])}
                           >
                             🖨️
                           </button>

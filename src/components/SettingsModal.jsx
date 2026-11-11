@@ -1,4 +1,5 @@
 import BackupRestoreCard from './BackupRestoreCard';
+import LogoVisibilityButton from './LogoVisibilityButton';
 import { sessionMinutes } from '../utils/accountSession';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../mapping/auth';
@@ -266,6 +267,11 @@ export default function SettingsModal({
           </div>
 
           {/* Section: Navigation Layout Options */}
+          {isAdmin && <div className="settings-section">
+            <h4 className="settings-section-title">{lang === 'km' ? 'ឡូហ្គោ និងឈ្មោះប្រព័ន្ធ' : 'Logo and brand name'}</h4>
+            <p className="settings-section-desc">{lang === 'km' ? 'បង្ហាញ ឬលាក់ឡូហ្គោ និងឈ្មោះនៅទំព័រចូល និងក្នុងគណនីនេះ។ រក្សាទុកក្នុងកម្មវិធីរុករកនេះ ទោះបីចាកចេញពីគណនីក៏ដោយ។' : 'Show or hide the logo and brand name in navigation and on the login page. Your choice stays saved in this browser after logout.'}</p>
+            <LogoVisibilityButton lang={lang} />
+          </div>}
           <div className="settings-section">
             <div className="settings-section-head">
               <span className="settings-section-icon">🧭</span>

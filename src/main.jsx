@@ -11,8 +11,11 @@ import './styles/styles-dashboard-mobile.css';
 import './styles/styles-theme-system.css';
 import './styles/color-theme-picker.css';
 import './styles/theme-consistency.css';
-// Must stay last: the selected color theme overrides every legacy brand-colour definition.
+// The selected color theme overrides legacy brand-colour definitions.
 import './styles/color-themes.css';
+// Surface/contrast rules consume the chosen palette without replacing its brand tokens.
+import './styles/theme-surfaces.css';
+import './styles/device-layout.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1,3 +1,4 @@
+import { indexBy } from '../utils/locationIndex';
 import { buildPlanogramDB } from '../utils/planogramData';
 
 export const emptyDB = () => ({
@@ -59,16 +60,16 @@ export const blockArea = (db, b) => {
 /** All blocks of an area sorted by location code order (zone, table, floor, block). */
 export const blocksOfArea = (db, area) => {
   if (!db || !Array.isArray(db.blocks)) return [];
-  const floors = Array.isArray(db.floors) ? db.floors : [];
-  const tables = Array.isArray(db.tables) ? db.tables : [];
-  const zones = Array.isArray(db.zones) ? db.zones : [];
+  const floors = indexBy(db.floors, 'id');
+  const tables = indexBy(db.tables, 'id');
+  const zones = indexBy(db.zones, 'id');
   const out = [];
 
   for (const b of db.blocks) {
     if (!b) continue;
-    const f = floors.find((x) => x && x.id === b.floorId);
-    const t = f && tables.find((x) => x && x.id === f.tableId);
-    const z = t && zones.find((x) => x && x.id === t.zoneId);
+    const f = floors.get(b.floorId);
+    const t = f && tables.get(f.tableId);
+    const z = t && zones.get(t.zoneId);
     if (f && t && z && z.area === area) {
       out.push({
         b,

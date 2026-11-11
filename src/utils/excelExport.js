@@ -557,6 +557,7 @@ export const exportStyledExcel = (arg1 = {}, arg2, arg3, arg4, arg5, arg6, arg7)
   // 14. Save & Download
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, rawSheetName)
+  if (opts.returnBuffer) return XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
   XLSX.writeFile(wb, cleanFilename)
 }
 

@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -179,7 +180,7 @@ export default function PlanogramEditorGrid() {
 
   // Delete assignment
   const handleDeleteAssignment = async (assignmentId) => {
-    if (!window.confirm(isKh ? 'តើអ្នកប្រាកដជាចង់លុបការចាត់តាំង Planogram នេះឬ?' : 'Delete this planogram assignment?')) {
+    if (!(await requestDeleteConfirmation(isKh ? 'តើអ្នកប្រាកដជាចង់លុបការចាត់តាំង Planogram នេះឬ?' : 'Delete this planogram assignment?'))) {
       return;
     }
     try {

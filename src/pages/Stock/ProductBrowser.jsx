@@ -4,6 +4,7 @@ import { stockAPI } from '../../api/api';
 import { loadAllLocationStock } from '../../utils/productLocationStock';
 import './ProductBrowser.css';
 
+const nameCollator = new Intl.Collator(undefined, { numeric: true });
 const label = value => typeof value === 'object' && value ? value.en || value.name || value.label || '' : String(value ?? '');
 export const productIdentity = p => String(p.id || p.code || p.sku || '');
 export const productTitle = p => label(p.nameEn || p.name || p.description || p.sku || p.code);
@@ -22,10 +23,10 @@ export function filterBrowserProducts(products, { query = '', field = 'all', cat
       (availability === 'all' || (balances && (availability === 'available' ? qty > 0 : (qty ?? 0) === 0)));
   }).sort((a, b) => sort === 'quantity' && balances
     ? (balances.get(productIdentity(b)) || 0) - (balances.get(productIdentity(a)) || 0) || productTitle(a).localeCompare(productTitle(b))
-    : productTitle(a).localeCompare(productTitle(b), undefined, { numeric: true }));
+    : nameCollator.compare(productTitle(a), productTitle(b)));
 }
 
-export default function ProductBrowser({ products = [], selectedProduct, selectedProducts = null, onSelect, sourceLocation, refreshVersion = 0, isDark = false, assignmentMode = false }) {
+export default function ProductBrowser({ products = [], selectedProduct, selectedProducts = null, onSelect, sourceLocation, refreshVersion = 0, isDark = false, assignmentMode = false, operation = 'transfer' }) {
   const [expanded, setExpanded] = useState(!selectedProduct);
   const [query, setQuery] = useState('');
   const [field, setField] = useState('all');
@@ -69,7 +70,7 @@ export default function ProductBrowser({ products = [], selectedProduct, selecte
   const select = p => { onSelect(p); if (!selectedProducts) setExpanded(false); };
   const isSelected = p => selectedProducts ? selectedProducts.some(item => productIdentity(item) === productIdentity(p)) : productIdentity(p) === (selectedProduct ? productIdentity(selectedProduct) : '');
   const quantity = p => balances ? `${balances.get(productIdentity(p)) || 0} ${unitOf(p)}` : '—';
-  const thumbnail = p => <span className="pb-image">{p.imageUrl || p.image ? <img src={p.imageUrl || p.image} alt="" onError={e => { e.currentTarget.style.display = 'none'; }} /> : <Package size={24} />}</span>;
+  const thumbnail = p => <span className="pb-image">{p.imageUrl || p.image ? <img src={p.imageUrl || p.image} alt="" loading="lazy" decoding="async" onError={e => { e.currentTarget.style.display = 'none'; }} /> : <Package size={24} />}</span>;
   const card = p => {
     const selected = isSelected(p);
     return <button type="button" key={productIdentity(p)} className={`pb-card ${selected ? 'is-selected' : ''}`} aria-pressed={selected} onClick={() => select(p)}>
@@ -79,8 +80,8 @@ export default function ProductBrowser({ products = [], selectedProduct, selecte
       <span className="pb-card-bottom"><span>At source</span><b className={balances && balances.get(productIdentity(p)) > 0 ? 'pb-positive' : ''}>{quantity(p)}</b></span>
     </button>;
   };
-  return <section className={`product-browser ${isDark ? 'pb-dark' : ''}`} aria-label={assignmentMode ? 'Assign product browser' : 'Transfer product browser'}>
-    <div className="pb-heading"><span className="pb-heading-icon"><Package size={22}/></span><div><h3>{assignmentMode ? 'Choose a product to assign' : 'Choose a product to transfer'}</h3><p>Browse your catalog and select one or more products.</p></div><span className="pb-count">{products.length} products</span></div>
+  return <section className={`product-browser ${isDark ? 'pb-dark' : ''}`} aria-label={assignmentMode ? 'Assign product browser' : operation === 'deduct' ? 'Deduct product browser' : 'Transfer product browser'}>
+    <div className="pb-heading"><span className="pb-heading-icon"><Package size={22}/></span><div><h3>{assignmentMode ? 'Choose a product to assign' : operation === 'deduct' ? 'Choose a product to deduct' : 'Choose a product to transfer'}</h3><p>{operation === 'deduct' ? 'Select one or more products stocked at the chosen location.' : 'Browse your catalog and select one or more products.'}</p></div><span className="pb-count">{products.length} products</span></div>
     {selectedProduct && !selectedProducts && <div className="pb-selection">{thumbnail(selectedProduct)}<div><span className="pb-positive"><Check size={13}/> Selected product</span><strong>{productTitle(selectedProduct)}</strong><small>{skuOf(selectedProduct)} · {barcodeOf(selectedProduct) || 'No barcode'} · {unitOf(selectedProduct)}</small></div><button type="button" className="pb-button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>{expanded ? 'Close browser' : 'Change product'}<ChevronDown size={15}/></button></div>}
     {selectedProducts && <div className="pb-results"><strong>{selectedProducts.length} selected</strong><button type="button" className="pb-button" onClick={() => visible.filter(p => !isSelected(p)).forEach(onSelect)}>Select this page</button></div>}
     {(expanded || selectedProducts) && <>

@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PageHeader, StatCard, StatGrid } from '../components/ui';
 import { CameraBarcodeScannerModal } from '../components/CameraBarcodeScannerModal';
@@ -1395,7 +1396,7 @@ export default function AuditReportPage({ onNavigateTab }) {
                           type="button"
                           className="btn tiny ghost danger"
                           onClick={async () => {
-                            if (window.confirm(isKh ? 'តើអ្នកប្រាកដជាចង់លុបការកត់ត្រានេះទេ?' : 'Delete this audit report?')) {
+                            if ((await requestDeleteConfirmation(isKh ? 'តើអ្នកប្រាកដជាចង់លុបការកត់ត្រានេះទេ?' : 'Delete this audit report?'))) {
                               try {
                               if (post.backendId) await auditPostAPI.remove(post.backendId);
                               deleteAuditPost(post.id);

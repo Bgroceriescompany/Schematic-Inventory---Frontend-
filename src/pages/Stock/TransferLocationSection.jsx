@@ -1,8 +1,12 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
+import './StockMovementEditor.css';
 import ProductBrowser from './ProductBrowser';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { CameraBarcodeScannerModal } from '../../components/CameraBarcodeScannerModal';
 import { loadAllLocationStock, stockFlowArea } from '../../utils/productLocationStock';
 import { stockAPI } from '../../api/api';
+import { useRoles } from '../../mapping/roles';
+import { canTransferStockAreas, TRANSFER_ROUTES, STOCK_AREA_NAMES } from '../../utils/stockLocationAccess';
 import { getAuditAuthor, compressProofImage, createAuditPost, safeSaveRefillHistory } from '../../services/auditService';
 
 // Default sample fallback image
@@ -33,19 +37,33 @@ export default function TransferLocationSection({
   user = null,
   isKh = false,
 }) {
+  const { getRolePermission } = useRoles();
+  const canTransfer = (from, to) => canTransferStockAreas(user, from, to, (module, feature) => getRolePermission(user?.role, module, feature));
   // Transfer route preset ('WH_TO_SR' | 'SR_TO_STORE' | 'CUSTOM')
   const locations = inputLocations.some(l => stockFlowArea(l) === 'RECEIVING') ? inputLocations :
     [...inputLocations, { id: 'loc-staging-rcv', code: 'RECEIVING-STAGE', area: 'RECEIVING', status: 'ACTIVE' }];
-  const [routeType, setRouteType] = useState(assignmentMode || selectedLocation ? 'WH_TO_SR' : 'RCV_TO_WH');
-  const sourceArea = routeType === 'RCV_TO_WH' ? 'RECEIVING' : routeType === 'WH_TO_SR' ? 'WAREHOUSE' : 'STOCK_ROOM';
-  const destinationArea = routeType === 'RCV_TO_WH' ? 'WAREHOUSE' : routeType === 'WH_TO_SR' ? 'STOCK_ROOM' : 'STORE';
+  const [routeType, setRouteType] = useState(() => {
+    if (!assignmentMode && !selectedLocation && canTransfer('RECEIVING', 'WAREHOUSE')) return 'RCV_TO_WH';
+    return canTransfer('WAREHOUSE', 'STOCK_ROOM') ? 'WH_TO_SR' : 'SR_TO_STORE';
+  });
+  const availableRoutes = TRANSFER_ROUTES.filter(route => canTransfer(route.from, route.to));
+  const primaryRoutes = TRANSFER_ROUTES.slice(0, 3);
+  const otherRoutes = availableRoutes.filter(route => !primaryRoutes.some(primary => primary.id === route.id));
+  const activeRoute = TRANSFER_ROUTES.find(route => route.key === routeType);
+  const sourceArea = activeRoute?.from || '';
+  const destinationArea = activeRoute?.to || '';
 
   // Selected source & destination location objects
   const [sourceLoc, setSourceLoc] = useState(() => {
-    if (selectedLocation && (selectedLocation.area || '').toUpperCase() === 'WAREHOUSE') return selectedLocation;
-    return !assignmentMode && !selectedLocation ? locations.find(l => stockFlowArea(l) === 'RECEIVING') || null : null;
+    if (selectedLocation && stockFlowArea(selectedLocation) === sourceArea) return selectedLocation;
+    return routeType === 'RCV_TO_WH' ? locations.find(l => stockFlowArea(l) === 'RECEIVING') || null : null;
   });
   const [destLoc, setDestLoc] = useState(null);
+  const productSectionRef = useRef(null);
+  const [productScrollRequest, setProductScrollRequest] = useState(0);
+  useEffect(() => {
+    if (productScrollRequest) productSectionRef.current?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }, [productScrollRequest]);
 
   // Search input queries
   const [sourceSearch, setSourceSearch] = useState('');
@@ -122,6 +140,10 @@ export default function TransferLocationSection({
   }, [selectedLocation, routeType]);
 
   const handleSelectRouteType = (type) => {
+    const route = TRANSFER_ROUTES.find(route => route.key === type);
+    if (!route || !canTransfer(route.from, route.to)) return;
+    setSelectedItems([]);
+    setTransferProductId('__browser__');
     setRouteType(type);
     setSourceLoc(type === 'RCV_TO_WH' ? locations.find(l => stockFlowArea(l) === 'RECEIVING') || null : null);
     setDestLoc(null);
@@ -130,10 +152,14 @@ export default function TransferLocationSection({
     setBatchMessage('');
   };
 
+  useEffect(() => {
+    if (!canTransfer(sourceArea, destinationArea) && availableRoutes.length) handleSelectRouteType(availableRoutes[0].key);
+  }, [routeType, availableRoutes.map(route => route.key).join('|')]);
+
   const batchKey = [sourceLoc?.id || sourceLoc?.code, destLoc?.id || destLoc?.code, refreshVersion].join('|');
   useEffect(() => {
     let active = true;
-    if (!sourceLoc || !isBatch) return;
+    if (!sourceLoc) return;
     const load = location => location ? loadAllLocationStock(params => stockAPI.getOnHand({ ...params, locationId: String(location.id || location.code || location.fullCode) })) : Promise.resolve([]);
     const sum = rows => { const map = new Map(); for (const row of rows) { const qty = Number(row.qty); if (!Number.isSafeInteger(qty) || qty < 0) throw new Error('Invalid stock quantity'); map.set(String(row.productId), (map.get(String(row.productId)) || 0) + qty); } return map; };
     Promise.all([load(sourceLoc), load(destLoc)]).then(([source, destination]) => {
@@ -142,6 +168,7 @@ export default function TransferLocationSection({
     return () => { active = false; };
   }, [batchKey, isBatch]);
   const batchReady = batchStock.key === batchKey && !batchStock.error && !!sourceLoc;
+  const sourceProducts = batchReady ? products.filter(product => (batchStock.source.get(String(product.id || product.code || product.sku)) || 0) > 0) : [];
   const batchValid = batchReady && selectedItems.length <= 200 && selectedProducts.length === selectedItems.length && selectedItems.every(item => Number.isSafeInteger(Number(item.qty)) && Number(item.qty) > 0 && Number(item.qty) <= (batchStock.source.get(item.id) || 0));
 
   // Find product placed at source location
@@ -286,7 +313,9 @@ export default function TransferLocationSection({
 
     if (scannerTarget === 'source') {
       if (matched) {
+        if (sourceLoc?.id !== matched.id) { setSelectedItems([]); setTransferProductId('__browser__'); }
         setSourceLoc(matched);
+        setProductScrollRequest(value => value + 1);
         setSourceSearch(matched.code || matched.fullCode);
       } else {
         setSourceLoc(null);
@@ -304,6 +333,9 @@ export default function TransferLocationSection({
   };
 
   const executeBatch = async () => {
+    if (!sourceLoc || !destLoc || !canTransfer(stockFlowArea(sourceLoc), stockFlowArea(destLoc))) {
+      setBatchMessage('Your role cannot use this transfer route.'); return;
+    }
     if (submittingRef.current || !batchValid || !sourceLoc || !destLoc || !docCode.trim()) return;
     if (stockFlowArea(sourceLoc) !== sourceArea || stockFlowArea(destLoc) !== destinationArea) { setBatchMessage('Select source and destination locations for the chosen route.'); return; }
     submittingRef.current = true; setIsSubmitting(true); setBatchMessage('');
@@ -350,6 +382,9 @@ export default function TransferLocationSection({
 
   // Execute Transfer Action
   const handleExecuteTransfer = async () => {
+    if (!sourceLoc || !destLoc || !canTransfer(stockFlowArea(sourceLoc), stockFlowArea(destLoc))) {
+      alert('Your role cannot use this transfer route.'); return;
+    }
     if (submittingRef.current) return;
     if (!balancesReady) { alert('Verify live location balances before transferring.'); return; }
     if (!sourceLoc) {
@@ -527,62 +562,31 @@ export default function TransferLocationSection({
 
   return (
     <fieldset disabled={isSubmitting} className="space-y-4 min-w-0">
-      <p className="text-sm text-slate-500">Add products to the catalog first. Receive or import quantities, then transfer from the location holding the stock. Transfers keep the product barcode and original batches.</p>
-      <ProductBrowser products={products} selectedProduct={placedProduct} selectedProducts={selectedProducts} sourceLocation={sourceLoc}
-        refreshVersion={refreshVersion} isDark={isDark} assignmentMode={assignmentMode}
-        onSelect={toggleProduct} />
-      {isBatch && <section className={`rounded-2xl border p-4 ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`} aria-label="Selected products">
-        <div className="flex justify-between items-center mb-3"><h3 className="font-bold">Selected products ({selectedItems.length})</h3><button type="button" onClick={() => { setSelectedItems([]); setTransferProductId('__browser__'); }}>Clear selection</button></div>
-        <p className="text-xs mb-3">Enter each product’s quantity in its base unit. Select up to 200 products. All lines move together, or none move.</p>
-        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left"><th>Product</th><th>At source</th><th>Transfer quantity</th><th>Source after</th><th>Destination after</th><th></th></tr></thead><tbody>{selectedItems.map(item => {
-          const p = products.find(p => String(p.id || p.sku || p.code) === item.id); const available = batchStock.source.get(item.id) || 0;
-          const qty = Number(item.qty); const invalid = !Number.isSafeInteger(qty) || qty <= 0 || batchReady && qty > available;
-          return <tr key={item.id} className="border-t border-slate-500/20"><td className="py-3 pr-3">{p?.nameEn || (typeof p?.name === 'string' ? p.name : p?.name?.en) || item.id}<small className="block opacity-60">{p?.sku || p?.code} · {p?.uom || p?.unit || 'UNIT'}</small></td><td>{batchReady ? available : '—'}</td><td><input type="number" min="1" step="1" aria-label={'Transfer quantity for ' + (p?.nameEn || p?.sku || item.id)} aria-invalid={invalid} value={item.qty} onChange={e => setSelectedItems(items => items.map(row => row.id === item.id ? { ...row, qty: e.target.value } : row))} className="w-24 rounded-lg border bg-transparent p-2"/>{invalid && <small className="block text-red-500">{qty > available && batchReady ? 'Insufficient stock' : 'Enter a positive whole quantity'}</small>}</td><td>{batchReady && !invalid ? available - qty : '—'}</td><td>{batchReady && destLoc && !invalid ? (batchStock.destination.get(item.id) || 0) + qty : '—'}</td><td><button type="button" aria-label={'Remove ' + (p?.nameEn || p?.sku || item.id)} onClick={() => setSelectedItems(items => items.filter(row => row.id !== item.id))}>Remove</button></td></tr>;
-        })}</tbody></table></div>
-        {batchStock.error && <p role="alert">{batchStock.error} <button type="button" onClick={() => setRefreshVersion(v => v + 1)}>Retry</button></p>}
-      </section>}
+      {!canTransfer(sourceArea, destinationArea) && <p role="status" className="text-sm text-amber-600">This transfer route is disabled for your role. Choose an allowed route or update Stock permissions in Role Management.</p>}
+      <p className="text-sm text-slate-500">Choose a transfer route and source location code, select products stocked there, then enter quantities and choose the destination.</p>
       {batchMessage && <p role="status">{batchMessage}</p>}
       {loadingBalance && <p role="status">Checking live stock…</p>}
       {balanceError && <p role="alert" className="text-red-500">{balanceError} <button type="button" onClick={() => setRefreshVersion(v => v + 1)}>Retry</button></p>}
       {balancesReady && sourceBalance === 0 && <p role="status">No received stock at this source. Receive stock or choose a location with available quantity.</p>}
-      <p className="text-sm">Receive Stage → Warehouse → Stock Room → Main Store. Each transfer deducts the source and adds the same quantity to the destination.</p>
-      {/* 1. ROUTE PRESET SELECTOR BUTTONS */}
-      <div className="flex flex-wrap items-center gap-2">
-        {!assignmentMode && <button type="button" onClick={() => handleSelectRouteType('RCV_TO_WH')}
-          className={`rounded-xl border px-4 py-2.5 font-bold ${routeType === 'RCV_TO_WH' ? 'bg-amber-500 text-white' : ''}`}>
-          Receive Stage → Warehouse
-        </button>}
-        <button
-          type="button"
-          onClick={() => handleSelectRouteType('WH_TO_SR')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition shadow-xs active:scale-95 ${
-            routeType === 'WH_TO_SR'
-              ? 'bg-amber-500 text-white border-amber-600 shadow-amber-500/20 ring-2 ring-amber-400/40'
-              : isDark
-              ? 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:border-slate-700'
-              : 'border-slate-200 bg-white text-slate-700 hover:text-slate-950 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-base">🏭 ➔ 📦</span>
-          <span>{isKh ? 'ឃ្លាំងធំ ➔ ឃ្លាំងស្តុក (Warehouse to Stock Room)' : 'Warehouse ➔ Stock Room'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectRouteType('SR_TO_STORE')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition shadow-xs active:scale-95 ${
-            routeType === 'SR_TO_STORE'
-              ? 'bg-sky-500 text-white border-sky-600 shadow-sky-500/20 ring-2 ring-sky-400/40'
-              : isDark
-              ? 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:border-slate-700'
-              : 'border-slate-200 bg-white text-slate-700 hover:text-slate-950 hover:bg-slate-50'
-          }`}
-        >
-          <span className="text-base">📦 ➔ 🏬</span>
-          <span>{isKh ? 'ឃ្លាំងស្តុក ➔ ធ្នើហាង (Stock Room to Main Store)' : 'Stock Room ➔ Main Store'}</span>
-        </button>
-
-
+      <p className="text-sm">Choose an enabled transfer route. Each transfer deducts the source and adds the same quantity to the destination.</p>
+      {/* Keep the familiar primary routes; additional permissions use a compact selector. */}
+      <div className="flex flex-wrap items-center gap-2" aria-label="Transfer routes">
+        {primaryRoutes.map((route, index) => <button key={route.id} type="button"
+          disabled={!canTransfer(route.from, route.to)}
+          aria-pressed={routeType === route.key} onClick={() => handleSelectRouteType(route.key)}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${routeType === route.key
+            ? index === 2 ? 'bg-sky-500 text-white border-sky-600 shadow-sky-500/20 ring-2 ring-sky-400/40' : 'bg-amber-500 text-white border-amber-600 shadow-amber-500/20 ring-2 ring-amber-400/40'
+            : isDark ? 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white hover:border-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:text-slate-950 hover:bg-slate-50'}`}>
+          {index > 0 && <span aria-hidden="true" className="text-base">{index === 1 ? '🏭 ➜ 📦' : '📦 ➜ 🏬'}</span>}
+          <span>{route.name}</span>
+        </button>)}
+        {otherRoutes.length > 0 && <select aria-label="Other transfer routes"
+          value={otherRoutes.some(route => route.key === routeType) ? routeType : ''}
+          onChange={event => handleSelectRouteType(event.target.value)}
+          className={`w-full sm:w-auto max-w-full rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-400 ${otherRoutes.some(route => route.key === routeType) ? 'bg-sky-500 text-white border-sky-600' : isDark ? 'border-slate-800 bg-slate-900 text-slate-300' : 'border-slate-200 bg-white text-slate-700'}`}>
+          <option value="" disabled>Other transfer routes…</option>
+          {otherRoutes.map(route => <option key={route.id} value={route.key}>{route.name}</option>)}
+        </select>}
       </div>
 
       {/* 2. SIDE-BY-SIDE SOURCE & DESTINATION LOCATION CONTROLLERS */}
@@ -607,7 +611,7 @@ export default function TransferLocationSection({
                         ? (isKh ? 'ជ្រើសរើសកូដទីតាំងក្នុងឃ្លាំងធំ (Warehouse)' : 'Select Warehouse racking slot')
                         : routeType === 'SR_TO_STORE'
                         ? (isKh ? 'ជ្រើសរើសកូដធ្នើក្នុងឃ្លាំងស្តុក (Stock Room)' : 'Select Stock Room reserve rack')
-                        : (isKh ? 'ជ្រើសរើស ឬស្កែនកូដទីតាំងប្រភព' : 'Scan or pick source slot')}
+                        : (isKh ? 'ជ្រើសរើស ឬស្កែនកូដទីតាំងប្រភព' : `Select ${STOCK_AREA_NAMES[sourceArea] || 'source'} location`)}
                     </p>
                   </div>
                 </div>
@@ -637,7 +641,7 @@ export default function TransferLocationSection({
                           ? 'Search Warehouse code (e.g. WH-A-R1-L1-S1)...'
                           : routeType === 'SR_TO_STORE'
                           ? 'Search Stock Room code (e.g. SR-A-01-01-01, R1-G3-S2)...'
-                          : 'Search source location code...'
+                          : `Search ${STOCK_AREA_NAMES[sourceArea] || 'source'} location code...`
                       }
                       className={`w-full rounded-xl border pl-10 pr-9 py-2 text-xs sm:text-sm font-mono transition focus:outline-none focus:ring-2 focus:ring-amber-500 ${
                         isDark
@@ -691,7 +695,9 @@ export default function TransferLocationSection({
                         <div
                           key={code}
                           onClick={() => {
+                            if (sourceLoc?.id !== loc.id) { setSelectedItems([]); setTransferProductId('__browser__'); }
                             setSourceLoc(loc);
+                            setProductScrollRequest(value => value + 1);
                             setSourceSearch(code);
                             setIsSourceDropdownOpen(false);
                           }}
@@ -800,7 +806,7 @@ export default function TransferLocationSection({
                         ? (isKh ? 'ជ្រើសរើសធ្នើឃ្លាំងស្តុក (Stock Room Reserve)' : 'Stock Room Reserve Rack target')
                         : routeType === 'SR_TO_STORE'
                         ? (isKh ? 'ជ្រើសរើសធ្នើហាងលក់ (Main Store Sales Shelf)' : 'Customer Sales Shelf target')
-                        : (isKh ? 'ជ្រើសរើស ឬស្កែនកូដទីតាំងគោលដៅ' : 'Scan or pick target slot')}
+                        : (isKh ? 'ជ្រើសរើស ឬស្កែនកូដទីតាំងគោលដៅ' : `Select ${STOCK_AREA_NAMES[destinationArea] || 'destination'} location`)}
                     </p>
                   </div>
                 </div>
@@ -855,7 +861,7 @@ export default function TransferLocationSection({
                           ? 'Search Stock Room code (e.g. SR-A-01-01-01, R1-G3-S2)...'
                           : routeType === 'SR_TO_STORE'
                           ? 'Search Store Shelf code (e.g. BG01-GRC-D01-S01)...'
-                          : 'Search destination location code...'
+                          : `Search ${STOCK_AREA_NAMES[destinationArea] || 'destination'} location code...`
                       }
                       className={`w-full rounded-xl border pl-10 pr-9 py-2 text-xs sm:text-sm font-mono transition focus:outline-none focus:ring-2 focus:ring-sky-500 ${
                         isDark
@@ -983,93 +989,30 @@ export default function TransferLocationSection({
         </div>
       </div>
 
-      {/* 3. TRANSFER QUANTITY STEPPER & EXECUTION CONTROLLER */}
+      <section ref={productSectionRef} className="transfer-product-section" aria-label="Products at transfer source"><h3 className="text-base font-bold mb-3">Select products at {sourceLoc?.code || sourceLoc?.fullCode || 'source location'}</h3>
+      {!sourceLoc ? <p className="text-sm p-5 rounded-xl border border-dashed border-slate-400/40">Choose a source location code above to see its products.</p> : !batchReady ? <p role={batchStock.error ? 'alert' : 'status'}>{batchStock.error || 'Loading products at this location…'}{batchStock.error && <button type="button" onClick={() => setRefreshVersion(value => value + 1)}>Retry</button>}</p> : !sourceProducts.length ? <p className="text-sm p-5 rounded-xl border border-dashed border-slate-400/40">No products in stock at this source. Choose another location code.</p> : <ProductBrowser products={sourceProducts} selectedProduct={placedProduct} selectedProducts={selectedProducts} sourceLocation={sourceLoc}
+        refreshVersion={refreshVersion} isDark={isDark} assignmentMode={assignmentMode}
+        onSelect={toggleProduct} />}
+      {isBatch && <section className={`transfer-selection rounded-2xl border p-4 ${isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white'}`} aria-label="Selected products">
+        <div className="flex justify-between items-center mb-3"><h3 className="font-bold">Selected products ({selectedItems.length})</h3><button type="button" onClick={() => { setSelectedItems([]); setTransferProductId('__browser__'); }}>Clear selection</button></div>
+        <p className="text-xs mb-3">Set the quantity to move for each product. Stock balances update below as you type.</p>
+        <div className="overflow-x-auto"><table className="transfer-selection-table w-full text-sm"><thead><tr className="text-left"><th>Product</th><th>At source</th><th>Transfer quantity</th><th>Source after</th><th>Destination after</th><th></th></tr></thead><tbody>{selectedItems.map(item => {
+          const p = products.find(p => String(p.id || p.sku || p.code) === item.id); const available = batchStock.source.get(item.id) || 0;
+          const qty = Number(item.qty); const invalid = !Number.isSafeInteger(qty) || qty <= 0 || batchReady && qty > available;
+          return <tr key={item.id} className="border-t border-slate-500/20"><td className="py-3 pr-3">{p?.nameEn || (typeof p?.name === 'string' ? p.name : p?.name?.en) || item.id}<small className="block opacity-60">{p?.sku || p?.code} · {p?.uom || p?.unit || 'UNIT'}</small></td><td>{batchReady ? available : '—'}</td><td><input type="number" min="1" step="1" aria-label={'Transfer quantity for ' + (p?.nameEn || p?.sku || item.id)} aria-invalid={invalid} value={item.qty} onChange={e => setSelectedItems(items => items.map(row => row.id === item.id ? { ...row, qty: e.target.value } : row))} className="transfer-selection-qty w-24 rounded-lg border bg-transparent p-2"/>{invalid && <small className="block text-red-500">{qty > available && batchReady ? 'Insufficient stock' : 'Enter a positive whole quantity'}</small>}</td><td>{batchReady && !invalid ? available - qty : '—'}</td><td>{batchReady && destLoc && !invalid ? (batchStock.destination.get(item.id) || 0) + qty : '—'}</td><td><button type="button" aria-label={'Remove ' + (p?.nameEn || p?.sku || item.id)} onClick={async () => { if (!(await requestDeleteConfirmation(`Remove product "${p?.sku || p?.code || item.id}" from this transfer?`))) return; setSelectedItems(items => items.filter(row => row.id !== item.id)); }}>Remove</button></td></tr>;
+        })}</tbody></table></div>
+        {batchStock.error && <p role="alert">{batchStock.error} <button type="button" onClick={() => setRefreshVersion(v => v + 1)}>Retry</button></p>}
+      </section>}
+      </section>
+      {/* 3. TRANSFER DETAILS & EXECUTION CONTROLLER */}
       <div
         className={`rounded-2xl border p-4 sm:p-5 apr-card ${
           isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white shadow-xs'
         }`}
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Quantity Stepper */}
-          {!isBatch && <div className="lg:col-span-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <label className={`text-xs font-bold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                {isKh ? 'បរិមាណត្រូវផ្ទេរ (Transfer Quantity) *' : 'Quantity to Transfer *'}
-              </label>
-              <span className="text-[11px] font-mono text-amber-500 font-bold">
-                Max Available: {sourceBalance}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setTransferQty((q) => Math.max(1, q - 1))}
-                className={`w-11 h-11 rounded-xl border font-bold text-xl flex items-center justify-center shrink-0 transition active:scale-95 ${
-                  isDark ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700' : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200'
-                }`}
-              >
-                −
-              </button>
-
-              <input
-                type="number"
-                min="1"
-                max={sourceBalance}
-                value={transferQty}
-                onChange={(e) => {
-                  setTransferQty(e.target.value);
-                }}
-                className={`flex-1 rounded-xl border py-2.5 text-center text-xl font-black font-mono transition focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                  isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                }`}
-              />
-
-              <button
-                type="button"
-                onClick={() => setTransferQty((q) => Math.min(sourceBalance, Number(q) + 1))}
-                className={`w-11 h-11 rounded-xl border font-bold text-xl flex items-center justify-center shrink-0 transition active:scale-95 ${
-                  isDark ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700' : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200'
-                }`}
-              >
-                +
-              </button>
-            </div>
-
-            {balancesReady && Number.isSafeInteger(Number(transferQty)) && Number(transferQty) > 0 && Number(transferQty) <= sourceBalance && (
-              <p className="text-xs text-emerald-500">After transfer: source {sourceBalance - Number(transferQty)} · destination {destBalance + Number(transferQty)} · total stock unchanged.</p>
-            )}
-            {/* Quick Chips */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[6, 12, 24, 48, 100].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setTransferQty(Math.min(sourceBalance, n))}
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono transition ${
-                    transferQty === n
-                      ? 'border-sky-500 bg-sky-500/20 text-sky-400'
-                      : isDark
-                      ? 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600'
-                      : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setTransferQty(Math.max(1, sourceBalance))}
-                className="px-2.5 py-1 rounded-lg border text-[11px] font-black font-mono transition border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20"
-              >
-                MAX ({sourceBalance})
-              </button>
-            </div>
-          </div>
-
-          }
-          {/* Right: Transfer Document & Reason Setup */}
-          <div className="lg:col-span-7 space-y-3">
+          {/* Transfer Document & Reason Setup */}
+          <div className="lg:col-span-12 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className={`text-xs font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -1151,7 +1094,7 @@ export default function TransferLocationSection({
             <div className="pt-2">
               <button
                 type="button"
-                disabled={isBatch ? isSubmitting || proofLoading || !batchValid || !destLoc || !docCode.trim() : isSubmitting || proofLoading || !balancesReady || !placedProduct || !sourceLoc || !destLoc || (sourceLoc.id && destLoc.id ? sourceLoc.id === destLoc.id : String(sourceLoc.code || sourceLoc.fullCode).toUpperCase() === String(destLoc.code || destLoc.fullCode).toUpperCase()) || !Number.isSafeInteger(Number(transferQty)) || Number(transferQty) <= 0 || Number(transferQty) > sourceBalance || !docCode.trim()}
+                disabled={!canTransfer(sourceArea, destinationArea) || (isBatch ? isSubmitting || proofLoading || !batchValid || !destLoc || !docCode.trim() : isSubmitting || proofLoading || !balancesReady || !placedProduct || !sourceLoc || !destLoc || (sourceLoc.id && destLoc.id ? sourceLoc.id === destLoc.id : String(sourceLoc.code || sourceLoc.fullCode).toUpperCase() === String(destLoc.code || destLoc.fullCode).toUpperCase()) || !Number.isSafeInteger(Number(transferQty)) || Number(transferQty) <= 0 || Number(transferQty) > sourceBalance || !docCode.trim())}
                 onClick={isBatch ? executeBatch : handleExecuteTransfer}
                 className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-sm shadow-lg shadow-sky-500/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >

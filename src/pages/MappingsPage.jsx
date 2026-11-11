@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { useMemo, useState } from 'react';
 import FloorPlanScoping from '../components/FloorPlanScoping';
 import { Avatar, EmptyState, PageHeader, SearchBox, StatCard, StatGrid } from '../components/ui';
@@ -69,6 +70,8 @@ export default function MappingsPage() {
   };
 
   const handleDeleteMapping = async (m) => {
+    if (!(await requestDeleteConfirmation(`Delete mapping "${m.code || m.id}"?`))) return;
+
     try {
       if (deleteMappingEntity) {
         const res = await deleteMappingEntity(m.id);

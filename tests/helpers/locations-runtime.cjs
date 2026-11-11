@@ -9,7 +9,7 @@ const fixture = {
   products: [], mappings: [], locationCodes: [],
 };
 
-async function bundle(browser = false, pageSource) {
+async function bundle(browser = false, pageSource, database = fixture) {
   return (await build({
     stdin: { contents: `import React from 'react';
       import LocationsPage from './src/pages/LocationsPage.jsx';
@@ -31,7 +31,7 @@ async function bundle(browser = false, pageSource) {
           roles: `export const useRoles = () => ({ canModifyModule: () => true, isRoleAdmin: () => true, getRolePermission: () => 'MODIFY' });`,
           useStockAccess: `export const useStockAccess = () => ({ canArea: () => true, canImportAll: true, canOpen: () => true });`,
           store: `import { useState } from 'react'; export const useStore = () => {
-            const [db, setDb] = useState(${JSON.stringify(fixture)});
+            const [db, setDb] = useState(${JSON.stringify(database)});
             return { db, act: fn => { const result = fn(db); if (!result.error) setDb(result.db); return result.error; },
               deleteHierarchyEntity: async fn => { if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('failDelete')) throw new Error('Test server rejected deletion'); setDb(fn(db).db); },
               reset() {}, importPlanogram() {}, viewLocationProducts() {}, setActiveTab() {}, globalSearchQuery: '', setGlobalSearchQuery() {} };

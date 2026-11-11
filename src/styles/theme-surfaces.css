@@ -1,0 +1,100 @@
+/* Shared screen surfaces. Brand illustrations and printed labels keep their own colours. */
+@media screen {
+  html[data-theme][data-color-theme] body {
+    --action-bg: color-mix(in srgb, var(--primary) 70%, #000);
+    --action-hover: color-mix(in srgb, var(--primary) 60%, #000);
+    --action-text: #ffffff;
+    --selected-bg: var(--primary-light);
+    --selected-text: var(--primary-dark);
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
+  html[data-theme='dark'][data-color-theme] body {
+    --action-bg: var(--primary-dark-mode-text);
+    --action-hover: color-mix(in srgb, var(--primary-dark-mode-text) 85%, #fff);
+    --action-text: #101b2a;
+  }
+
+  html[data-theme] :is(.auth, .auth-panel) { background-color: var(--background); color: var(--text); }
+  html[data-theme] .auth-card {
+    background: var(--surface-elevated);
+    border-color: var(--border);
+    color: var(--text);
+    box-shadow: var(--shadow-xl);
+  }
+  html[data-theme] :is(.auth-title, .auth-brand-name) { color: var(--text-heading) !important; }
+  html[data-theme] .auth-brand-badge { background: var(--surface-sunken); border-color: var(--border); }
+  html[data-theme] .auth-brand-badge { flex-wrap: wrap; }
+  html[data-theme] .auth-brand-text { flex: 1 1 180px; }
+  html[data-theme] .auth-brand-text .brand-heading-row { flex-wrap: wrap; }
+  html[data-theme] .auth-brand-text .auth-brand-name {
+    background: none; -webkit-text-fill-color: var(--text-heading); color: var(--text-heading) !important;
+  }
+  html[data-theme] .auth-brand-text .auth-brand-sub { white-space: normal; overflow: visible; text-overflow: clip; }
+  html[data-theme] #root .auth-brand-text .brand-pill-badge { background: var(--primary-light) !important; color: var(--primary-dark) !important; }
+  html[data-theme][data-color-theme] body .auth-hero .auth-hero-title { color: #ffffff !important; }
+  html[data-theme] .auth-footer { color: var(--text-muted) !important; }
+  html[data-theme] #root .lang-switcher .lang-btn.active { background: var(--action-bg) !important; color: var(--action-text) !important; }
+  html[data-theme] #root .auth-form .float-field label { color: var(--text-muted); }
+  html[data-theme] #root .auth-form .float-field input:focus + label { color: var(--primary-dark); }
+  html[data-theme] :is(.auth-subtitle, .auth-brand-sub, .auth-secure, .float-icon, .pwd-toggle) { color: var(--text-muted); }
+  html[data-theme] .auth-form .float-field input { background: var(--surface-sunken); border: 1px solid var(--border-strong); color: var(--text); }
+  html[data-theme] input:-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    box-shadow: 0 0 0 1000px var(--surface-sunken) inset;
+    caret-color: var(--text);
+  }
+  html[data-theme] :is(.auth-forgot-password, .float-field:focus-within .float-icon) { color: var(--primary-dark); }
+
+  html[data-theme] :is(.settings-modal, .settings-modal-header, .settings-modal-body, .settings-modal-footer,
+    .settings-profile-card, .settings-section, .layout-option-card, .theme-option-card,
+    .modal-header, .modal-body, .modal-footer, .filter-bar, .toolbar, .table-toolbar,
+    .table-container, .table-responsive, .empty-state) {
+    background-color: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  html[data-theme] :is(.settings-modal-title, .settings-user-name, .settings-section-title,
+    .modal-title, .page-title, .section-title, .empty-state h3) { color: var(--text-heading); }
+  html[data-theme] :is(.settings-modal-subtitle, .settings-section-desc, .settings-user-meta,
+    .empty-state p, .page-subtitle) { color: var(--text-muted); }
+  html[data-theme] :is(.layout-option-card, .theme-option-card):hover { background-color: var(--hover-bg); border-color: var(--border-strong); }
+  html[data-theme] :is(.layout-option-card, .theme-option-card).selected { background-color: var(--selected-bg); border-color: var(--primary-dark); }
+  html[data-theme] :is(.btn-close, .icon-btn, .btn.ghost, .btn.secondary) { color: var(--text); border-color: var(--border); }
+  html[data-theme] :is(.btn-close, .icon-btn, .btn.ghost, .btn.secondary):hover { background-color: var(--hover-bg); }
+
+  html[data-theme][data-color-theme] body #root :is(.btn.primary, .primary-btn, .area-action.primary, .auth-submit) {
+    background: var(--action-bg) !important;
+    color: var(--action-text) !important;
+    border-color: var(--action-bg) !important;
+  }
+  html[data-theme][data-color-theme] body #root :is(.btn.primary, .primary-btn, .area-action.primary, .auth-submit) * { color: inherit !important; }
+  html[data-theme][data-color-theme] body #root :is(.btn.primary, .primary-btn, .area-action.primary, .auth-submit) svg { stroke: currentColor !important; }
+  html[data-theme][data-color-theme] body #root :is(.btn.primary, .primary-btn, .area-action.primary, .auth-submit):hover:not(:disabled) {
+    background: var(--action-hover) !important;
+    border-color: var(--action-hover) !important;
+  }
+  html[data-theme] button:disabled { cursor: not-allowed; }
+  html[data-theme] :is(.data-table, .stock-table, .table) { color: var(--text); border-color: var(--border); }
+  html[data-theme] :is(.data-table, .stock-table, .table) thead th { background: var(--surface-sunken); color: var(--text-heading); border-color: var(--border-strong); }
+  html[data-theme] :is(.data-table, .stock-table, .table) tbody td { border-color: var(--border); }
+  html[data-theme] :is(.data-table, .stock-table, .table) tbody tr:hover { background-color: var(--hover-bg); }
+  html[data-theme] :is(.data-table, .stock-table, .table) tr[aria-selected='true'] { background-color: var(--selected-bg); color: var(--selected-text); }
+  html[data-theme] .count-pill.light { background: var(--surface-sunken); color: var(--text); border-color: var(--border); }
+  html[data-theme] :is(.notice.error, .notice.danger) { background: var(--error-bg); color: var(--error-text); border-color: var(--error); }
+  html[data-theme] .notice.warning { background: var(--warning-bg); color: var(--warning-text); border-color: var(--warning); }
+  html[data-theme] .notice.success { background: var(--success-bg); color: var(--success-text); border-color: var(--success); }
+  html[data-theme] .notice.info { background: var(--info-bg); color: var(--info-text); border-color: var(--info); }
+
+  /* Dark navigation bars intentionally retain light control text in both modes. */
+  html[data-theme] :is(.topbar, .app-sidebar, .mobile-drawer) .btn.ghost { color: inherit; }
+  html[data-theme] :is(.topbar, .app-sidebar, .mobile-drawer) .btn.ghost:hover { background-color: rgba(128, 148, 170, .18); }
+  html[data-theme='dark'] :is(.bg-gray-800, .bg-gray-900) { background-color: var(--surface); }
+  html[data-theme='dark'] :is(.bg-white, .bg-gray-50, .bg-slate-50) :is(.text-black, .text-gray-950, .text-slate-950) { color: var(--text); }
+  html[data-theme] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .modal-body, .settings-modal-body) { scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+}
+
+@media screen and (max-width: 640px) {
+  .auth-panel { padding: 86px 16px 24px; justify-content: flex-start; }
+  .auth-card { padding: 24px 18px; }
+  .auth-brand-badge { flex-wrap: wrap; }
+}

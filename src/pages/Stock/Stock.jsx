@@ -39,7 +39,6 @@ import ImportPlanogramModal from './ImportPlanogramModal';
 // Phase 3: Fixtures, Canonical Codes, Alias Resolver & Safe Import
 import FixturesManager from './FixturesManager';
 import LocationAliasResolver from './LocationAliasResolver';
-import SafeLocationImportModal from './SafeLocationImportModal';
 
 
 
@@ -56,16 +55,15 @@ function StockNavigationHeader() {
   const links = [
     ['/admin/stock', 'Stock Hub'], ['/admin/products/all', 'All Inventory'],
     ['/admin/products/add', 'Add Product'], ['/admin/products/location-codes', 'Location Codes'],
+    ['/admin/products/receive-products', 'Receive Products'],
     ['/admin/products/issue-products', 'Deduct / Issue'],
     ['/admin/products/stock-transfer', 'Stock Transfer'],
-    ['/admin/products/refill-audit-report', 'Refill Audit Report'], ['/refill-mapping', 'Store Shelf Mapping'],
-    ['/admin/stock/fixtures', 'Fixtures & Shelving'], ['/admin/stock/alias-resolver', 'Alias Resolver'],
+    ['/admin/products/products-quantities', 'Products Quantities'],
+    ['/admin/products/refill-audit-report', 'Audit'],
   ];
   return <div className="stock-nav-topbar no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: 16, marginBottom: 16 }}>
     {links.filter(([path]) => canOpen(path)).map(([path, label]) => <button type="button" key={path} className={pathname === path ? 'chip active' : 'chip'} onClick={() => navigate(path)}>{label}</button>)}
-    {canImportAll && <><button type="button" className="chip" onClick={() => setImportKind('safe')}>Safe Import</button><button type="button" className="chip" onClick={() => setImportKind('planogram')}>Import Planogram</button>
-      <ImportPlanogramModal open={importKind === 'planogram'} onClose={() => setImportKind(null)} />
-      <SafeLocationImportModal isOpen={importKind === 'safe'} onClose={() => setImportKind(null)} /></>}
+    {canImportAll && <ImportPlanogramModal open={importKind === 'planogram'} onClose={() => setImportKind(null)} />}
   </div>;
 }
 

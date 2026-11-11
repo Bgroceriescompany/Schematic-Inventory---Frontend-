@@ -49,6 +49,7 @@ export function AuthProvider({ children }) {
     }
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [validatedToken, setValidatedToken] = useState(null);
   const [sessionExpired, setSessionExpired] = useState(() => localStorage.getItem('sessionExpired') === 'true');
 
   const expireSession = () => {
@@ -105,6 +106,7 @@ export function AuthProvider({ children }) {
         .then((userData) => {
           if (!active || getToken() !== token) return;
           setUser(userData);
+          setValidatedToken(token);
           localStorage.setItem(USER_KEY, JSON.stringify(userData));
         })
         .catch((error) => {
@@ -128,6 +130,7 @@ export function AuthProvider({ children }) {
       setSessionExpired(false);
       setTokenState(res.token);
       setToken(res.token);
+      setValidatedToken(res.token);
       setUser(res.user);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
       setIsLoading(false);
@@ -380,6 +383,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         token,
+        isSessionReady: !!token && (validatedToken === token || (ALLOW_OFFLINE_LOGIN && token === 'offline-demo-token')),
         isAuthenticated: !!user && !!token,
         mustChangePassword: !!user?.mustChangePassword,
         isLoading,

@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -646,8 +647,8 @@ export const AddProducts = () => {
 
   const addUomRow = () => setUomRows((prev) => [...prev, EMPTY_UOM_ROW()])
 
-  const removeUomRow = (id) =>
-    setUomRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev))
+  const removeUomRow = async (id) =>
+    { if (!(await requestDeleteConfirmation("Remove this unit-of-measure row from the product?"))) return; return setUomRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev)); }
 
   // ---- Attribute & Variant Helpers ----
   const addAttribute = () => {
@@ -657,7 +658,9 @@ export const AddProducts = () => {
     ])
   }
 
-  const removeAttribute = (id) => {
+  const removeAttribute = async (id) => {
+    if (!(await requestDeleteConfirmation("Remove this attribute and its values from the product?"))) return;
+
     setAttributes((prev) => prev.filter((a) => a.id !== id))
   }
 
@@ -690,7 +693,9 @@ export const AddProducts = () => {
     )
   }
 
-  const removeAttributeValue = (id, val) => {
+  const removeAttributeValue = async (id, val) => {
+    if (!(await requestDeleteConfirmation(`Remove attribute value "${val}"?`))) return;
+
     setAttributes((prev) =>
       prev.map((a) => (a.id === id ? { ...a, values: a.values.filter((v) => v !== val) } : a))
     )
@@ -744,14 +749,16 @@ export const AddProducts = () => {
     setVariantRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   }
 
-  const removeVariantRow = (id) => {
+  const removeVariantRow = async (id) => {
+    if (!(await requestDeleteConfirmation("Remove this product variant?"))) return;
+
     setVariantRows((prev) => prev.filter((r) => r.id !== id))
   }
 
   // ---- Fixed & Flexible Package Helpers ----
   const addFixedPkgRow = () => setFixedPkgRows((prev) => [...prev, EMPTY_FIXED_PKG_ROW()])
   const updateFixedPkgRow = (id, patch) => setFixedPkgRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
-  const removeFixedPkgRow = (id) => setFixedPkgRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev))
+  const removeFixedPkgRow = async (id) => { if (!(await requestDeleteConfirmation("Remove this fixed package row?"))) return; return setFixedPkgRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev)); }
 
   const handleFixedPkgCodeChange = (id, codeVal) => {
     const match = availableProducts.find((p) => p.code && p.code.toLowerCase() === codeVal.trim().toLowerCase())
@@ -783,7 +790,7 @@ export const AddProducts = () => {
 
   const addFlexiblePkgRow = () => setFlexiblePkgRows((prev) => [...prev, EMPTY_FLEXIBLE_PKG_ROW()])
   const updateFlexiblePkgRow = (id, patch) => setFlexiblePkgRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
-  const removeFlexiblePkgRow = (id) => setFlexiblePkgRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev))
+  const removeFlexiblePkgRow = async (id) => { if (!(await requestDeleteConfirmation("Remove this flexible package row?"))) return; return setFlexiblePkgRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev)); }
 
   const handleFlexiblePkgCodeChange = (id, codeVal) => {
     const match = availableProducts.find((p) => p.code && p.code.toLowerCase() === codeVal.trim().toLowerCase())
@@ -2016,7 +2023,7 @@ export const AddProducts = () => {
                   {(imageFile || imagePreview) && (
                     <button
                       type="button"
-                      onClick={() => { setImageFile(null); setImagePreview(form.imageUrl || null); if (fileRef.current) fileRef.current.value = '' }}
+                      onClick={async () => { if (!(await requestDeleteConfirmation('Remove the selected product image?'))) return; setImageFile(null); setImagePreview(form.imageUrl || null); if (fileRef.current) fileRef.current.value = '' }}
                       className={`w-full rounded-xl border px-3 py-2 text-xs font-bold transition ${
                         isDark ? 'border-slate-700 text-slate-400 hover:border-red-400 hover:text-red-300' : 'border-slate-300 text-slate-600 hover:border-red-500 hover:text-red-600 shadow-xs'
                       }`}

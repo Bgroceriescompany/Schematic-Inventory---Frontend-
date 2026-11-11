@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 
-export function useListPagination(items, filterKey = '') {
+export function useListPagination(items, filterKey = '', pageSize = 10) {
   const [state, setState] = useState({ key: filterKey, page: 1 })
-  const totalPages = Math.max(1, Math.ceil(items.length / 10))
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize))
   const page = state.key === filterKey ? Math.min(state.page, totalPages) : 1
   useEffect(() => {
     setState(previous => previous.key === filterKey && previous.page === page
       ? previous : { key: filterKey, page })
   }, [filterKey, page])
   const setPage = next => setState({ key: filterKey, page: Math.max(1, Math.min(next, totalPages)) })
-  const offset = (page - 1) * 10
-  return { items: items.slice(offset, offset + 10), page, totalPages, total: items.length, offset, setPage }
+  const offset = (page - 1) * pageSize
+  return { items: items.slice(offset, offset + pageSize), page, totalPages, total: items.length, offset, setPage }
 }
 
 export function ListPagination({ pagination, isKh = false }) {

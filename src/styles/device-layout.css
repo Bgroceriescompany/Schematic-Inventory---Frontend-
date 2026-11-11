@@ -1,0 +1,47 @@
+/* Shared constraints for narrow screens, independent of the selected module. */
+.app-content-wrap,
+.main-content,
+.settings-section,
+.settings-control-box { min-width: 0; }
+
+.settings-modal-backdrop { z-index: 12000; }
+.settings-modal-box { max-height: calc(100dvh - 32px); }
+.settings-modal-head,
+.settings-modal-foot { flex-shrink: 0; }
+.settings-modal-body { min-height: 0; }
+.settings-user-info,
+.snapshot-status-left,
+.snapshot-action-btns { min-width: 0; max-width: 100%; }
+.snapshot-action-btns { flex-wrap: wrap; }
+.snapshot-action-btns .btn { min-width: 0; max-width: 100%; white-space: normal; }
+.settings-user-name,
+.snapshot-time { overflow-wrap: anywhere; }
+
+@media screen and (max-width: 640px) {
+  .settings-modal-head,
+  .settings-modal-body,
+  .settings-modal-foot { padding: 16px; }
+  .settings-modal-title { font-size: 18px; }
+  .settings-profile-card { flex-wrap: wrap; }
+  .snapshot-action-btns { width: 100%; flex-direction: column; align-items: stretch; }
+  .snapshot-action-btns .btn { width: 100%; }
+  .settings-modal-body :is(input, select, textarea) { max-width: 100%; }
+
+  /* Keep text inputs readable and avoid automatic input zoom on phones. */
+  :is(.main-content, .auth-form, .settings-modal-body) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .mobile-bottom-nav {
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .mobile-bottom-nav::-webkit-scrollbar { display: none; }
+  .mobile-bottom-btn { flex: 0 0 72px; min-width: 72px; }
+  .mobile-bottom-btn .bottom-label { max-width: 68px; }
+}

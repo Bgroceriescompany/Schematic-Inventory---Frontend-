@@ -3,7 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
-import { activityLogAPI, adminLocationCodeAPI, adminProductAPI } from '../../api/api';
+import { activityLogAPI, auditPostAPI, stockAPI } from '../../api/api';
+import { getAuditPosts } from '../../services/auditService';
+import { loadReportMovements } from '../../utils/reportData';
+import { matchesReportDate, reportTimestamp } from '../../utils/reportDateRange';
+import { mergeAuditRecords } from '../../utils/auditReportData';
 import './RefillAuditReport.css';
 
 export default function RefillAuditReport() {
@@ -15,6 +19,7 @@ export default function RefillAuditReport() {
   // Primary State
   const [auditRecords, setAuditRecords] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [sourceError, setSourceError] = useState('');
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
@@ -27,6 +32,8 @@ export default function RefillAuditReport() {
   const [verificationFilter, setVerificationFilter] = useState('ALL'); // ALL, PHOTO_ONLY, NO_PHOTO
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 15;
 
   // Show Toast helper
   const showToast = useCallback((msg) => {
@@ -39,6 +46,15 @@ export default function RefillAuditReport() {
     setIsLoading(true);
     try {
       const realRecords = [];
+      const [movementResult, postResult, activityResult] = await Promise.allSettled([
+        loadReportMovements(params => stockAPI.getMovements(params)),
+        auditPostAPI.getAll(),
+        activityLogAPI.getAll(),
+      ]);
+      const missing = [];
+      if (movementResult.status === 'rejected') missing.push('stock movements');
+      if (postResult.status === 'rejected' || postResult.value?.success === false || !Array.isArray(postResult.value?.data)) missing.push('saved audits');
+      setSourceError(missing.length ? 'Could not load ' + missing.join(' and ') + '. Showing available records; please refresh to retry.' : '');
 
       // 1. Primary real refill history recorded via AddProductRefillLocation.jsx
       try {
@@ -53,14 +69,15 @@ export default function RefillAuditReport() {
                 ? 'STOCK_ROOM'
                 : 'STORE';
               realRecords.push({
-                id: item.id || `REF-${Math.random().toString(36).slice(2, 8)}`,
-                timestamp: item.timestamp || new Date().toISOString(),
+                id: item.movementId || item.id || `REF-${realRecords.length}`,
+                timestamp: reportTimestamp(item),
+                reference: item.refDoc || item.docCode,
                 locationCode: item.locationCode || item.targetLocation || '—',
                 area: itemArea,
                 productSku: item.productSku || '—',
                 productName: item.productName || '—',
                 category: item.category || 'General',
-                quantity: Number(item.quantity) || 1,
+                quantity: Number(item.quantity ?? item.quantityRefilled ?? item.quantityChange) || 0,
                 unit: item.unit || 'units',
                 stockBefore: item.stockBefore ?? '—',
                 stockAfter: item.stockAfter ?? '—',
@@ -91,8 +108,8 @@ export default function RefillAuditReport() {
           if (Array.isArray(refList)) {
             for (const item of refList) {
               realRecords.push({
-                id: item.id || `RF-${Math.random().toString(36).slice(2, 8)}`,
-                timestamp: item.timestamp || new Date().toISOString(),
+                id: item.movementId || item.id || `RF-${realRecords.length}`,
+                timestamp: reportTimestamp(item),
                 locationCode: item.storeLocation || item.locationCode || '—',
                 area: 'STORE',
                 productSku: item.productSku || item.product || '—',
@@ -122,47 +139,42 @@ export default function RefillAuditReport() {
       }
 
       // 3. Real user-created posts from auditService (store_mapping_audit_posts_v3)
-      // Strictly exclude seeded demo posts starting with AUD-89
+      // Load all audit types, including transfers and stock audits.
       try {
-        const auditPostsRaw = localStorage.getItem('store_mapping_audit_posts_v3');
-        if (auditPostsRaw) {
-          const auditList = JSON.parse(auditPostsRaw);
-          if (Array.isArray(auditList)) {
-            const userRefillPosts = auditList.filter(
-              (p) => (p.type === 'REFILL' || p.type === 'MAPPING') && !String(p.id).startsWith('AUD-89')
-            );
-            for (const p of userRefillPosts) {
-              const postArea = (p.area || '').toUpperCase() === 'WAREHOUSE' || p.locationCode?.toUpperCase().startsWith('WH')
-                ? 'WAREHOUSE'
-                : (p.area || '').toUpperCase() === 'STOCK_ROOM' || p.locationCode?.startsWith('SR-')
-                ? 'STOCK_ROOM'
-                : 'STORE';
-              realRecords.push({
-                id: p.id,
-                timestamp: p.createdAt || new Date().toISOString(),
-                locationCode: p.locationCode || 'N/A',
-                area: postArea,
-                productSku: p.productSku || '—',
-                productName: p.productName || 'Refilled Product',
-                category: p.productCategory || 'General',
-                quantity: Math.abs(p.quantityChange || p.quantityAfter - p.quantityBefore || 1),
-                unit: p.unit || 'units',
-                stockBefore: p.quantityBefore ?? '—',
-                stockAfter: p.quantityAfter ?? p.quantityChange ?? '—',
-                operator: p.author?.fullName || p.author?.username || p.operator || 'Staff',
-                operatorRole: p.author?.role || 'Operator',
-                batchLot: p.batchLot || '—',
-                expiryDate: p.expiryDate || '—',
-                sourceLocation: postArea !== 'STORE' ? 'Supplier Dock' : 'Stock Room Reserve',
-                sourceChannel: p.sourceChannel || 'Internal Movement',
-                photo: p.photoProof || p.photo || null,
-                verified: Boolean(p.photoProof || p.photo || p.status === 'VERIFIED'),
-                verificationBadge: (p.photoProof || p.photo) ? '📸 Photo Verified' : (p.proofBadge || '✅ Verified'),
-                notes: p.note || '',
-                tags: p.tags || ['#AuditPost'],
-              });
-            }
-          }
+        const remotePosts = postResult.status === 'fulfilled' && Array.isArray(postResult.value?.data) ? postResult.value.data : [];
+        const localPosts = getAuditPosts();
+        const remoteIds = new Set(remotePosts.map(post => String(post.id)));
+        const auditList = [...remotePosts, ...localPosts.filter(post => !remoteIds.has(String(post.backendId || post.id)))];
+        for (const p of auditList) {
+          const postArea = (p.area || '').toUpperCase() === 'WAREHOUSE' || p.locationCode?.toUpperCase().startsWith('WH')
+            ? 'WAREHOUSE'
+            : (p.area || '').toUpperCase() === 'STOCK_ROOM' || p.locationCode?.startsWith('SR-')
+            ? 'STOCK_ROOM'
+            : 'STORE';
+          realRecords.push({
+            id: p.backendId || p.movementId || p.id,
+            timestamp: reportTimestamp(p),
+            locationCode: p.locationCode || 'N/A',
+            area: postArea,
+            productSku: p.productSku || '—',
+            productName: p.productName || 'Refilled Product',
+            category: p.productCategory || 'General',
+            quantity: Math.abs(Number(p.quantityChange ?? (p.quantityAfter - p.quantityBefore)) || 0),
+            unit: p.unit || 'units',
+            stockBefore: p.quantityBefore ?? '—',
+            stockAfter: p.quantityAfter ?? p.quantityChange ?? '—',
+            operator: p.authorFullName || p.authorUsername || p.author?.fullName || p.author?.username || p.operator || 'Staff',
+            operatorRole: p.author?.role || 'Operator',
+            batchLot: p.batchLot || '—',
+            expiryDate: p.expiryDate || '—',
+            sourceLocation: postArea !== 'STORE' ? 'Supplier Dock' : 'Stock Room Reserve',
+            sourceChannel: p.sourceChannel || 'Internal Movement',
+            photo: p.photoProofUrl || p.photoProof || p.photo || null,
+            verified: Boolean(p.photoProofUrl || p.photoProof || p.photo || p.status === 'VERIFIED'),
+            verificationBadge: (p.photoProofUrl || p.photoProof || p.photo) ? '📸 Photo Verified' : (p.proofBadge || p.status || 'Recorded Audit'),
+            notes: p.note || '',
+            tags: p.tags || ['#AuditPost'],
+          });
         }
       } catch (e) {
         console.warn('Error reading store_mapping_audit_posts_v3:', e);
@@ -170,10 +182,10 @@ export default function RefillAuditReport() {
 
       // 4. Real Backend Activity Logs from REST API (if available)
       try {
-        const logRes = await activityLogAPI.getRecent(100).catch(() => null);
+        const logRes = activityResult.status === 'fulfilled' ? activityResult.value : null;
         const backendItems = Array.isArray(logRes?.data) ? logRes.data : Array.isArray(logRes) ? logRes : [];
         for (const log of backendItems) {
-          const isRefillEntity = (log.entityType || '').toUpperCase() === 'REFILL' || (log.actionType || '').toUpperCase().includes('REFILL');
+          const isRefillEntity = /REFILL|TRANSFER|AUDIT|DEDUCT/.test([log.entityType, log.actionType].join(' ').toUpperCase());
           if (isRefillEntity) {
             let meta = {};
             try {
@@ -188,7 +200,7 @@ export default function RefillAuditReport() {
               : 'STORE';
             realRecords.push({
               id: `ACT-${log.id}`,
-              timestamp: log.createdAt || log.timestamp || new Date().toISOString(),
+              timestamp: reportTimestamp(log),
               locationCode: meta.locationCode || meta.storeLocation || log.locationCode || '—',
               area: metaArea,
               productSku: meta.productSku || meta.sku || '—',
@@ -216,15 +228,25 @@ export default function RefillAuditReport() {
         // Backend activity logs call non-critical
       }
 
-      // De-duplicate records strictly by unique ID
-      const seenIds = new Set();
-      const deduped = [];
-      for (const item of realRecords) {
-        if (!seenIds.has(item.id)) {
-          seenIds.add(item.id);
-          deduped.push(item);
+      // The server ledger retains older transfers after browser history is compacted.
+      if (movementResult.status === 'fulfilled') {
+        for (const row of movementResult.value) {
+          realRecords.push({
+            id: row.id, timestamp: reportTimestamp(row), movementId: row.id, reference: row.refDoc,
+            locationCode: row.toLocationCode || row.fromLocationCode || '—',
+            sourceLocation: row.fromLocationCode || '—',
+            area: row.toLocationArea || row.fromLocationArea || 'STORE',
+            productSku: row.productSku || '—', productName: row.productName || row.productSku || '—',
+            quantity: Math.abs(Number(row.qty) || 0), unit: row.unit || 'units',
+            stockBefore: '—', stockAfter: '—', operator: row.staffName || row.userId || 'Staff',
+            operatorRole: 'Operator', batchLot: row.batchNo || '—', expiryDate: row.expiryDate || '—',
+            sourceChannel: 'Stock Ledger', photo: null, verified: false, verificationBadge: 'Recorded Movement',
+            notes: row.reason || '', tags: ['#' + (row.type || 'Movement')],
+          });
         }
       }
+
+      const deduped = mergeAuditRecords(realRecords);
 
       // Sort by newest timestamp first
       deduped.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -245,9 +267,15 @@ export default function RefillAuditReport() {
     const handleStorageUpdate = () => loadRecords();
     window.addEventListener('store_audit_updated', handleStorageUpdate);
     window.addEventListener('refill_history_updated', handleStorageUpdate);
+    window.addEventListener('stock_locations_updated', handleStorageUpdate);
+    window.addEventListener('storage', handleStorageUpdate);
+    window.addEventListener('focus', handleStorageUpdate);
     return () => {
       window.removeEventListener('store_audit_updated', handleStorageUpdate);
       window.removeEventListener('refill_history_updated', handleStorageUpdate);
+      window.removeEventListener('stock_locations_updated', handleStorageUpdate);
+      window.removeEventListener('storage', handleStorageUpdate);
+      window.removeEventListener('focus', handleStorageUpdate);
     };
   }, [loadRecords]);
 
@@ -256,6 +284,7 @@ export default function RefillAuditReport() {
     try {
       const diffMs = Date.now() - new Date(iso).getTime();
       const diffMin = Math.round(diffMs / 60000);
+      if (!Number.isFinite(diffMs)) return isKh ? 'មិនមានកាលបរិច្ឆេទ' : 'Date unavailable';
       if (diffMin < 1) return isKh ? 'អម្បាញ់មិញ' : 'Just now';
       if (diffMin < 60) return isKh ? `${diffMin} នាទីមុន` : `${diffMin}m ago`;
       const diffHour = Math.floor(diffMin / 60);
@@ -269,32 +298,8 @@ export default function RefillAuditReport() {
 
   // Filtered Real Records
   const filteredRecords = useMemo(() => {
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-
-    const yesterday = new Date(now);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-
-    const sevenDaysAgo = new Date(now);
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-    const thirtyDaysAgo = new Date(now);
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
     return auditRecords.filter((rec) => {
-      // 1. Date Filter
-      const recDate = new Date(rec.timestamp);
-      const recDateStr = rec.timestamp?.split('T')[0] || '';
-
-      if (dateFilter === 'TODAY' && recDateStr !== todayStr) return false;
-      if (dateFilter === 'YESTERDAY' && recDateStr !== yesterdayStr) return false;
-      if (dateFilter === '7DAYS' && recDate < sevenDaysAgo) return false;
-      if (dateFilter === 'MONTH' && recDate < thirtyDaysAgo) return false;
-      if (dateFilter === 'CUSTOM') {
-        if (customStartDate && recDateStr < customStartDate) return false;
-        if (customEndDate && recDateStr > customEndDate) return false;
-      }
+      if (!matchesReportDate(rec.timestamp, dateFilter, customStartDate, customEndDate)) return false;
 
       // 2. Area Filter
       if (areaFilter !== 'ALL' && rec.area !== areaFilter) return false;
@@ -322,6 +327,19 @@ export default function RefillAuditReport() {
       return true;
     });
   }, [auditRecords, dateFilter, customStartDate, customEndDate, areaFilter, verificationFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const activePage = Math.min(currentPage, totalPages);
+  const pageStart = (activePage - 1) * pageSize;
+  const paginatedRecords = filteredRecords.slice(pageStart, pageStart + pageSize);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [dateFilter, customStartDate, customEndDate, areaFilter, verificationFilter, searchQuery]);
+
+  useEffect(() => {
+    setCurrentPage(page => Math.min(page, totalPages));
+  }, [totalPages]);
 
   // Executive KPI Metrics from Real Records
   const stats = useMemo(() => {
@@ -497,6 +515,7 @@ export default function RefillAuditReport() {
   return (
     <div className={`refill-audit-report-container ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
       {/* Toast Notification */}
+      {sourceError && <p role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">{sourceError}</p>}
       {toastMessage && (
         <div className={`fixed bottom-6 right-6 z-[9999] rounded-2xl px-4 py-3 shadow-2xl text-xs font-bold flex items-center gap-2 animate-bounce border ${
           isDark
@@ -544,7 +563,7 @@ export default function RefillAuditReport() {
                 📜
               </span>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight font-['Montserrat'] text-slate-900 dark:text-white">
-                {isKh ? 'របាយការណ៍សវនកម្មការបំពេញស្តុក និងផ្ទៀងផ្ទាត់' : 'Refill Activity & Verification Audit Log'}
+                {isKh ? 'របាយការណ៍សវនកម្មការបំពេញស្តុក និងផ្ទេរស្តុក' : 'Audit, Refill & Transfer Report'}
               </h1>
               <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase px-2.5 py-0.5 tracking-wider">
                 ● Live Real-Time Data
@@ -553,7 +572,7 @@ export default function RefillAuditReport() {
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
               {isKh
                 ? 'កំណត់ត្រាសវនកម្មជាក់ស្តែងនៃការបំពេញធ្នើទំនិញក្នុងហាង និងស្តុកឃ្លាំង (ទិន្នន័យពិតពីប្រព័ន្ធ ដោយគ្មានទិន្នន័យសាកល្បង)។'
-                : 'Verified audit records of physical shelf replenishments, warehouse inbound restocks, and photo proof. Sourced strictly from live operations.'}
+                : 'Saved audits and all stock activity, including receipts, refills, transfers and deductions across all stock areas. Date filters use Bangkok calendar days.'}
             </p>
           </div>
         </div>
@@ -957,6 +976,7 @@ export default function RefillAuditReport() {
                 <th className="no-print p-3 text-center w-8">
                   <input
                     type="checkbox"
+                    aria-label="Select all filtered records"
                     checked={selectedIds.size === filteredRecords.length && filteredRecords.length > 0}
                     onChange={handleSelectAll}
                     disabled={filteredRecords.length === 0}
@@ -1010,7 +1030,7 @@ export default function RefillAuditReport() {
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((row) => (
+                paginatedRecords.map((row) => (
                   <tr
                     key={row.id}
                     className={`rar-table-row border-b transition-colors ${
@@ -1147,6 +1167,19 @@ export default function RefillAuditReport() {
           </table>
         </div>
       </div>
+
+      {!isLoading && <nav className="rar-pagination no-print" aria-label={isKh ? 'ទំព័រកំណត់ត្រាសវនកម្ម' : 'Audit records pagination'}>
+        <span role="status" aria-live="polite">
+          {isKh
+            ? `បង្ហាញ ${filteredRecords.length ? pageStart + 1 : 0}–${Math.min(pageStart + pageSize, filteredRecords.length)} នៃ ${filteredRecords.length} កំណត់ត្រា`
+            : `Showing ${filteredRecords.length ? pageStart + 1 : 0}–${Math.min(pageStart + pageSize, filteredRecords.length)} of ${filteredRecords.length} records`}
+        </span>
+        <div className="rar-pagination-controls">
+          <button type="button" className="btn ghost" disabled={activePage === 1} onClick={() => setCurrentPage(activePage - 1)}>{isKh ? 'មុន' : 'Previous'}</button>
+          <span>{isKh ? `ទំព័រ ${activePage} នៃ ${totalPages}` : `Page ${activePage} of ${totalPages}`}</span>
+          <button type="button" className="btn ghost" disabled={activePage === totalPages} onClick={() => setCurrentPage(activePage + 1)}>{isKh ? 'បន្ទាប់' : 'Next'}</button>
+        </div>
+      </nav>}
 
       {/* PHOTO LIGHTBOX MODAL */}
       {lightboxPhoto && (

@@ -1,3 +1,4 @@
+import { useLocationDeletion } from '../../hooks/useLocationDeletion';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { adminLocationCodeAPI } from '../../api/api';
@@ -6,7 +7,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ListPagination, useListPagination } from '../../components/ListPagination';
 import { useStockAccess } from '../../mapping/useStockAccess';
 import { locationArea } from '../../utils/locationArea';
-import { SectionShell, Modal, Field, TextInput, SelectInput, PrimaryButton, GhostButton, ConfirmModal } from './stockUI';
+import { SectionShell, Modal, Field, TextInput, SelectInput, PrimaryButton, GhostButton } from './stockUI';
 import locationIcon from '../../assets/icon/3dicons-location-dynamic-color.png';
 import './LocationCodes.css';
 import LocationLinkField from './LocationLinkField';
@@ -44,7 +45,6 @@ export default function WarehouseLocationCodes() {
   const [selectedRack, setSelectedRack] = useState('all');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -57,8 +57,12 @@ export default function WarehouseLocationCodes() {
   }, [canLink]);
   useEffect(() => {
     refresh();
-    window.addEventListener('stock_locations_updated', refresh);
-    return () => window.removeEventListener('stock_locations_updated', refresh);
+    const handleSync = event => {
+      if (Array.isArray(event?.detail)) setItems(event.detail);
+      else refresh();
+    };
+    window.addEventListener('stock_locations_updated', handleSync);
+    return () => window.removeEventListener('stock_locations_updated', handleSync);
   }, [refresh]);
   useEffect(() => {
     if (sessionStorage.getItem('stock_target_action') === 'create') {
@@ -97,18 +101,12 @@ export default function WarehouseLocationCodes() {
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };
-  const remove = async (item) => {
-    if (!canDelete || busy) return;
-    if (!canLink && toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length) { setError('Deleting a linked location requires link and edit access to Stock Room.'); return; }
-    setPendingDelete(item);
-  };
-  const performDelete = async () => {
-    if (!pendingDelete || busy || !canDelete) return;
-    setBusy(true); setError(''); setMessage('');
-    try { await adminLocationCodeAPI.delete(pendingDelete.id); setPendingDelete(null); setMessage(tr('Location deleted.', 'បានលុបទីតាំង។')); await refresh(); }
-    catch (err) { setError(err.message); }
-    finally { setBusy(false); }
-  };
+  const deletion = useLocationDeletion({ items, filterKey: JSON.stringify([query, statusFilter, selectedRack]), isKh: kh,
+    canRemove: item => {
+      if (!canDelete || locationArea(item) !== 'WAREHOUSE') throw new Error('Your role cannot delete this location.');
+      if (!canLink && toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length) throw new Error('Deleting a linked location requires link and edit access to Stock Room.');
+    }, remove: id => adminLocationCodeAPI.delete(id), removeMany: (ids, progress) => adminLocationCodeAPI.deleteMany(ids, progress), refresh });
+  const remove = item => { if (!busy) deletion.requestRemove([item]); };
   const warehouse = items.filter(item => locationArea(item) === 'WAREHOUSE');
   const rackOf = item => item.aisle || item.round || '';
   const racks = [...new Set(warehouse.map(rackOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -118,16 +116,12 @@ export default function WarehouseLocationCodes() {
       && (selectedRack === 'all' || rackOf(item) === selectedRack)
       && [item.code, item.zone, item.aisle, item.bay, item.shelf, item.remark].some(value => String(value || '').toLowerCase().includes(query.trim().toLowerCase()));
   }).sort((a, b) => `${rackOf(a)} ${a.code}`.localeCompare(`${rackOf(b)} ${b.code}`, undefined, { numeric: true }));
-  const pagination = useListPagination(filtered, JSON.stringify([query, statusFilter, selectedRack]));
+  const pagination = useListPagination(filtered, JSON.stringify([query, statusFilter, selectedRack]), 20);
   const selectCls = `w-full rounded-lg border px-3 py-2 text-sm font-medium outline-none transition ${isDark ? 'border-slate-700/80 bg-slate-950/80 text-white' : 'border-slate-300 bg-white text-slate-800'} focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20`;
   const openCreate = () => { setError(''); setForm(blank()); };
   return (
     <>
-    <ConfirmModal open={!!pendingDelete} onClose={() => { if (!busy) setPendingDelete(null); }}
-      onConfirm={performDelete} loading={busy}
-      title={tr('Delete warehouse location?', 'លុបទីតាំងឃ្លាំង?')}
-      message={tr(`Delete ${pendingDelete?.code || ''}?`, `លុប ${pendingDelete?.code || ''}?`)}
-      confirmText={tr('Confirm Delete', 'បញ្ជាក់ការលុប')} />
+    {deletion.dialog}
     <SectionShell icon={locationIcon} color="#0ea5e9"
       title={{ en: 'Warehouse Location Codes', kh: 'កូដទីតាំងឃ្លាំង' }}
       subtitle={{ en: 'Warehouse ↔ Stock Room ↔ Main Store. Link warehouse codes to stock room locations.', kh: 'ឃ្លាំង ↔ ឃ្លាំងស្តុក ↔ ហាងសំខាន់។ ភ្ជាប់កូដឃ្លាំងទៅទីតាំងឃ្លាំងស្តុក។' }}
@@ -206,14 +200,15 @@ export default function WarehouseLocationCodes() {
             {['all', ...racks].map(rack => <button key={rack} type="button" onClick={() => setSelectedRack(rack)} className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${selectedRack === rack ? 'border-sky-500 bg-sky-500 font-bold text-white shadow-sm' : isDark ? 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500' : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300'}`}>{rack === 'all' ? tr('All Racks', 'ធ្នើរទាំងអស់') : `▤ ${rack}`} ({rack === 'all' ? warehouse.length : warehouse.filter(item => rackOf(item) === rack).length})</button>)}
           </div>}
         </div>
+        {deletion.toolbar(filtered)}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead><tr className={`border-b text-xs font-bold uppercase tracking-wide ${isDark ? 'border-slate-700/60 bg-slate-800/40 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
-              <th className="w-12 px-3 py-3 text-center">#</th>
+              <th className="px-3 py-3">{deletion.pageCheckbox(pagination.items)}</th><th className="w-12 px-3 py-3 text-center">#</th>
               {['Location Code', 'Linked Stock Room', 'Zone', 'Aisle / Rack', 'Bay', 'Shelf', 'Position', 'Status', 'Actions'].map((label, index) => <th className={`whitespace-nowrap px-4 py-3 ${index === 8 ? 'text-right' : ''}`} key={label}>{tr(label, ['កូដទីតាំង', 'ឃ្លាំងស្តុកភ្ជាប់', 'តំបន់', 'ជួរ / ធ្នើ', 'ប្លុក', 'ជាន់', 'ទីតាំង', 'ស្ថានភាព', 'សកម្មភាព'][index])}</th>)}
             </tr></thead>
             <tbody>{pagination.items.map((item, index) => <tr className={`location-row border-b transition last:border-0 ${isDark ? 'border-slate-800/60 hover:bg-slate-800/40' : 'border-slate-200 hover:bg-slate-50/80'}`} key={item.id}>
-              <td className={`px-3 py-3 text-center font-mono text-xs font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{pagination.offset + index + 1}</td>
+              <td className="px-3 py-3">{deletion.rowCheckbox(item)}</td><td className={`px-3 py-3 text-center font-mono text-xs font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{pagination.offset + index + 1}</td>
               <td className="whitespace-nowrap px-4 py-3"><span className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-1 font-mono font-bold text-sky-500">{item.code || '—'}</span></td>
               <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).map(code => <span key={code} className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 font-mono text-xs text-amber-500">{code}</span>)}{!toLocationArray(item.linkedStockRoom || item.stockRoomLocationCode).length && '—'}</div></td>
               {[item.zone, rackOf(item), item.bay, item.shelf, item.position].map((value, index) => <td className="whitespace-nowrap px-4 py-3 font-mono text-xs" key={index}>{value || '—'}</td>)}

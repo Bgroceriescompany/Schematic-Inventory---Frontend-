@@ -59,6 +59,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, 'src'),
+        // xlsx-js-style probes Readable at startup, even for browser file exports.
+        // Explicitly disable its optional Node streaming API without Vite's warning proxy.
+        stream: path.resolve(__dirname, 'src/utils/browserStream.js'),
       },
     },
     server: {

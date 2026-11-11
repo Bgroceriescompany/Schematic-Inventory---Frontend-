@@ -7,10 +7,12 @@ import { useLang } from '../mapping/i18n';
 import { ThemeToggle } from '../mapping/theme';
 import SessionExpiredDialog from '../components/SessionExpiredDialog';
 import PasswordHelpDialog from '../components/PasswordHelpDialog';
+import { useLogoVisibility } from '../hooks/useLogoVisibility';
 
 export default function LoginPage() {
   const { login, isLoading, sessionExpired, dismissSessionExpired } = useAuth();
   const { t, lang, setLang } = useLang();
+  const { logoHidden } = useLogoVisibility();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -120,7 +122,7 @@ export default function LoginPage() {
         </div>
 
         <div className={`auth-card ${shake ? 'shake' : ''}`}>
-          <div className="auth-brand-badge">
+          {!logoHidden && <div className="auth-brand-badge">
             <div className="brand-logo-frame large">
               <img src={Logo1} alt="B'Groceries" className="brand-logo-img" />
             </div>
@@ -131,7 +133,7 @@ export default function LoginPage() {
               </div>
               <span className="brand-subtitle-text auth-brand-sub">{t('app.subtitle')}</span>
             </div>
-          </div>
+          </div>}
           <h1 className="auth-title">{t('login.welcome')} 👋</h1>
           <p className="auth-subtitle">{t('login.instructions')}</p>
 
@@ -219,7 +221,7 @@ export default function LoginPage() {
 
         </div>
 
-        <footer className="auth-footer">B'Groceries Retail Management Platform &copy; 2026</footer>
+        <footer className="auth-footer">{!logoHidden && "B'Groceries "}Retail Management Platform &copy; 2026</footer>
       </main>
     </div>
   );

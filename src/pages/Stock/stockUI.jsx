@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
 import './stockUI.css'
@@ -281,11 +282,11 @@ export const ConfirmModal = ({
   onConfirm,
   title = { en: 'Confirm Action', kh: 'បញ្ជាក់សកម្មភាព' },
   message = { en: 'Are you sure you want to proceed?', kh: 'តើអ្នកប្រាកដជាចង់បន្តឬ?' },
-  confirmText = { en: 'Confirm', kh: 'យល់ព្រម' },
+  confirmText,
   cancelText = { en: 'Cancel', kh: 'បោះបង់' },
   type = 'danger', // 'danger' | 'save' | 'primary' | 'warning'
   loading = false,
-  zIndex = 50,
+  zIndex = 10000,
 }) => {
   const { lang } = useLanguage()
   const { isDark } = useTheme()
@@ -296,8 +297,8 @@ export const ConfirmModal = ({
   const isDanger = type === 'danger'
   const isSave = type === 'save' || type === 'primary'
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center modal-overlay p-3 sm:p-4" style={{ zIndex }} onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-overlay p-3 sm:p-4" style={{ zIndex }} onClick={() => { if (!loading) onClose?.() }}>
       <div
         role="dialog"
         aria-modal="true"
@@ -353,11 +354,12 @@ export const ConfirmModal = ({
               boxShadow: '0 4px 14px 0 rgba(var(--primary-rgb), 0.35)',
             } : undefined}
           >
-            {loading ? (lang === 'en' ? 'Processing…' : 'កំពុងដំណើរការ…') : t(confirmText)}
+            {loading ? (lang === 'en' ? 'Processing…' : 'កំពុងដំណើរការ…') : t(confirmText || (isDanger ? { en: 'Confirm Delete', kh: 'បញ្ជាក់ការលុប' } : { en: 'Confirm', kh: 'យល់ព្រម' }))}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import React, { useState, useEffect } from 'react'
 import {
   ListChecks,
@@ -214,7 +215,7 @@ export default function CycleCountManager() {
     const confirmDelete = isKh
       ? 'តើអ្នកប្រាកដថាចង់លុបវគ្គរាប់ព្រាងនេះមែនទេ?'
       : 'Are you sure you want to delete this draft count session?'
-    if (!window.confirm(confirmDelete)) return
+    if (!(await requestDeleteConfirmation(confirmDelete))) return
     try {
       await cycleCountAPI.deleteSession(id)
       if (activeSession?.id === id) {

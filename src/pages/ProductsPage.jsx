@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { ListPagination, useListPagination } from '../components/ListPagination'
 import { useMemo, useState } from 'react';
 import { Avatar, EmptyState, PageHeader, SearchBox, StatCard, StatGrid } from '../components/ui';
@@ -49,6 +50,8 @@ export default function ProductsPage() {
   };
 
   const handleDeleteProduct = async (p) => {
+    if (!(await requestDeleteConfirmation(`Delete product "${p.sku || p.code || p.nameEn || p.id}"? This action cannot be undone.`))) return;
+
     try {
       if (deleteProductEntity) {
         const res = await deleteProductEntity(p.id);

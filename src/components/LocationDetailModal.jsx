@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from '../utils/confirmDelete';
 import { AUDIT_FEED_ENABLED } from '../data/systemFeatures';
 import { useLocationStock } from '../hooks/useLocationStock';
 import LocationConnections, { LocationConnectionSummary } from './LocationConnections';
@@ -9,6 +10,8 @@ import { parseLocationCode, getCategoryInfo } from '../utils/planogramData';
 import { blockCode, setBlockProduct } from '../mapping/db';
 import { useLang } from '../mapping/i18n';
 import { useAuth } from '../mapping/auth';
+import { useRoles } from '../mapping/roles';
+import { labelAreaPermission } from '../utils/labelAreaAccess';
 import { useStore } from '../mapping/store';
 import { createAuditPost } from '../services/auditService';
 import { getProductImage, getStoredProductMetaMap, saveProductExtendedMeta } from '../utils/productMeta';
@@ -25,6 +28,7 @@ export default function LocationDetailModal({
 }) {
   const { t, pick } = useLang();
   const { user } = useAuth();
+  const { getRolePermission, isRoleAdmin } = useRoles();
   const { isBackendConnected, setActiveTab, assignProductToBlock, unassignProductFromBlock, saveProductEntity } = useStore();
   const [activeBlockId, setActiveBlockId] = useState(block?.id);
   const [slotFilter, setSlotFilter] = useState('OCCUPIED'); // Default to OCCUPIED: show products only
@@ -61,13 +65,14 @@ export default function LocationDetailModal({
 
   const currentBlock = db.blocks.find((b) => b.id === (activeBlockId || block.id)) || block;
   const fullLocCode = currentBlock.code || currentBlock.locationCode || blockCode(db, currentBlock) || '';
-  const parsed = parseLocationCode(fullLocCode);
+  const parsed = parseLocationCode(fullLocCode, currentBlock);
   const barcodeVal = parsed?.barcode || currentBlock.barcode || fullLocCode;
   const cat = parsed?.categoryInfo || getCategoryInfo(parsed?.category);
 
   // Linked Stock Room resolution
   const linkedInfo = useLocationConnections(fullLocCode, currentBlock, db);
   const area = linkedInfo.area;
+  const canPrintLabel = labelAreaPermission(area, (m, f) => getRolePermission(user?.role, m, f), isRoleAdmin(user?.role)) === 'MODIFY';
   const openConnectedLocation = code => {
     const next = db.blocks.find(item => String(item.code || item.locationCode || '').trim().toUpperCase() === code.trim().toUpperCase());
     if (next) {
@@ -423,7 +428,7 @@ export default function LocationDetailModal({
   };
 
   const handleRemoveProductFromSlot = async (productIdToRemove, productSkuToRemove) => {
-    if (!window.confirm(`Remove ${productSkuToRemove || 'product'} from location ${fullLocCode}? Other products at this location will remain.`)) {
+    if (!(await requestDeleteConfirmation(`Remove ${productSkuToRemove || 'product'} from location ${fullLocCode}? Other products at this location will remain.`))) {
       return;
     }
     try {
@@ -525,6 +530,7 @@ export default function LocationDetailModal({
   };
 
   const handlePrintLabel = () => {
+    if (!canPrintLabel) return;
     const printWindow = window.open('', '_blank', 'width=560,height=440');
     if (!printWindow) {
       alert('Pop-up blocked. Please allow pop-ups to print shelf label.');
@@ -846,6 +852,7 @@ export default function LocationDetailModal({
                 type="button"
                 className="btn small secondary"
                 onClick={handlePrintLabel}
+                disabled={!canPrintLabel}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
               >
                 🖨️ Print Label
@@ -986,8 +993,8 @@ export default function LocationDetailModal({
             </div>
           </div>
 
-          {/* 7-Part Location Code Convention Architecture */}
-          <div
+          {/* Legacy reserve/warehouse details are unchanged. */}
+          {area !== 'STORE' && <div
             className="card"
             style={{
               padding: '1rem',
@@ -1079,7 +1086,7 @@ export default function LocationDetailModal({
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Slot {parsed?.position?.replace(/^P0?/, '') || '1'} from left</div>
               </div>
             </div>
-          </div>
+          </div>}
 
           <LocationConnections info={linkedInfo} onOpenLocation={openConnectedLocation} />
 
@@ -1910,10 +1917,7 @@ export default function LocationDetailModal({
               type="button"
               className="btn small danger ghost"
               onClick={() => {
-                if (window.confirm(`Are you sure you want to delete ${fullLocCode}?`)) {
-                  onDelete(block.id, fullLocCode);
-                  onClose();
-                }
+                onDelete(block.id, fullLocCode);
               }}
             >
               🗑️ Delete Slot

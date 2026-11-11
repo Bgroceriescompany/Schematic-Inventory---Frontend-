@@ -32,7 +32,7 @@ export function buildShelfAlerts(rows, blocks = []) {
 }
 
 export function stockAreaTotals(rows) {
-  return REPORT_AREAS.map(area => {
+  return [...REPORT_AREAS, 'RECEIVING'].map(area => {
     const selected = rows.filter(r => r.area === area);
     return { area, qty: selected.reduce((sum, r) => sum + (r.qty ?? 0), 0), products: new Set(selected.filter(r => r.qty > 0).map(r => r.productKey)).size };
   });

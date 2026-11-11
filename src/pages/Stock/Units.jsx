@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLanguage } from '../../../context/LanguageContext'
 import { useTheme } from '../../../context/ThemeContext'
 import { adminUnitAPI, adminProductAPI } from '../../../api/api'
-import { SectionShell, Field, TextInput, PrimaryButton, GhostButton, Modal, Pill } from './stockUI'
+import { SectionShell, Field, TextInput, PrimaryButton, GhostButton, Modal, Pill, ConfirmModal } from './stockUI'
 import './Units.css'
 
 const ORANGE = 'var(--accent)'
@@ -65,6 +66,9 @@ const T = {
   create: { en: 'Create', kh: 'បង្កើត' },
   save: { en: 'Save', kh: 'រក្សាទុក' },
   deleteConfirm: { en: 'Delete this unit?', kh: 'លុបឯកតានេះ?' },
+  confirmDelete: { en: 'Confirm Delete', kh: 'បញ្ជាក់ការលុប' },
+  deleteWarning: { en: 'This action cannot be undone.', kh: 'សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។' },
+  deleteFailed: { en: 'Could not delete this unit. Please try again.', kh: 'មិនអាចលុបឯកតានេះបានទេ។ សូមព្យាយាមម្ដងទៀត។' },
   empty: { en: 'Nothing here yet — create your first unit.', kh: 'មិនទាន់មានទិន្នន័យទេ — បង្កើតជួរដេកដំបូងរបស់អ្នក។' },
   loadFailed: { en: 'Could not load units from the server.', kh: 'មិនអាចផ្ទុកឯកតាពីម៉ាស៊ីនមេបានទេ។' },
 }
@@ -121,6 +125,9 @@ export const Units = () => {
   const [loadError, setLoadError] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Filter bar state — same shape as the Product Groups page
   const [query, setQuery] = useState('')
@@ -270,13 +277,24 @@ export const Units = () => {
     }
   }
 
-  const removeItem = async (item) => {
-    if (!window.confirm(t('deleteConfirm', lang))) return
+  const removeItem = (item) => {
+    setDeleteError('')
+    setPendingDelete(item)
+  }
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || deleting) return
+    setDeleting(true)
+    setDeleteError('')
     try {
-      await adminUnitAPI.delete(item.id)
-      refresh()
+      const response = await adminUnitAPI.delete(pendingDelete.id)
+      if (response?.success === false) throw new Error(response.message || t('deleteFailed', lang))
+      setPendingDelete(null)
+      await refresh()
     } catch (err) {
-      window.alert(err.message)
+      setDeleteError(err.message || t('deleteFailed', lang))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -536,6 +554,22 @@ export const Units = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {pendingDelete && createPortal(
+        <ConfirmModal
+          open
+          title={T.deleteConfirm}
+          message={`${pendingDelete.code || ''} — ${pendingDelete.description || pendingDelete.nameKh || ''}. ${t('deleteWarning', lang)}${deleteError ? ` ${deleteError}` : ''}`}
+          confirmText={T.confirmDelete}
+          cancelText={T.cancel}
+          type="danger"
+          loading={deleting}
+          zIndex={10000}
+          onClose={() => { if (!deleting) { setPendingDelete(null); setDeleteError('') } }}
+          onConfirm={confirmDelete}
+        />,
+        document.body
       )}
 
       <Modal

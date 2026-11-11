@@ -1,7 +1,9 @@
-import { mergeStockDocuments, inventoryCatalog, readStockHistory } from '../utils/reportData';
+import { matchesReportDate } from '../utils/reportDateRange';
+import { mergeStockDocuments, inventoryCatalog, readStockHistory, loadReportMovements, buildIssueDocuments, buildTransferActivity } from '../utils/reportData';
 import ProductPicture from '../components/ProductPicture';
 import { flushSync } from 'react-dom';
 import StockAreaReport from './StockAreaReport';
+import { buildStockReport, AREA_LABELS } from '../utils/stockReport';
 import { loadAllLocationStock } from '../utils/productLocationStock';
 import { stockAPI } from '../api/api';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -41,7 +43,7 @@ import {
   adminStockDocAPI,
   adminCategoryAPI,
 } from '../api/api';
-import { exportStyledExcel } from '../utils/excelExport';
+import { exportPhotoReport, waitForReportPictures } from '../utils/reportPhotoExport';
 import { enrichProductList } from '../utils/productMeta';
 import { getAuditPosts } from '../services/auditService';
 import './ReportsPage.css';
@@ -51,7 +53,7 @@ const REPORT_TABS = [
   { id: 'inventory', icon: Package, en: 'Inventory', kh: 'តម្លៃស្តុក & បរិមាណ' },
   { id: 'receive', icon: Truck, en: 'Goods Receive', kh: 'ការទទួលទំនិញ (GRN)' },
   { id: 'issue', icon: FileText, en: 'Goods issues', kh: 'ការដកទំនិញ & ខូចខាត' },
-  { id: 'refill', icon: RefreshCw, en: 'Refill activity', kh: 'សវនកម្មបំពេញស្តុក' },
+  { id: 'refill', icon: RefreshCw, en: 'Transfer activity', kh: 'សកម្មភាពផ្ទេរស្តុក' },
 ];
 
 export default function ReportsPage({ onNavigateTab }) {
@@ -75,6 +77,9 @@ export default function ReportsPage({ onNavigateTab }) {
   const [unavailableSources, setUnavailableSources] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [printing, setPrinting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [preparingPrint, setPreparingPrint] = useState(false);
+  const [exportMessage, setExportMessage] = useState('');
   useEffect(() => {
     const before = () => flushSync(() => setPrinting(true));
     const after = () => setPrinting(false);
@@ -96,11 +101,18 @@ export default function ReportsPage({ onNavigateTab }) {
     products.forEach(p => { if (p.id != null) lookup.set('id:' + p.id, p); [p.code, p.sku].filter(Boolean).forEach(code => lookup.set('sku:' + String(code).toUpperCase(), p)); });
     return lookup;
   }, [products]);
+  const reportProduct = row => {
+    const product = productLookup.get('id:' + (row.productId ?? row.id)) || productLookup.get('sku:' + String(row.productSku || row.sku || row.code || '').toUpperCase()) || {};
+    const rawName = row.productName || row.nameSnapshot || row.nameEn || row.name || row.description || product.nameEn || product.name || '';
+    return { src: row.imageUrl || row.image || row.photo || row.raw?.imageUrl || product.imageUrl || product.image || '', name: typeof rawName === 'object' ? rawName.en || rawName.kh || '' : rawName,
+      sku: row.productSku || row.sku || row.code || product.code || product.sku || '', quantity: row.qty ?? row.quantity ?? row.quantityRefilled };
+  };
+  const documentPictures = docs => docs.flatMap(doc => (doc.lines?.length ? doc.lines : [doc]).map(line => ({ ...reportProduct(line), reference: doc.code || doc.reference || doc.id || '' })));
   const productCell = row => {
     const product = productLookup.get('id:' + (row.productId ?? row.id)) || productLookup.get('sku:' + String(row.productSku || row.sku || row.code || '').toUpperCase()) || {};
     const rawName = row.description || row.name || row.nameSnapshot || row.productName || product.name || product.nameEn || row.productSku || 'Product';
     const name = typeof rawName === 'object' ? rawName.en || rawName.kh || '' : rawName;
-    return <div className="report-product-cell"><ProductPicture src={row.imageUrl || row.image || row.photo || product.imageUrl || product.image} name={name}/><div>{name}<small>{row.productSku || product.code || product.sku || row.code || ''}</small></div></div>;
+    return <div className="report-product-cell"><ProductPicture src={reportProduct(row).src} name={name} loading={printing ? "eager" : "lazy"}/><div>{name}<small>{row.productSku || product.code || product.sku || row.code || ''}</small></div></div>;
   };
 
   // Filter State
@@ -115,7 +127,7 @@ export default function ReportsPage({ onNavigateTab }) {
   const [sortField, setSortField] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const pageSize = 8;
 
   // Row Inspection Modal (for full breakdown of GRN / Issue / Adjustment / Product)
   const [selectedItem, setSelectedItem] = useState(null);
@@ -134,6 +146,7 @@ export default function ReportsPage({ onNavigateTab }) {
 
         catRes,
         stockRes,
+        movementRes,
       ] = await Promise.allSettled([
         adminProductAPI.getAll(),
         adminLocationAPI.getAll ? adminLocationAPI.getAll() : Promise.resolve({ data: [] }),
@@ -141,11 +154,12 @@ export default function ReportsPage({ onNavigateTab }) {
         adminIssueDocAPI.getAll ? adminIssueDocAPI.getAll() : adminStockDocAPI.getAll('ISSUE'),
         adminCategoryAPI.getAll ? adminCategoryAPI.getAll() : Promise.resolve({ data: [] }),
         loadAllLocationStock(params => stockAPI.getOnHand(params)),
+        loadReportMovements(params => stockAPI.getMovements(params)),
       ]);
 
       setLocationStock(stockRes.status === 'fulfilled' ? stockRes.value : []);
       setStockError(stockRes.status === 'rejected' ? 'Could not load location stock.' : pRes.status === 'rejected' ? 'Could not load the product catalog for valuation.' : '');
-      const failedSources = [['Products', pRes], ['Locations', locRes], ['Receipts', rcvRes], ['Issues', issRes], ['Categories', catRes]].filter(([, r]) => r.status === 'rejected').map(([name]) => name);
+      const failedSources = [['Products', pRes], ['Locations', locRes], ['Receipts', rcvRes], ['Issue documents', issRes], ['Stock movements', movementRes], ['Categories', catRes]].filter(([, r]) => r.status === 'rejected').map(([name]) => name);
       setUnavailableSources(failedSources);
       setUpdatedAt(new Date());
       setDataWarning(failedSources.length ? `Unavailable sources: ${failedSources.join(', ')}. Cached records may be shown; missing data does not mean zero activity.` : '');
@@ -188,7 +202,6 @@ export default function ReportsPage({ onNavigateTab }) {
           if (stored) iss = JSON.parse(stored);
         } catch {}
       }
-      setIssueDocs(iss);
 
       // Categories
       const cats = catRes.status === 'fulfilled' && Array.isArray(catRes.value?.data) ? catRes.value.data : [];
@@ -197,7 +210,7 @@ export default function ReportsPage({ onNavigateTab }) {
       // 8. Refill & Replenishment Logs
       let auditPosts = [];
       try {
-        auditPosts = getAuditPosts().filter(p => p.type === 'REFILL');
+        auditPosts = getAuditPosts();
       } catch {}
 
       let refillHistory = [];
@@ -206,21 +219,10 @@ export default function ReportsPage({ onNavigateTab }) {
         if (histRaw) refillHistory = JSON.parse(histRaw);
       } catch {}
 
-      const mergedRefills = [
-        ...(Array.isArray(refillHistory) ? refillHistory : []),
-        ...(Array.isArray(auditPosts) ? auditPosts : []).map((a) => ({
-          id: a.id,
-          timestamp: a.createdAt || a.timestamp,
-          locationCode: a.locationCode || a.location || '—',
-          productSku: a.productSku || a.sku || '—',
-          productName: a.productName || a.title || 'Product',
-          quantityRefilled: a.qtyRefilled ?? a.quantity ?? 0,
-          staffName: a.author?.fullName || a.author?.username || a.author?.name || a.userName || 'Unknown user',
-          status: a.status || 'Verified',
-          notes: a.notes || a.content || '',
-        })),
-      ];
-      setRefillLogs(mergedRefills);
+      const movements = movementRes.status === 'fulfilled' ? movementRes.value : [];
+      const history = [...(Array.isArray(refillHistory) ? refillHistory : []), ...(Array.isArray(auditPosts) ? auditPosts : [])];
+      setIssueDocs(buildIssueDocuments(mergeStockDocuments(iss, readStockHistory('issue-products')), movements, history));
+      setRefillLogs(buildTransferActivity(movements, history));
     } catch (err) {
       console.warn('ReportsPage: error loading master data', err);
     } finally {
@@ -232,6 +234,13 @@ export default function ReportsPage({ onNavigateTab }) {
     loadAllData();
   }, [loadAllData, refreshKey]);
 
+  useEffect(() => {
+    const refresh = () => setRefreshKey(key => key + 1);
+    const events = ['refill_history_updated', 'stock_updated', 'products_updated'];
+    events.forEach(event => window.addEventListener(event, refresh));
+    return () => events.forEach(event => window.removeEventListener(event, refresh));
+  }, []);
+
   // Reset pagination when changing tabs or search
   useEffect(() => {
     setCurrentPage(1);
@@ -240,33 +249,7 @@ export default function ReportsPage({ onNavigateTab }) {
   // ----------------------------------------------------
   // Date Filtering Helper
   // ----------------------------------------------------
-  const matchesDateRange = (itemDateStr) => {
-    if (dateFilter === 'ALL') return true;
-    if (!itemDateStr) return false;
-    const itemDate = new Date(itemDateStr);
-    if (isNaN(itemDate.getTime())) return false;
-
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    if (dateFilter === 'TODAY') {
-      const itemDay = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
-      return itemDay.getTime() === today.getTime();
-    }
-    if (dateFilter === '7DAYS') {
-      const sevenDaysAgo = new Date(today.getTime() - 7 * 86400000);
-      return itemDate >= sevenDaysAgo && itemDate <= now;
-    }
-    if (dateFilter === 'MONTH') {
-      return itemDate.getFullYear() === now.getFullYear() && itemDate.getMonth() === now.getMonth();
-    }
-    if (dateFilter === 'CUSTOM') {
-      if (customStartDate && new Date(itemDateStr) < new Date(customStartDate)) return false;
-      if (customEndDate && new Date(itemDateStr) > new Date(`${customEndDate}T23:59:59`)) return false;
-      return true;
-    }
-    return true;
-  };
+  const matchesDateRange = value => matchesReportDate(value, dateFilter, customStartDate, customEndDate);
 
   // ----------------------------------------------------
   // Filtered Datasets per Active Report
@@ -318,9 +301,10 @@ export default function ReportsPage({ onNavigateTab }) {
       const code = String(d.code || '').toLowerCase();
       const issuedBy = String(d.issuedBy || '').toLowerCase();
       const note = String(d.note || '').toLowerCase();
-      return code.includes(q) || issuedBy.includes(q) || note.includes(q);
+      const productText = (d.lines || []).map(line => [line.name, line.productSku, enrichedLookup.get(String(line.productId))?.name].map(value => typeof value === 'object' ? value?.en || '' : value || '').join(' ')).join(' ').toLowerCase();
+      return code.includes(q) || issuedBy.includes(q) || note.includes(q) || productText.includes(q) || String(d.location || '').toLowerCase().includes(q);
     });
-  }, [issueDocs, searchQuery, dateFilter, customStartDate, customEndDate, statusFilter]);
+  }, [issueDocs, enrichedLookup, searchQuery, dateFilter, customStartDate, customEndDate, statusFilter]);
 
   // Refill Activity Report Items
   const refillRows = useMemo(() => {
@@ -415,10 +399,27 @@ export default function ReportsPage({ onNavigateTab }) {
   // ----------------------------------------------------
   // 1-Click Excel Export Functionality
   // ----------------------------------------------------
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    if (exporting) return;
+    setExporting(true); setExportMessage('Preparing Excel with product pictures…');
+    const saveReport = async opts => {
+      const unavailable = await exportPhotoReport(opts);
+      setExportMessage(unavailable ? `Excel exported. ${unavailable} pictures could not be loaded and are marked in the file.` : 'Excel exported with product pictures.');
+    };
+    try {
     const dateStr = new Date().toISOString().slice(0, 10);
 
-    if (activeReport === 'inventory') {
+    if (activeReport === 'overview') {
+      const rows = buildStockReport(locationStock, products, locations);
+      await saveReport({
+        filename: `Reports_Overview_${dateStr}.xlsx`,
+        sheetName: 'Stock overview',
+        title: 'Reports Overview — All stock areas',
+        headers: ['Area', 'Location', 'SKU', 'Product', 'Barcode', 'Batch', 'Quantity', 'Unit', 'Unit cost', 'Stock value'],
+        data: rows.map(row => [AREA_LABELS[row.area] || row.area, row.locationCode, row.sku, row.name, row.barcode, row.batchNo || '', row.qty ?? '', row.unit, row.cost ?? '', row.value ?? '']),
+        images: rows.map(row => row.imageUrl),
+      });
+    } else if (activeReport === 'inventory') {
       const headers = ['Product Code', 'Barcode', 'Description (EN)', 'Description (KH)', 'Category', 'Unit', 'Cost ($)', 'Price ($)', 'On Hand', 'Inventory Value ($)', 'Stock Status'];
       const data = sortedData.map((p) => [
         p.code || `PRD-${p.id}`,
@@ -433,9 +434,10 @@ export default function ReportsPage({ onNavigateTab }) {
         Math.round(((Number(p.onHand) || 0) * (Number(p.cost || p.averageCost || 0))) * 100) / 100,
         (Number(p.onHand) || 0) <= 0 ? 'Out of Stock' : (Number(p.onHand) || 0) <= 10 ? 'Low Stock' : 'In Stock',
       ]);
-      exportStyledExcel({
+      await saveReport({
         filename: `BGroceries_Inventory_Valuation_Report_${dateStr}.xlsx`,
         sheetName: 'Inventory Valuation',
+        images: sortedData.map(row => reportProduct(row).src),
         title: "B'GROCERIES — INVENTORY VALUATION & ON-HAND REPORT",
         headers,
         data,
@@ -454,9 +456,10 @@ export default function ReportsPage({ onNavigateTab }) {
         d.status || 'Received',
         Array.isArray(d.lines) ? d.lines.map((l) => l.serials).filter(Boolean).join('; ') : '',
       ]);
-      exportStyledExcel({
+      await saveReport({
         filename: `BGroceries_Goods_Receive_Report_${dateStr}.xlsx`,
         sheetName: 'Goods Receive (GRN)',
+        pictureRows: documentPictures(sortedData),
         title: "B'GROCERIES — GOODS RECEIVE (GRN) OPERATIONS REPORT",
         headers,
         data,
@@ -473,15 +476,16 @@ export default function ReportsPage({ onNavigateTab }) {
         d.issuedBy || 'Staff',
         d.note || d.reference || '',
       ]);
-      exportStyledExcel({
+      await saveReport({
         filename: `BGroceries_Goods_Issue_Report_${dateStr}.xlsx`,
         sheetName: 'Goods Issue & Loss',
+        pictureRows: documentPictures(sortedData),
         title: "B'GROCERIES — GOODS ISSUE & SHRINKAGE REPORT",
         headers,
         data,
       });
     } else if (activeReport === 'refill') {
-      const headers = ['Timestamp', 'Product SKU', 'Product Description', 'Location Code', 'Quantity Refilled', 'Operator / Staff', 'Verification Status', 'Notes'];
+      const headers = ['Timestamp', 'Product SKU', 'Product Description', 'Location Code', 'Quantity Transferred', 'Operator / Staff', 'Verification Status', 'Notes'];
       const data = sortedData.map((r) => [
         r.timestamp ? String(r.timestamp).replace('T', ' ').slice(0, 16) : '—',
         r.productSku || '—',
@@ -492,40 +496,50 @@ export default function ReportsPage({ onNavigateTab }) {
         r.status || 'Verified',
         r.notes || '',
       ]);
-      exportStyledExcel({
-        filename: `BGroceries_Refill_Audit_Report_${dateStr}.xlsx`,
-        sheetName: 'Refill Audit',
-        title: "B'GROCERIES — REPLENISHMENT & REFILL ACTIVITY AUDIT REPORT",
+      await saveReport({
+        filename: `BGroceries_Transfer_Activity_Report_${dateStr}.xlsx`,
+        sheetName: 'Transfer Activity',
+        images: sortedData.map(row => reportProduct(row).src),
+        title: "B'GROCERIES — TRANSFER ACTIVITY REPORT",
         headers,
         data,
       });
     }
+    } catch (error) { setExportMessage('Export failed: ' + error.message); } finally { setExporting(false); }
   };
 
   // ----------------------------------------------------
   // Print Handler
   // ----------------------------------------------------
-  const handlePrint = () => {
-    setPrinting(true);
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+  const handlePrint = async () => {
+    if (preparingPrint) return;
+    setPreparingPrint(true);
+    try {
+      flushSync(() => setPrinting(true));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForReportPictures(document.querySelector('.reports-page-container'));
+      window.print();
+    } finally { setPreparingPrint(false); setPrinting(false); }
   };
 
   return (
     <div className="reports-page-container">
+      {exportMessage && <p className="no-print" role="status">{exportMessage}</p>}
       {/* Printable Report Letterhead (visible only in Print preview) */}
-      <div className="print-only-header">
-        <h1 style={{ fontSize: '20pt', fontWeight: 900, letterSpacing: '2px', margin: '0 0 4px 0' }}>B&#39;GROCERIES HYPERSTORE</h1>
-        <p style={{ fontSize: '10pt', color: '#475569', margin: '0 0 8px 0' }}>
-          OFFICIAL OPERATIONAL REPORT — {REPORT_TABS.find((t) => t.id === activeReport)?.en.toUpperCase()}
-        </p>
-        <p style={{ fontSize: '8.5pt', color: '#64748b', margin: 0 }}>
-          Generated: {new Date().toLocaleString()} | Filter: {dateFilter}{activeReport !== 'overview' && ' | Total Records: ' + currentDataset.length}
-        </p>
+      <div className="print-only-header professional-letterhead">
+        <div className="print-brand">B’GROCERIES <span>HYPERSTORE</span></div>
+        <h1>{REPORT_TABS.find(tab => tab.id === activeReport)?.en} Report</h1>
+        <div className="print-report-meta">
+          <div><strong>Generated</strong><span>{new Date().toLocaleString('en-GB', { timeZone: 'Asia/Bangkok' })} (UTC+7)</span></div>
+          {activeReport !== 'overview' && <><div><strong>Period</strong><span>{activeReport === 'inventory' ? 'Current stock snapshot' : dateFilter === 'CUSTOM' ? (customStartDate || 'Beginning') + ' — ' + (customEndDate || 'Present') : dateFilter.replaceAll('_', ' ')}</span></div>
+          <div><strong>Records</strong><span>{currentDataset.length}</span></div>
+          <div><strong>Filters</strong><span>{[searchQuery && 'Search: ' + searchQuery, categoryFilter !== 'ALL' && 'Category: ' + categoryFilter, statusFilter !== 'ALL' && 'Status: ' + statusFilter].filter(Boolean).join(' · ') || 'All records in the selected period'}</span></div></>}
+        </div>
       </div>
 
       <header className="reports-workspace-header">
         <div className="reports-header-title"><span className="reports-header-icon"><BarChart3 size={27}/></span><div><span className="reports-eyebrow">B’GROCERIES / OPERATIONS</span><h1>{t('Reports', 'របាយការណ៍')}</h1><p>{t('Know your stock. Follow every movement.', 'តាមដានស្តុក និងចលនាទំនិញ។')}</p></div></div>
-        <div className="reports-header-actions"><span className="reports-updated">{loading ? t('Updating…', 'កំពុងទាញយក…') : updatedAt ? 'Updated ' + updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span><button className="area-action" onClick={() => setRefreshKey(k => k + 1)} disabled={loading}><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/>{t('Refresh', 'ទាញយកឡើងវិញ')}</button><button className="area-action" onClick={handlePrint} disabled={loading}><Printer size={15}/>{t('Print report', 'បោះពុម្ព')}</button>{activeReport !== 'overview' && <button className="area-action primary" onClick={handleExportExcel} disabled={loading || !currentDataset.length}><Download size={15}/>{t('Export Excel', 'ទាញយក Excel')}</button>}</div>
+        <div className="reports-header-actions"><span className="reports-updated">{loading ? t('Updating…', 'កំពុងទាញយក…') : updatedAt ? 'Updated ' + updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span><button className="area-action" onClick={() => setRefreshKey(k => k + 1)} disabled={loading}><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/>{t('Refresh', 'ទាញយកឡើងវិញ')}</button><button className="area-action" onClick={handlePrint} disabled={loading || preparingPrint}><Printer size={15}/>{preparingPrint ? 'Loading pictures…' : t('Print report', 'បោះពុម្ព')}</button><button type="button" className="area-action primary" onClick={handleExportExcel} title={activeReport === 'overview' ? 'Export all overview stock to Excel (.xlsx)' : 'Export filtered report to Excel (.xlsx)'} disabled={loading || exporting || (activeReport === 'overview' ? !!stockError || !locationStock.length : !currentDataset.length)}><Download size={15}/>{exporting ? 'Preparing pictures…' : t('Export Excel', 'ទាញយក Excel')}</button></div>
       </header>
 
       {dataWarning && <div role="alert" className="area-report-error">{dataWarning}</div>}
@@ -562,7 +576,7 @@ export default function ReportsPage({ onNavigateTab }) {
       {/* ---------------------------------------------------- */}
       {activeReport === 'overview' && <>
         <div className="reports-summary-strip">
-          {[{ label: t('Catalog products', 'មុខទំនិញ'), count: products.length, icon: Package, tab: 'inventory', source: 'Products', tone: 'green' }, { label: t('Goods Receive', 'ប័ណ្ណទទួលទំនិញ'), count: receiveDocs.length, icon: Truck, tab: 'receive', source: 'Receipts', tone: 'blue' }, { label: t('Goods issues', 'ប័ណ្ណដកទំនិញ'), count: issueDocs.length, icon: FileText, tab: 'issue', source: 'Issues', tone: 'orange' }, { label: t('Refill records', 'កំណត់ត្រាបំពេញ'), count: refillLogs.length, icon: RefreshCw, tab: 'refill', tone: 'purple' }].map(card => { const Icon = card.icon; const unavailable = unavailableSources.includes(card.source); return <button key={card.tab} className={'reports-summary-item ' + card.tone} onClick={() => { setSearchQuery(''); setDateFilter('ALL'); setCategoryFilter('ALL'); setSortField(''); setActiveReport(card.tab); setCurrentPage(1); setStatusFilter('ALL'); }}><span className="reports-summary-icon"><Icon size={20}/></span><div><span>{card.label}</span><strong>{loading ? '…' : unavailable ? '—' : card.count.toLocaleString()}</strong><small>{unavailable ? 'Source unavailable' : 'View report →'}</small></div></button>; })}
+          {[{ label: t('Catalog products', 'មុខទំនិញ'), count: products.length, icon: Package, tab: 'inventory', source: 'Products', tone: 'green' }, { label: t('Goods Receive', 'ប័ណ្ណទទួលទំនិញ'), count: receiveDocs.length, icon: Truck, tab: 'receive', source: 'Receipts', tone: 'blue' }, { label: t('Goods issues', 'ប័ណ្ណដកទំនិញ'), count: issueDocs.length, icon: FileText, tab: 'issue', source: 'Issues', tone: 'orange' }, { label: t('Transfer records', 'កំណត់ត្រាផ្ទេរ'), count: refillLogs.length, icon: RefreshCw, tab: 'refill', tone: 'purple' }].map(card => { const Icon = card.icon; const unavailable = unavailableSources.includes(card.source); return <button key={card.tab} className={'reports-summary-item ' + card.tone} onClick={() => { setSearchQuery(''); setDateFilter('ALL'); setCategoryFilter('ALL'); setSortField(''); setActiveReport(card.tab); setCurrentPage(1); setStatusFilter('ALL'); }}><span className="reports-summary-icon"><Icon size={20}/></span><div><span>{card.label}</span><strong>{loading ? '…' : unavailable ? '—' : card.count.toLocaleString()}</strong><small>{unavailable ? 'Source unavailable' : 'View report →'}</small></div></button>; })}
         </div>
         <StockAreaReport stock={locationStock} products={products} locations={locations} loading={loading} error={stockError} isKh={isKh}/>
       </>}
@@ -597,7 +611,7 @@ export default function ReportsPage({ onNavigateTab }) {
           {/* Date Presets (for dated reports) */}
           {['receive', 'issue', 'refill'].includes(activeReport) && (
             <div className="flex items-center gap-1.5 flex-wrap">
-              {['ALL', 'TODAY', '7DAYS', 'MONTH', 'CUSTOM'].map((d) => (
+              {['ALL', 'TODAY', 'YESTERDAY', '7DAYS', 'MONTH', 'CUSTOM'].map((d) => (
                 <button
                   key={d}
                   type="button"
@@ -612,8 +626,9 @@ export default function ReportsPage({ onNavigateTab }) {
                 >
                   {d === 'ALL' && t('All Time', 'ទាំងអស់')}
                   {d === 'TODAY' && t('Today', 'ថ្ងៃនេះ')}
+                  {d === 'YESTERDAY' && t('Yesterday', 'ម្សិលមិញ')}
                   {d === '7DAYS' && t('Last 7 Days', '៧ ថ្ងៃចុងក្រោយ')}
-                  {d === 'MONTH' && t('This Month', 'ខែនេះ')}
+                  {d === 'MONTH' && t('Last 30 Days', '៣០ ថ្ងៃចុងក្រោយ')}
                   {d === 'CUSTOM' && t('Custom Date', 'ជ្រើសកាលបរិច្ឆេទ')}
                 </button>
               ))}
@@ -681,18 +696,7 @@ export default function ReportsPage({ onNavigateTab }) {
             </span>
             <div className="flex items-center gap-2">
               <span>{t('Rows per page:', 'ចំនួនក្នុងមួយទំព័រ៖')}</span>
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className={`px-2 py-0.5 rounded border text-xs outline-none ${
-                  isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-800'
-                }`}
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
+              <strong>{pageSize}</strong>
             </div>
           </div>
 
@@ -732,6 +736,7 @@ export default function ReportsPage({ onNavigateTab }) {
                     <>
                       <th onClick={() => handleSort('code')} className="cursor-pointer">{t('Issue Code', 'កូដដក')}</th>
                       <th onClick={() => handleSort('date')} className="cursor-pointer">{t('Date', 'កាលបរិច្ឆេទ')}</th>
+                      <th>{t('Products / Quantity', 'ទំនិញ / ចំនួន')}</th>
                       <th>{t('Reason / Type', 'មូលហេតុ / ប្រភេទ')}</th>
                       <th>{t('Outlet', 'ហាង')}</th>
                       <th className="text-right">{t('Total Cost', 'តម្លៃសរុប')}</th>
@@ -752,7 +757,7 @@ export default function ReportsPage({ onNavigateTab }) {
                       <th>{t('Product SKU', 'កូដទំនិញ')}</th>
                       <th>{t('Product Name', 'ឈ្មោះទំនិញ')}</th>
                       <th>{t('Shelf Location', 'ទីតាំងធ្នើរ')}</th>
-                      <th className="text-right">{t('Quantity Refilled', 'ចំនួនបំពេញ')}</th>
+                      <th className="text-right">{t('Quantity Transferred', 'ចំនួនផ្ទេរ')}</th>
                       <th>{t('Staff', 'បុគ្គលិក')}</th>
                       <th className="text-center">{t('Status', 'ស្ថានភាព')}</th>
                     </>
@@ -821,7 +826,7 @@ export default function ReportsPage({ onNavigateTab }) {
                         >
                           <td className="font-mono text-xs font-bold text-primary">{row.code || '—'}</td>
                           <td className="font-mono text-xs text-slate-400">{row.date ? String(row.date).slice(0, 10) : '—'}</td>
-                          <td><div className="report-receive-products">{(row.lines || []).slice(0, 2).map((line, i) => <div key={i}>{productCell(line)}<small>Quantity: {line.qty ?? '—'}</small></div>)}{row.lines?.length > 2 && <small>+{row.lines.length - 2} more products</small>}</div></td><td className="font-semibold text-slate-800 dark:text-slate-200">{row.receiveType || row.type || 'Goods Receive'}</td>
+                          <td><div className="report-receive-products">{(printing ? (row.lines || []) : (row.lines || []).slice(0, 2)).map((line, i) => <div key={i}>{productCell(line)}<small>Quantity: {line.qty ?? '—'}</small></div>)}{!printing && row.lines?.length > 2 && <small>+{row.lines.length - 2} more products</small>}</div></td><td className="font-semibold text-slate-800 dark:text-slate-200">{row.receiveType || row.type || 'Goods Receive'}</td>
                           <td className="text-slate-500 text-xs">{row.outlet || '—'}</td>
                           <td className="text-slate-500 text-xs">{row.location || row.locationKey || '—'}</td>
                           <td className="text-right font-mono text-xs font-black text-emerald-600 dark:text-emerald-400">${Number(row.totalCost || 0).toFixed(2)}</td>
@@ -846,6 +851,7 @@ export default function ReportsPage({ onNavigateTab }) {
                         >
                           <td className="font-mono text-xs font-bold text-amber-500">{row.code || '—'}</td>
                           <td className="font-mono text-xs text-slate-400">{row.date ? String(row.date).slice(0, 10) : '—'}</td>
+                          <td><div className="report-receive-products">{(printing ? (row.lines || []) : (row.lines || []).slice(0, 2)).map((line, i) => <div key={i}>{productCell(line)}<small>Quantity: {line.qty ?? '—'}</small></div>)}{!printing && row.lines?.length > 2 && <small>+{row.lines.length - 2} more products</small>}</div></td>
                           <td className="font-semibold text-slate-800 dark:text-slate-200">{row.issueType || row.type || 'Internal Use'}</td>
                           <td className="text-slate-500 text-xs">{row.outlet || 'Main Store'}</td>
                           <td className="text-right font-mono text-xs font-black text-rose-500">${Number(row.totalCost || 0).toFixed(2)}</td>
@@ -899,21 +905,21 @@ export default function ReportsPage({ onNavigateTab }) {
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage <= 1}
-                className={`p-1.5 rounded-lg border transition disabled:opacity-30 ${
+                className={`inline-flex items-center gap-1.5 p-1.5 rounded-lg border transition disabled:opacity-30 ${
                   isDark ? 'border-slate-700 hover:bg-slate-800 text-white' : 'border-slate-200 hover:bg-slate-100 text-slate-800'
                 }`}
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={16} /><span>{t('Previous', 'មុន')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage >= totalPages}
-                className={`p-1.5 rounded-lg border transition disabled:opacity-30 ${
+                className={`inline-flex items-center gap-1.5 p-1.5 rounded-lg border transition disabled:opacity-30 ${
                   isDark ? 'border-slate-700 hover:bg-slate-800 text-white' : 'border-slate-200 hover:bg-slate-100 text-slate-800'
                 }`}
               >
-                <ChevronRight size={16} />
+                <span>{t('Next', 'បន្ទាប់')}</span><ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -923,6 +929,7 @@ export default function ReportsPage({ onNavigateTab }) {
       {/* ---------------------------------------------------- */}
       {/* 4. DETAIL BREAKDOWN INSPECTION MODAL */}
       {/* ---------------------------------------------------- */}
+      <footer className="print-report-footer"><p>Report reflects the selected filters and recorded stock at the time of generation.</p><div className="print-signatures"><div><span>Prepared by</span><hr/><small>Name / Signature / Date</small></div><div><span>Checked by</span><hr/><small>Name / Signature / Date</small></div><div><span>Approved by</span><hr/><small>Name / Signature / Date</small></div></div><p className="print-end">B’GROCERIES HYPERSTORE · Internal operational report</p></footer>
       {selectedItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setSelectedItem(null)}>
           <div

@@ -1,4 +1,7 @@
 import { dashboardDateRange, inDashboardDateRange, dashboardActivityTrend } from '../utils/dashboardDateRange';
+import { buildDashboardActivity } from '../utils/dashboardActivity';
+import { loadReportMovements } from '../utils/reportData';
+import { auditPostAPI, stockAPI } from '../api/api';
 import { AUDIT_FEED_ENABLED } from '../data/systemFeatures';
 import DashboardStockOverview from '../components/DashboardStockOverview';
 import ProductPicture from '../components/ProductPicture';
@@ -7,8 +10,8 @@ import { buildStockReport } from '../utils/stockReport';
 import { buildShelfAlerts } from '../utils/dashboardStock';
 import { enrichProductList } from '../utils/productMeta';
 import React, { useState, useEffect, useMemo } from 'react';
-import { PageHeader, StatCard, StatGrid } from '../components/ui';
-import { useStore, isDummyProduct } from '../mapping/store';
+import { PageHeader } from '../components/ui';
+import { useStore } from '../mapping/store';
 import { useAuth } from '../mapping/auth';
 import { useRoles } from '../mapping/roles';
 import { useLang } from '../mapping/i18n';
@@ -28,10 +31,9 @@ export default function DashboardPage({ onNavigateTab }) {
   const { t, lang, pick } = useLang();
   const isKh = lang === 'km' || lang === 'kh';
   const { canModifyFeature, isRoleAdmin } = useRoles();
-  const canRefill = isRoleAdmin(user?.role) || canModifyFeature(user?.role, 'dashboard_quick_refill', 'dashboard');
+  const canRefillByRole = isRoleAdmin(user?.role) || canModifyFeature(user?.role, 'dashboard_quick_refill', 'dashboard');
 
   const { stockRows, catalog, stockLoading, stockError, refreshStock } = useLocationStock('dashboard');
-  const stockReportRows = useMemo(() => buildStockReport(stockRows, enrichProductList(catalog), db.locations || db.blocks || []), [stockRows, catalog, db.locations, db.blocks]);
 
   // Fetch live state from backend on mount
   useEffect(() => {
@@ -42,11 +44,17 @@ export default function DashboardPage({ onNavigateTab }) {
 
   // Audit service state
   const [auditPosts, setAuditPosts] = useState(getAuditPosts);
-  const [activityPeriod, setActivityPeriod] = useState('today');
+  const [savedActivity, setSavedActivity] = useState({ posts: [], movements: [] });
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState('');
+  const activityPeriod = 'today';
+  const canRefill = canRefillByRole;
   const [periodClock, setPeriodClock] = useState(() => new Date());
   useEffect(() => { const timer = setInterval(() => setPeriodClock(new Date()), 60_000); return () => clearInterval(timer); }, []);
   const activityRange = useMemo(() => dashboardDateRange(activityPeriod, periodClock), [activityPeriod, periodClock]);
-  const periodPosts = useMemo(() => auditPosts.filter(post => inDashboardDateRange(post.createdAt, activityRange)), [auditPosts, activityRange]);
+  const stockReportRows = useMemo(() => buildStockReport(stockRows, enrichProductList(catalog), db.locations || db.blocks || []), [stockRows, catalog, db.locations, db.blocks]);
+  const activityPosts = useMemo(() => buildDashboardActivity(auditPosts, savedActivity.posts, savedActivity.movements), [auditPosts, savedActivity]);
+  const periodPosts = useMemo(() => activityPosts.filter(post => inDashboardDateRange(post.createdAt, activityRange)), [activityPosts, activityRange]);
   const metrics = useMemo(() => getAuditMetrics(periodPosts, { isInPeriod: date => inDashboardDateRange(date, activityRange) }), [periodPosts, activityRange]);
   const periodLabels = isKh ? { today: 'ថ្ងៃនេះ', yesterday: 'ម្សិលមិញ', week: 'សប្ដាហ៍នេះ', month: 'ខែនេះ' } : { today: 'Today', yesterday: 'Yesterday', week: 'This Week', month: 'This Month' };
   const activityPeriodLabel = periodLabels[activityPeriod];
@@ -54,20 +62,35 @@ export default function DashboardPage({ onNavigateTab }) {
 
   // Listen to audit and refill history updates
   useEffect(() => {
-    const handleUpdate = () => {
+    let active = true;
+    let version = 0;
+    const handleUpdate = async () => {
+      const requestVersion = ++version;
       const posts = getAuditPosts();
       setAuditPosts(posts);
       setUnreadInfo(getUnreadAuditInfo(posts));
+      setPeriodClock(new Date());
+      setActivityLoading(true);
+      const [audits, movements] = await Promise.allSettled([
+        auditPostAPI.getAll(),
+        loadReportMovements(params => stockAPI.getMovements(params)),
+      ]);
+      if (!active || requestVersion !== version) return;
+      const auditsAvailable = audits.status === 'fulfilled' && audits.value?.success !== false && Array.isArray(audits.value?.data);
+      const movementsAvailable = movements.status === 'fulfilled';
+      setSavedActivity(previous => ({
+        posts: auditsAvailable ? audits.value.data : previous.posts,
+        movements: movementsAvailable ? movements.value : previous.movements,
+      }));
+      setActivityError(auditsAvailable && movementsAvailable ? '' : 'Some saved activity could not be loaded. Showing available records; refresh to retry.');
+      setActivityLoading(false);
     };
-    window.addEventListener('store_audit_updated', handleUpdate);
-    window.addEventListener('refill_history_updated', handleUpdate);
-    window.addEventListener('store_audit_seen_updated', handleUpdate);
-    window.addEventListener('storage', handleUpdate);
+    handleUpdate();
+    const events = ['store_audit_updated', 'refill_history_updated', 'store_audit_seen_updated', 'stock_locations_updated', 'storage', 'focus'];
+    events.forEach(event => window.addEventListener(event, handleUpdate));
     return () => {
-      window.removeEventListener('store_audit_updated', handleUpdate);
-      window.removeEventListener('refill_history_updated', handleUpdate);
-      window.removeEventListener('store_audit_seen_updated', handleUpdate);
-      window.removeEventListener('storage', handleUpdate);
+      active = false;
+      events.forEach(event => window.removeEventListener(event, handleUpdate));
     };
   }, []);
 
@@ -87,19 +110,6 @@ export default function DashboardPage({ onNavigateTab }) {
 
   // Calculate Store & Mapping Metrics
   const totalBlocks = db.blocks?.length || 0;
-  const totalProducts = db.products?.length || 0;
-  const mappedBlocksCount = useMemo(() => {
-    return (db.blocks || []).filter((b) => Boolean(b.productId || b.assignedProductSku)).length;
-  }, [db.blocks]);
-
-  const mapPercent = totalBlocks > 0 ? ((mappedBlocksCount / totalBlocks) * 100) : 0;
-
-  // Format percentage with one decimal place if less than 1% but greater than 0
-  const formatMapPercent = () => {
-    if (mapPercent === 0) return '0';
-    if (mapPercent < 1) return '< 1';
-    return Math.round(mapPercent).toString();
-  };
 
   // Category breakdown calculation
   const categoryStats = useMemo(() => {
@@ -248,85 +258,20 @@ export default function DashboardPage({ onNavigateTab }) {
 
   return (
     <div className="dashboard-page">
-      {/* Hero Banner Header */}
-      <PageHeader
-        icon="chart"
-        eyebrow={isKh ? 'ផ្ទាំងបញ្ជាប្រតិបត្តិការហាង' : 'Store Operations & Intelligence'}
-        title={
-          isKh
-            ? `សួស្តី ${user?.fullName || user?.username || ''} · ផ្ទាំងគ្រប់គ្រងស្តុក B'Groceries`
-            : `Store Operations Dashboard`
-        }
-        desc={
-          isKh
-            ? 'ត្រួតពិនិត្យស្ថានភាពទីតាំងធ្នើ កម្រិតបំពេញស្តុកទំនិញបន្ទាន់ និងសកម្មភាពសវនកម្មប្រចាំថ្ងៃរបស់ក្រុមការងារ។'
-            : "Main Store, Stock Room and Warehouse balances, product pictures, refill priorities, and recent activity."
-        }
-        actions={
-          <div className="dashboard-hero-actions">
-            <label className="dashboard-period-filter">
-              <span>{isKh ? 'រយៈពេលសកម្មភាព' : 'Activity period'}</span>
-              <select aria-label="Dashboard activity period" value={activityPeriod} onChange={event => setActivityPeriod(event.target.value)}>
-                {Object.entries(periodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
-            {AUDIT_FEED_ENABLED && (<button
-              type="button"
-              className="btn primary"
-              onClick={() => onNavigateTab && onNavigateTab('audit')}
-            >
-              <span>📰</span>
-              <span>{isKh ? 'របាយការណ៍សវនកម្ម (Social Feed)' : 'Audit Social Feed'}</span>
-            </button>)}
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => onNavigateTab && onNavigateTab('locations')}
-            >
-              <span>📍</span>
-              <span>{isKh ? 'ផែនទីធ្នើ' : 'Shelf Planogram'}</span>
-            </button>
-          </div>
-        }
-      />
-
+      {AUDIT_FEED_ENABLED && (
+        <div className="dashboard-hero-actions">
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => onNavigateTab && onNavigateTab('audit')}
+          >
+            <span>📰</span>
+            <span>{isKh ? 'របាយការណ៍សវនកម្ម (Social Feed)' : 'Audit Social Feed'}</span>
+          </button>
+        </div>
+      )}
+      {activityError && <p role="alert" className="dashboard-stock-error">{activityError}</p>}
       <DashboardStockOverview rows={stockReportRows} loading={stockLoading} error={stockError} onRefresh={refreshStock} onReports={() => onNavigateTab?.('reports')} isKh={isKh}/>
-      {/* KPI Cards Grid */}
-      <StatGrid>
-        <StatCard
-          label={isKh ? 'ទីតាំងធ្នើសរុប' : 'Total Shelf Slots'}
-          value={totalBlocks.toLocaleString()}
-          hint={isKh ? `${formatMapPercent()}% បានភ្ជាប់ទំនិញរួចរាល់` : `${formatMapPercent()}% mapped to products`}
-          progress={Math.round(mapPercent)}
-          tone="green"
-          icon="location"
-        />
-
-        <StatCard
-          label={isKh ? 'ទំនិញត្រូវការបំពេញបន្ទាន់' : 'Urgent Refill Alerts'}
-          value={stockLoading ? '…' : stockError ? '—' : urgentRefillItems.length}
-          hint={isKh ? 'ស្តុកតិចជាងកម្រិតកំណត់លើធ្នើ' : 'Recorded store balances at or below reorder level'}
-          tone="orange"
-          icon="flash"
-        />
-
-        <StatCard
-          label={isKh ? 'ការបំពេញស្តុក' : 'Refills Logged'}
-          value={metrics.todayRefillsCount !== undefined ? metrics.todayRefillsCount : metrics.totalRefills}
-          hint={isKh ? `+${metrics.unitsReplenishedToday} ឯកតាបានបញ្ចូល` : `${activityPeriodLabel} · +${metrics.unitsReplenishedToday} units replenished`}
-          tone="blue"
-          icon="cube"
-        />
-
-        <StatCard
-          label={isKh ? 'ការត្រួតពិនិត្យសវនកម្ម' : 'Stock Audits Completed'}
-          value={metrics.totalAudits}
-          hint={isKh ? `${metrics.totalDiscrepancies} ករណីខុសគ្នារកឃើញ` : `${metrics.totalDiscrepancies} discrepancies flagged`}
-          tone="purple"
-          icon="tick"
-        />
-      </StatGrid>
-
       {/* Main 2-Column Dashboard Layout */}
       <div className="dash-columns-layout">
         {/* Left Column: Urgent Refill Alerts & Category Heatmap */}
@@ -566,15 +511,16 @@ export default function DashboardPage({ onNavigateTab }) {
               <div className="dash-panel-title">
                 <span>📊</span>
                 <span>{isKh ? 'សកម្មភាពបំពេញ និងសវនកម្មប្រចាំសប្តាហ៍' : 'Activity by Day'}</span>
+                <span className="dash-section-badge" role="status">{activityPeriodLabel} · {activityLoading ? '…' : `${periodPosts.length} ${isKh ? 'សកម្មភាព' : periodPosts.length === 1 ? 'activity' : 'activities'}`}</span>
               </div>
               <div className="dash-chart-legend">
                 <div className="dash-legend-item">
                   <span className="dash-legend-dot" style={{ background: 'var(--primary)' }} />
-                  <span>{isKh ? 'បំពេញស្តុក (Refills)' : 'Refills'}</span>
+                  <span>{isKh ? 'បំពេញ និងផ្ទេរស្តុក' : 'Refills & Transfers'}</span>
                 </div>
                 <div className="dash-legend-item">
                   <span className="dash-legend-dot" style={{ background: '#3b82f6' }} />
-                  <span>{isKh ? 'សវនកម្ម (Audits)' : 'Audits'}</span>
+                  <span>{isKh ? 'សវនកម្ម និងសកម្មភាពផ្សេងៗ' : 'Audits & Other Activity'}</span>
                 </div>
               </div>
             </div>
@@ -586,12 +532,12 @@ export default function DashboardPage({ onNavigateTab }) {
                     <div
                       className="dash-bar refill"
                       style={{ height: `${(d.refill / maxVelocity) * 100}%` }}
-                      title={`${isKh ? 'បំពេញស្តុក' : 'Refills'}: ${d.refill}`}
+                      title={`${isKh ? 'បំពេញ និងផ្ទេរស្តុក' : 'Refills & Transfers'}: ${d.refill}`}
                     />
                     <div
                       className="dash-bar audit"
                       style={{ height: `${(d.audit / maxVelocity) * 100}%` }}
-                      title={`${isKh ? 'សវនកម្ម' : 'Audits'}: ${d.audit}`}
+                      title={`${isKh ? 'សកម្មភាពផ្សេងៗ' : 'Audits & Other Activity'}: ${d.audit}`}
                     />
                   </div>
                   <span className="dash-chart-day">{d.day}</span>
@@ -828,7 +774,7 @@ export default function DashboardPage({ onNavigateTab }) {
                       <div>
                         <strong style={{ fontSize: 13, color: 'var(--text-heading)' }}>{u.name}</strong>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {u.refills} refills · {u.audits} audits
+                          {u.refills} {isKh ? 'បំពេញ/ផ្ទេរស្តុក' : 'refills/transfers'} · {u.audits} {isKh ? 'សកម្មភាពផ្សេងៗ' : 'other activities'}
                         </div>
                       </div>
                     </div>

@@ -44,9 +44,9 @@ function harness(file, imports = {}, stored = {}, browser = {}, development = tr
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name in imports) return imports[name];
-      if (name === '../utils/accountSession') {
+      if (name === '../utils/accountSession' || name === '../utils/mainStoreCode' || name === '../utils/mappingCache' || name === '../utils/labelAreaAccess') {
         const sessionModule = { exports: {} };
-        const code = transformSync(fs.readFileSync(path.join(__dirname, '../src/utils/accountSession.js'), 'utf8'), { format: 'cjs' }).code;
+        const code = transformSync(fs.readFileSync(path.join(__dirname, '../src/utils', path.basename(name) + '.js'), 'utf8'), { format: 'cjs' }).code;
         vm.runInNewContext(code, { module: sessionModule, exports: sessionModule.exports, localStorage });
         return sessionModule.exports;
       }
@@ -154,9 +154,12 @@ test('mapping refresh reuses included locations and saves cache after state upda
   const empty = () => ({ zones: [], tables: [], floors: [], blocks: [], mappings: [], products: [], locationCodes: [] });
   const initial = empty();
   let locationRequests = 0;
+  let stateRequests = 0;
+  const auth = { token: null, isSessionReady: false };
   const h = harness('mapping/store.jsx', {
-    './api': { api: {
-      getState: async () => initial,
+    './auth': { useAuth: () => auth },
+    './api': { getToken: () => auth.token, api: {
+      getState: async () => { stateRequests++; return initial; },
       getLocationCodes: async () => { locationRequests++; return []; },
       saveProduct: async (product) => ({ ...product, id: 'real-1' }),
     } },
@@ -166,6 +169,15 @@ test('mapping refresh reuses included locations and saves cache after state upda
   }, { bg_all_data_purged_flag_v3: 'true', 'store-mapping-db-v2': JSON.stringify(initial) });
   let store = h.render('StoreProvider').props.value;
   await store.refreshFromBackend();
+  assert.equal(stateRequests, 0, 'login screen must not request protected data');
+  auth.token = 'real-token';
+  store = h.render('StoreProvider').props.value;
+  await store.refreshFromBackend();
+  assert.equal(stateRequests, 0, 'restored token must be validated first');
+  auth.isSessionReady = true;
+  store = h.render('StoreProvider').props.value;
+  await store.refreshFromBackend();
+  assert.equal(stateRequests, 1, 'validated login enables mapping refresh');
   assert.equal(locationRequests, 0);
   store = h.render('StoreProvider').props.value;
   const before = h.storage.get('store-mapping-db-v2');
@@ -189,6 +201,51 @@ function textOf(tree) {
   if (tree && typeof tree === 'object') return textOf(tree.props?.children);
   return tree == null || typeof tree === 'boolean' ? '' : String(tree);
 }
+
+for (const allowedArea of ['STORE', 'STOCK_ROOM', 'WAREHOUSE']) test(`QR labels print only the area granted Modify: ${allowedArea}`, () => {
+  let printed = [];
+  const areas = ['STORE', 'STOCK_ROOM', 'WAREHOUSE'];
+  const feature = { STORE: 'labels_area_store', STOCK_ROOM: 'labels_area_stock_room', WAREHOUSE: 'labels_area_warehouse' };
+  const levels = Object.fromEntries(areas.map(a => [feature[a], a === allowedArea ? 'MODIFY' : 'READ']));
+  const blocks = areas.map(area => ({ id: area, code: area, area }));
+  const db = { blocks, products: [], mappings: [], floors: [], tables: [], zones: [] };
+  const h = harness('pages/QrLabelsPage.jsx', {
+    'qrcode.react': { QRCodeSVG: 'QRCode' },
+    '../components/AdvanceFilterBar': { default: 'FilterBar' },
+    '../components/ui': Object.fromEntries(['EmptyState', 'PageHeader', 'StatCard', 'StatGrid'].map(name => [name, name])),
+    '../mapping/db': { blocksOfArea: (_, area) => blocks.filter(b => b.area === area), blockCode: (_, b) => b.code, blockArea: (_, b) => b.area },
+    '../mapping/i18n': { useLang: () => ({ t: key => key, pick: value => value }) },
+    '../mapping/store': { useStore: () => ({ db }) },
+    '../mapping/roles': { useRoles: () => ({ isRoleAdmin: () => false, getRolePermission: (_, m, f) => levels[f] ?? 'MODIFY' }) },
+    '../mapping/auth': { useAuth: () => ({ user: { role: 'CUSTOM_LABEL_ROLE' } }) },
+    '../utils/barcodeGenerator': { Barcode: 'Barcode' },
+    '../utils/planogramData': { extractPlanogramFacets: () => ({}), parseLocationCode: () => ({ isValid: true }) },
+  }, {}, { open: () => ({ document: { write: html => printed.push(html), close() {} } }) });
+  const printButtons = tree => nodes(nodes(tree, n => n.type === 'PageHeader')[0].props.actions, n => n.type === 'button');
+  let tree = h.render();
+  for (const area of areas) {
+    nodes(tree, n => n.type === 'button' && textOf(n).includes(`area.${area}`))[0].props.onClick();
+    tree = h.render();
+    assert.equal(printButtons(tree).length, area === allowedArea ? 1 : 0);
+  }
+  nodes(tree, n => n.type === 'button' && textOf(n).includes(`area.${allowedArea}`))[0].props.onClick();
+  tree = h.render();
+  nodes(tree, n => n.props.ref)[0].props.ref.current = { children: blocks.map(b => ({
+    dataset: { labelId: b.id }, cloneNode: () => ({ querySelectorAll: () => [], style: {}, outerHTML: `<div data-label-id="${b.id}"></div>` }),
+  })) };
+  const print = printButtons(tree)[0].props.onClick;
+  print();
+  assert.equal(printed.length, 1);
+  assert.ok(printed[0].includes(`data-label-id="${allowedArea}"`));
+  for (const area of areas.filter(a => a !== allowedArea)) assert.ok(!printed[0].includes(`data-label-id="${area}"`));
+  levels[feature[allowedArea]] = 'READ';
+  print(); // Even a previously rendered print handler must recheck the area permission.
+  assert.equal(printed.length, 1);
+  for (const key of Object.values(feature)) levels[key] = 'NO_ACCESS';
+  tree = h.render();
+  assert.equal(nodes(tree, n => n.props['data-label-id']).length, 0);
+  assert.equal(printButtons(tree).length, 0);
+});
 
 test('QR label rendering, selection, and paginated print output agree', () => {
   let printed = '';

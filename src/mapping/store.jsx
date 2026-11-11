@@ -1,6 +1,9 @@
+import { saveMappingCache } from '../utils/mappingCache';
+import { mainStoreCode } from '../utils/mainStoreCode';
 import { locationArea } from '../utils/locationArea';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from './api';
+import { api, getToken } from './api';
+import { useAuth } from './auth';
 import { emptyDB, seedDB } from './db';
 import { toLocationArray } from '../utils/planogramData';
 
@@ -64,8 +67,7 @@ export const purgeAllOperationalData = () => {
     }
 
     keysToRemove.forEach((k) => localStorage.removeItem(k));
-    localStorage.setItem(KEY, JSON.stringify(emptyDB()));
-    localStorage.setItem('store_mapping_db', JSON.stringify(emptyDB()));
+    saveMappingCache(emptyDB());
     localStorage.setItem('refill_history', JSON.stringify([]));
     localStorage.setItem('bg_all_data_purged_flag_v3', 'true');
   } catch (e) {
@@ -296,7 +298,8 @@ export function reconcileLocationCodesWithPlanogram(state) {
     }
 
     // 3. Ensure Floor / Level
-    let bayCode = (area === 'STOCK_ROOM'
+    const workbookCode = area === 'STORE' ? mainStoreCode(cleanCode, loc) : null;
+    let bayCode = workbookCode?.bayCode || (area === 'STOCK_ROOM'
       ? (loc.bay || loc.block || loc.shelf || '')
       : (loc.shelf || loc.bay || loc.block || '')
     ).trim().toUpperCase();
@@ -447,8 +450,7 @@ const loadInitial = () => {
       const parsed = JSON.parse(raw);
       if (isDB(parsed)) {
         const sanitized = sanitizeDbState(parsed);
-        localStorage.setItem(KEY, JSON.stringify(sanitized));
-        localStorage.setItem('store_mapping_db', JSON.stringify(sanitized));
+        saveMappingCache(sanitized);
         return sanitized;
       }
     }
@@ -573,18 +575,26 @@ async function syncChangesToBackend(prev, next) {
 const Ctx = createContext(null);
 
 export function StoreProvider({ children }) {
+  const { token, isSessionReady } = useAuth();
   const [db, setDb] = useState(loadInitial);
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [backendLastSync, setBackendLastSync] = useState(null);
 
   // Sync state from backend on mount or when requested
   const refreshFromBackend = useCallback(async () => {
+    if (!isSessionReady || !token || token === 'offline-demo-token' || getToken() !== token) {
+      setIsBackendConnected(false);
+      setBackendLastSync(null);
+      return;
+    }
     try {
       const remoteState = await api.getState();
+      if (getToken() !== token) return;
       // Current backends already include locations in the mapping snapshot.
       const remoteLocations = Array.isArray(remoteState?.locationCodes)
         ? remoteState.locationCodes
         : await api.getLocationCodes().catch(() => null);
+      if (getToken() !== token) return;
 
       if (remoteState && Array.isArray(remoteState.zones)) {
         setDb((prev) => {
@@ -619,10 +629,11 @@ export function StoreProvider({ children }) {
         setIsBackendConnected(true);
       }
     } catch (e) {
+      if (getToken() !== token) return;
       // Backend unavailable or starting - keep local storage
       setIsBackendConnected(false);
     }
-  }, []);
+  }, [token, isSessionReady]);
 
   useEffect(() => {
     refreshFromBackend();
@@ -666,9 +677,7 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     try {
-      const serialized = JSON.stringify(db);
-      localStorage.setItem(KEY, serialized);
-      localStorage.setItem('store_mapping_db', serialized);
+      saveMappingCache(db);
     } catch (err) {
       console.warn('Could not persist mapping cache:', err);
     }
@@ -1301,8 +1310,7 @@ export function StoreProvider({ children }) {
 
       setDb(newDb);
       try {
-        localStorage.setItem(KEY, JSON.stringify(newDb));
-        localStorage.setItem('store_mapping_db', JSON.stringify(newDb));
+        saveMappingCache(newDb);
       } catch (err) {
         console.warn('Error saving filtered db to localStorage:', err);
       }
@@ -1401,8 +1409,7 @@ export function StoreProvider({ children }) {
         }
       }
       setDb(mergedDb);
-      localStorage.setItem(KEY, JSON.stringify(mergedDb));
-      localStorage.setItem('store_mapping_db', JSON.stringify(mergedDb));
+      saveMappingCache(mergedDb);
       try {
         if (isBackendConnected) {
           await api.importState(mergedDb);

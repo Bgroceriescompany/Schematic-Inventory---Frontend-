@@ -37,6 +37,7 @@ function harness(stockFails = false) {
       receivingAPI: { getStagingInventory: async () => ({ data: [] }) },
     },
     './ProductsQuantitiesSection': {}, './stockStore': {}, './stockUI': { ConfirmModal: 'ConfirmModal' },
+    '../../components/ProductStockLocationsModal': { default: 'ProductStockLocationsModal' },
     '../../../components/PageLoader': { PageLoader: 'PageLoader' },
     '../../../utils/excelExport': { exportStyledExcel: data => { exported = data; } },
     '../../../components/CameraBarcodeScannerModal': { CameraBarcodeScannerModal: 'Scanner' },

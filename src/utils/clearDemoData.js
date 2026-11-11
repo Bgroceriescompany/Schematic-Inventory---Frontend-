@@ -1,3 +1,4 @@
+import { requestDeleteConfirmation } from './confirmDelete';
 /**
  * Clear All Demo Data Utility
  * Removes all products, location codes, categories, brands, units, and other demo data
@@ -466,8 +467,7 @@ export async function clearAllDemoData(options = {}) {
  * Quick function to clear everything
  */
 export async function clearEverything() {
-  const confirmed = window.confirm(
-    '⚠️ WARNING: This will delete ALL data including:\n\n' +
+  const confirmed = (await requestDeleteConfirmation('⚠️ WARNING: This will delete ALL data including:\n\n' +
     '• All Products\n' +
     '• All Categories\n' +
     '• All Product Groups\n' +
@@ -478,8 +478,7 @@ export async function clearEverything() {
     '• All Serial Numbers\n' +
     '• All LocalStorage Data\n\n' +
     'This action CANNOT be undone!\n\n' +
-    'Are you sure you want to continue?'
-  )
+    'Are you sure you want to continue?'))
 
   if (!confirmed) {
     console.log('❌ Data clearing cancelled by user')

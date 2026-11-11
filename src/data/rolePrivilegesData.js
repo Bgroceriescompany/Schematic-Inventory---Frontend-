@@ -17,6 +17,8 @@
  * - MODIFY: Full control / Create / Edit / Delete / Execute
  */
 
+import { TRANSFER_ROUTES } from '../utils/stockLocationAccess';
+
 export const PERMISSION_LEVELS = {
   NO_ACCESS: 'NO_ACCESS', // No Read
   READ: 'READ',           // View Only
@@ -259,6 +261,14 @@ export const STORE_MODULES = [
         icon: '⚖️',
         description: 'Configure weighted item PLUs, tare weights, and barcode scales.',
       },
+      ...TRANSFER_ROUTES.map(route => ({
+        id: route.id, name: `Transfer — ${route.name}`, khName: `Transfer — ${route.name}`, icon: '⇄',
+        description: 'Modify allows this transfer route. View Only and No Read block transfers, including for administrators.',
+      })),
+      ...[['receiving', 'Receive Stage'], ['store', 'Main Store'], ['stock_room', 'Stock Room'], ['warehouse', 'Warehouse']].map(([area, name]) => ({
+        id: `stock_deduct_${area}`, name: `Deduct — ${name}`, khName: `Deduct — ${name}`, icon: '📤',
+        description: `Allow deductions at ${name}. Modify is required; server role location limits still apply.`,
+      })),
       {
         id: 'stock_refill_mgmt',
         name: 'Refill & Replenishment Hub',
@@ -434,6 +444,14 @@ export const STORE_MODULES = [
     icon: '🏷️',
     description: 'High-density barcode and QR code generator for shelf rails, gondolas and pallets',
     features: [
+      ...[
+        ['store', 'Main Store', 'ហាងសំខាន់'],
+        ['stock_room', 'Stock Room', 'ឃ្លាំងស្តុក'],
+        ['warehouse', 'Warehouse', 'ឃ្លាំង'],
+      ].map(([key, name, khName]) => ({
+        id: `labels_area_${key}`, name: `${name} Labels`, khName: `ស្លាក ${khName}`, icon: '🖨️',
+        description: `No Read: hide ${name} labels. View Only: preview. Modify: print labels for ${name} locations only.`,
+      })),
       {
         id: 'labels_view',
         name: 'View QR & Barcode Labels',
@@ -453,7 +471,7 @@ export const STORE_MODULES = [
         name: 'Print QR & Barcode Labels',
         khName: 'បោះពុម្ពស្លាក QR & Barcode',
         icon: '🖨️',
-        description: 'Trigger direct printing to local desktop printers or network thermal labelers.',
+        description: 'General product-label printing. Location label printing requires Modify on the corresponding area above.',
       },
       {
         id: 'labels_batch',
@@ -599,6 +617,8 @@ export const createDefaultPermissions = (preset = 'NO_ACCESS') => {
       modLevel = PERMISSION_LEVELS.MODIFY;
     } else if (preset === 'PURCHASE_SUPERVISOR') {
       modLevel = ['dashboard', 'stock', 'audit', 'store_locations', 'stockroom_locations', 'warehouse_locations'].includes(mod.id) ? PERMISSION_LEVELS.READ : PERMISSION_LEVELS.NO_ACCESS;
+    } else if (preset === 'WAREHOUSE_OPERATIONS') {
+      modLevel = mod.id === 'warehouse_locations' ? PERMISSION_LEVELS.MODIFY : PERMISSION_LEVELS.NO_ACCESS;
     } else if (preset === 'WAREHOUSE_ONLY') {
       modLevel = mod.id === 'warehouse_locations' ? PERMISSION_LEVELS.MODIFY : PERMISSION_LEVELS.NO_ACCESS;
     } else if (preset === 'AUDITOR' || preset === 'VIEW_ONLY') {
@@ -621,6 +641,9 @@ export const createDefaultPermissions = (preset = 'NO_ACCESS') => {
 
     mod.features.forEach((feat) => {
       let featLevel = modLevel;
+      if (preset === 'WAREHOUSE_OPERATIONS' && feat.id === 'stock_adjustment') featLevel = PERMISSION_LEVELS.MODIFY;
+      if (preset === 'WAREHOUSE_OPERATIONS' && feat.id === 'stock_refill_mgmt') featLevel = PERMISSION_LEVELS.MODIFY;
+      if (preset === 'WAREHOUSE_OPERATIONS' && feat.id.endsWith('_link')) featLevel = PERMISSION_LEVELS.NO_ACCESS;
       if (preset === 'WAREHOUSE_ONLY' && feat.id.endsWith('_link')) featLevel = PERMISSION_LEVELS.NO_ACCESS;
       if (preset === 'SHELF_STAFF') {
         if (
@@ -640,6 +663,15 @@ export const createDefaultPermissions = (preset = 'NO_ACCESS') => {
         if (feat.id === 'dashboard_quick_refill') {
           featLevel = PERMISSION_LEVELS.MODIFY;
         }
+      }
+      if (feat.id.startsWith('stock_deduct_')) {
+        const area = feat.id.slice('stock_deduct_'.length);
+        const allowed = preset === 'ADMIN' || (preset === 'WAREHOUSE_OPERATIONS' && ['warehouse', 'receiving'].includes(area)) || (preset === 'OPERATIONS' && ['store', 'stock_room', 'receiving'].includes(area)) || (preset === 'SHELF_STAFF' && ['store', 'stock_room'].includes(area));
+        featLevel = allowed ? PERMISSION_LEVELS.MODIFY : PERMISSION_LEVELS.NO_ACCESS;
+      }
+      if (feat.id.startsWith('stock_transfer_')) {
+        const allowed = preset === 'ADMIN' || (preset === 'WAREHOUSE_OPERATIONS' && ['stock_transfer_receiving_warehouse', 'stock_transfer_warehouse_stock_room'].includes(feat.id)) || (preset === 'OPERATIONS' && ['stock_transfer_warehouse_stock_room', 'stock_transfer_stock_room_store'].includes(feat.id)) || (preset === 'SHELF_STAFF' && feat.id === 'stock_transfer_stock_room_store');
+        featLevel = allowed ? PERMISSION_LEVELS.MODIFY : PERMISSION_LEVELS.NO_ACCESS;
       }
       features[feat.id] = featLevel;
     });

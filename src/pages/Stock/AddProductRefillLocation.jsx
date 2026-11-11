@@ -1,12 +1,17 @@
+import ProductBrowser from './ProductBrowser';
+import { deductionStockAt, deductionSourceOptions, withDeductionBalance } from '../../utils/deductionSelection';
+import { requestDeleteConfirmation } from '../../utils/confirmDelete';
 import { saveLinkedLocation } from '../../services/locationAssignment';
 import { useLocationStock } from '../../hooks/useLocationStock';
 import { executeLocationDeduction } from '../../services/locationDeduction';
+import { useRoles } from '../../mapping/roles';
+import { canDeductStockLocation, deductionArea } from '../../utils/stockLocationAccess';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../mapping/auth';
 import { useStore } from '../../mapping/store';
 import { adminLocationCodeAPI, adminProductAPI, adminCategoryAPI, stockAPI, refillAPI } from '../../api/api';
 import { api } from '../../mapping/api';
@@ -20,6 +25,7 @@ import {
 import { CameraBarcodeScannerModal } from '../../components/CameraBarcodeScannerModal';
 import ProductSearchModal from './ProductSearchModal';
 import TransferLocationSection from './TransferLocationSection';
+import DeductLocationSection from './DeductLocationSection';
 
 // 3D Asset Icons
 import locationIcon from '../../assets/icon/3dicons-location-dynamic-color.png';
@@ -63,6 +69,8 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   const { lang } = useLanguage();
   const { isDark } = useTheme();
   const { user } = useAuth();
+  const { getRolePermission } = useRoles();
+  const canDeduct = useCallback(location => canDeductStockLocation(user, location, (module, feature) => getRolePermission(user?.role, module, feature)), [user, getRolePermission]);
   const { db, assignProductToBlock, saveProductEntity, setActiveTab, viewLocationProducts } = useStore();
   const isKh = lang === 'kh' || lang === 'km';
 
@@ -87,7 +95,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [locAreaFilter, setLocAreaFilter] = useState(() => {
     const fromArea = (routeLocation.state?.area || sessionStorage.getItem('stock_target_area') || '').toUpperCase();
-    if (fromArea === 'STORE' || fromArea === 'STOCK_ROOM' || fromArea === 'WAREHOUSE') return fromArea;
+    if (fromArea === 'RECEIVING' || fromArea === 'STORE' || fromArea === 'STOCK_ROOM' || fromArea === 'WAREHOUSE') return fromArea;
     return 'ALL';
   }); // 'ALL' | 'STORE' | 'STOCK_ROOM' | 'WAREHOUSE'
   const [locOccupancyFilter, setLocOccupancyFilter] = useState('ALL'); // 'ALL' | 'EMPTY' | 'OCCUPIED'
@@ -114,7 +122,9 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
     });
     setSelectedProduct((cur) => cur || p);
   };
-  const removeProductFromAssignList = (p) => {
+  const removeProductFromAssignList = async (p) => {
+    if (!(await requestDeleteConfirmation("Remove this product from the assignment list?"))) return;
+
     const remaining = assignProductsList.filter((x) => productKey(x) !== productKey(p));
     setSelectedProducts(remaining);
     setSelectedProduct(remaining[0] || null);
@@ -174,8 +184,15 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   const deductionProducts = useMemo(() => selectedLocation ? stockedProductsAt(selectedLocation.code || selectedLocation.fullCode) : [], [selectedLocation, stockedProductsAt]);
   useEffect(() => {
     if (workflowMode !== 'DEDUCT') return;
-    setSelectedProduct(current => deductionProducts.find(product => String(product.id) === String(current?.id)) || deductionProducts[0] || null);
-  }, [workflowMode, deductionProducts]);
+    setSelectedProduct(current => withDeductionBalance(current, deductionStockRows, selectedLocation));
+  }, [workflowMode, deductionStockRows, selectedLocation]);
+  const handleDeductionProduct = product => {
+    const source = selectedLocation && canDeduct(selectedLocation) && deductionStockAt(deductionStockRows, selectedLocation, product.id) > 0 ? selectedLocation : null;
+    setSelectedLocation(source);
+    setSelectedProduct(withDeductionBalance(product, deductionStockRows, source));
+    setDeductQty(1); setLocAreaFilter('ALL'); setLocOccupancyFilter('ALL'); setLocSearchText('');
+    setIsDeductConfirmModalOpen(false);
+  };
   const [isDeductConfirmModalOpen, setIsDeductConfirmModalOpen] = useState(false);
 
   // Activity & Notification state
@@ -325,6 +342,15 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   // When location is selected, auto-populate currently placed product and linked info
   const handleSelectLocation = useCallback(
     (loc) => {
+      if (workflowMode === 'DEDUCT') {
+        if (!selectedProduct) { if (canDeduct(loc)) setSelectedLocation(loc); return; }
+        if (deductionStockLoading || deductionStockError) { alert('Wait for current location stock, or retry loading it.'); return; }
+        if (!canDeduct(loc) || deductionStockAt(deductionStockRows, loc, selectedProduct.id) <= 0) { alert('This product has no available stock at this permitted source location.'); return; }
+        setSelectedLocation(loc); setIsLocDropdownOpen(false); setLocSearchText(''); setDeductQty(1);
+        setSelectedProduct(current => withDeductionBalance(current, deductionStockRows, loc));
+        setIsDeductConfirmModalOpen(false);
+        return;
+      }
       setSelectedLocation(loc);
       setIsLocDropdownOpen(false);
       setLocSearchText('');
@@ -379,7 +405,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         setSelectedLinkedStockRoomCode(linkedSR[0] || '');
       }
     },
-    [products, db]
+    [products, db, workflowMode, selectedProduct, deductionStockRows, deductionStockLoading, deductionStockError, canDeduct]
   );
 
   const consumedNavigation = useRef(null);
@@ -502,7 +528,8 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
           (p.code || p.sku || '').toUpperCase() === clean
       );
       if (matchProd) {
-        setSelectedProduct(matchProd);
+        if (workflowMode === 'DEDUCT') handleDeductionProduct(matchProd);
+        else setSelectedProduct(matchProd);
         setProductMode('EXISTING');
         return;
       }
@@ -511,7 +538,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       setLocSearchText(scannedText);
       setIsLocDropdownOpen(true);
     },
-    [locations, products, handleSelectLocation]
+    [locations, products, handleSelectLocation, workflowMode, handleDeductionProduct]
   );
 
   // Quick Photo upload handler - only allows uploading once; cannot edit/replace
@@ -530,14 +557,17 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
   // Filtered location codes list for search/dropdown
   const filteredLocations = useMemo(() => {
     const q = locSearchText.trim().toLowerCase();
-    return locations.filter((loc) => {
+    const candidates = workflowMode === 'DEDUCT' ? (deductionStockLoading || deductionStockError ? [] : deductionSourceOptions(locations, deductionStockRows, selectedProduct?.id, canDeduct)) : locations;
+    return candidates.filter((loc) => {
+      if (workflowMode === 'DEDUCT' && !canDeduct(loc)) return false;
       const code = (loc.code || loc.fullCode || '').toLowerCase();
-      const area = (loc.area || 'STORE').toUpperCase();
+      const area = deductionArea(loc);
       const zone = (loc.zone || loc.zoneName || '').toLowerCase();
       const aisle = (loc.aisle || loc.round || '').toLowerCase();
       const barcode = (loc.barcode || '').toLowerCase();
 
       // Area filter ('ALL' | 'STORE' | 'STOCK_ROOM' | 'WAREHOUSE')
+      if (locAreaFilter === 'RECEIVING' && area !== 'RECEIVING') return false;
       if (locAreaFilter === 'STORE' && area !== 'STORE') return false;
       if (locAreaFilter === 'STOCK_ROOM' && area !== 'STOCK_ROOM') return false;
       if (locAreaFilter === 'WAREHOUSE' && area !== 'WAREHOUSE') return false;
@@ -560,7 +590,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       }
       return true;
     });
-  }, [locations, locSearchText, locAreaFilter, locOccupancyFilter, deductionStockRows]);
+  }, [locations, locSearchText, locAreaFilter, locOccupancyFilter, deductionStockRows, workflowMode, user, canDeduct, selectedProduct?.id, deductionStockLoading, deductionStockError]);
 
   // Filtered products list for product selector
   const filteredProducts = useMemo(() => {
@@ -997,6 +1027,10 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
 
   // ACTION: TRIGGER DEDUCT CONFIRMATION MODAL POPUP
   const handleOpenDeductConfirm = () => {
+    if (!canDeduct(selectedLocation)) {
+      alert('Your role cannot deduct stock at this location. Stock Controller: Receive Stage / Main Store / Stock Room. Warehouse: Warehouse / Receive Stage. Check Role Management deduction permissions.');
+      return;
+    }
     if (!selectedLocation) {
       alert(isKh ? 'សូមជ្រើសរើសកូដទីតាំងជាមុនសិន!' : 'Please select a location code first!');
       return;
@@ -1024,6 +1058,10 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
 
   // ACTION: EXECUTE DEDUCTION & ISSUE UPON MODAL CONFIRMATION
   const executeConfirmDeduct = async () => {
+    if (!canDeduct(selectedLocation)) {
+      alert('Your role cannot deduct stock at this location.');
+      return;
+    }
     if (deductionSubmittingRef.current || isSubmitting || !selectedLocation || !selectedProduct) return;
 
     const parsedQty = parseInt(deductQty, 10) || 0;
@@ -1157,6 +1195,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
       // 6. Set success banner
       setActionSuccess({
         type: 'DEDUCT',
+        movementId,
         locationCode: locCode,
         area: locArea,
         productName: selectedProduct.name || prodSku,
@@ -1585,20 +1624,20 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
 
         <button
           type="button"
-          onClick={() => setWorkflowMode('DEDUCT')}
-          className={`apr-mode-btn ${workflowMode === 'DEDUCT' ? 'active-deduct' : ''}`}
-        >
-          <span className="text-base">📤</span>
-          <span>{isKh ? '២. កាត់ស្តុក / បញ្ចេញ (Deduct)' : '2. Deduct / Issue (-)'}</span>
-        </button>
-
-        <button
-          type="button"
           onClick={() => setWorkflowMode('TRANSFER')}
           className={`apr-mode-btn ${workflowMode === 'TRANSFER' ? 'active-transfer' : ''}`}
         >
           <span className="text-base">🔁</span>
           <span>{isKh ? '១. ផ្ទេរស្តុក (Transfer ⇄)' : '1. Transfer Stock (⇄)'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setWorkflowMode('DEDUCT')}
+          className={`apr-mode-btn ${workflowMode === 'DEDUCT' ? 'active-deduct' : ''}`}
+        >
+          <span className="text-base">📤</span>
+          <span>{isKh ? '២. កាត់ស្តុក / បញ្ចេញ (Deduct)' : '2. Deduct / Issue (-)'}</span>
         </button>
 
         
@@ -1735,563 +1774,7 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
         </div>
       )}
 
-      {/* 3. STEP 1: SMART LOCATION SCANNER & FINDER (Only if in REFILL, DEDUCT, or ADD_PRODUCT mode) */}
-      {workflowMode === 'DEDUCT' && (
-        <section
-          className={`rounded-2xl border p-4 sm:p-5 apr-card ${
-            isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white shadow-xs'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-3.5 flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <span className="apr-step-badge bg-primary/20 text-primary">📍</span>
-              <div>
-                <h2 className={`text-sm sm:text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {isKh ? 'ជ្រើសរើស ឬស្កែនកូដទីតាំង' : 'Select or Scan Location Slot'}
-                </h2>
-                <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {isKh
-                    ? 'ស្កែនបារកូដធ្នើ ឬវាយបញ្ចូលកូដទីតាំងដើម្បីបង្ហាញព័ត៌មាន និងផលិតផល'
-                    : 'Scan physical barcode or search slot code to inspect placed items and supply routes.'}
-                </p>
-              </div>
-            </div>
-
-            {/* Area & Occupancy Quick Filter Pills */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <div className={`flex items-center gap-1 p-1 rounded-xl border text-xs ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-100 border-slate-200'}`}>
-                <button
-                  type="button"
-                  onClick={() => setLocAreaFilter('ALL')}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'ALL' ? 'bg-primary text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocAreaFilter('STORE')}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'STORE' ? 'bg-primary text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  🏬 Store
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocAreaFilter('STOCK_ROOM')}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'STOCK_ROOM' ? 'bg-primary text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  📦 Stock Room
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocAreaFilter('WAREHOUSE')}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${
-                    locAreaFilter === 'WAREHOUSE' ? 'bg-amber-500 text-white shadow-sm' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  🏭 Warehouse
-                </button>
-              </div>
-
-              <div className={`flex items-center gap-1 p-1 rounded-xl border text-xs ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-100 border-slate-200'}`}>
-                <button
-                  type="button"
-                  onClick={() => setLocOccupancyFilter(locOccupancyFilter === 'OCCUPIED' ? 'ALL' : 'OCCUPIED')}
-                  className={`px-2 py-1 rounded-lg font-bold text-[11px] transition ${
-                    locOccupancyFilter === 'OCCUPIED' ? 'bg-sky-500 text-white' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  🟢 Placed
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocOccupancyFilter(locOccupancyFilter === 'EMPTY' ? 'ALL' : 'EMPTY')}
-                  className={`px-2 py-1 rounded-lg font-bold text-[11px] transition ${
-                    locOccupancyFilter === 'EMPTY' ? 'bg-amber-500 text-white' : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  ⚪ Empty
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Location Search Bar & Camera Barcode Scanner trigger */}
-          <div className="relative mb-3">
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></span>
-                <input
-                  type="text"
-                  value={locSearchText}
-                  onFocus={() => setIsLocDropdownOpen(true)}
-                  onChange={(e) => {
-                    setLocSearchText(e.target.value);
-                    setIsLocDropdownOpen(true);
-                  }}
-                  placeholder={
-                    isKh
-                      ? 'ស្កែន ឬវាយបញ្ចូលកូដទីតាំង (ឧ: BG01-GRC..., SR-A-01-01-01, WH-A-R1-L1-S1)...'
-                      : 'Search location code, zone, rack, bay, shelf (e.g. BG01-GRC..., SR-A-01-01-01, WH-A-R1-L1-S1)...'
-                  }
-                  className={`w-full rounded-xl border pl-10 pr-9 py-2.5 text-sm font-mono transition focus:outline-none focus:ring-2 focus:ring-primary ${
-                    isDark
-                      ? 'bg-slate-950/80 border-slate-700/80 text-white placeholder-slate-500'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 shadow-xs'
-                  }`}
-                />
-                {locSearchText && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLocSearchText('');
-                      setIsLocDropdownOpen(false);
-                    }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-400 text-xs"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsScannerOpen(true)}
-                className={`px-3.5 py-2.5 rounded-xl border transition font-black text-xs flex items-center gap-1.5 shrink-0 shadow-sm ${
-                  isDark
-                    ? 'border-primary/40 bg-primary/15 text-primary hover:bg-primary hover:text-white'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white'
-                }`}
-                title="Scan Location Barcode using Device Camera"
-              >
-                📷 {isKh ? 'ស្កែនកូដ' : 'Scan Barcode'}
-              </button>
-            </div>
-
-            {/* Autocomplete Dropdown */}
-            {isLocDropdownOpen && (
-              <div
-                className={`absolute z-30 left-0 right-0 mt-2 max-h-72 overflow-y-auto rounded-2xl border shadow-2xl p-1.5 apr-scrollbar ${
-                  isDark ? 'bg-slate-900/98 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                }`}
-              >
-                <div className={`px-3 py-1.5 text-[11px] font-bold flex items-center justify-between border-b ${
-                  isDark ? 'text-slate-400 border-slate-700/60' : 'text-slate-500 border-slate-200'
-                }`}>
-                  <span>Matching Locations ({filteredLocations.length})</span>
-                  <button
-                    type="button"
-                    onClick={() => setIsLocDropdownOpen(false)}
-                    className="text-xs hover:text-rose-400"
-                  >
-                    ✕ Close
-                  </button>
-                </div>
-
-                {filteredLocations.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400">
-                    No location codes match your query. Try clearing filters or scanning a code.
-                  </div>
-                ) : (
-                  filteredLocations.map((loc) => {
-                    const code = loc.code || loc.fullCode;
-                    const areaUpper = (loc.area || '').toUpperCase();
-                    const isStock = areaUpper === 'STOCK_ROOM';
-                    const isWh = areaUpper === 'WAREHOUSE';
-                    const isOccupied = Boolean(loc.productId || loc.assignedProductSku);
-
-                    return (
-                      <div
-                        key={loc.id || code}
-                        onClick={() => handleSelectLocation(loc)}
-                        className={`p-2.5 rounded-xl cursor-pointer transition flex items-center justify-between gap-3 border-b last:border-0 ${
-                          isDark ? 'border-slate-800/40 hover:bg-slate-800/70' : 'border-slate-100 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="text-base shrink-0">{isWh ? '🏭' : isStock ? '📦' : '🏬'}</span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className={`font-mono font-bold text-sm ${isDark ? 'text-primary' : 'text-emerald-600'}`}>{code}</span>
-                              <span
-                                className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                                  isWh
-                                    ? (isDark ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-800 border border-amber-200')
-                                    : isStock
-                                    ? (isDark ? 'bg-purple-500/20 text-purple-300' : 'bg-purple-100 text-purple-800 border border-purple-200')
-                                    : (isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-200')
-                                }`}
-                              >
-                                {isWh ? 'Warehouse' : isStock ? 'Stock Room' : 'Store'}
-                              </span>
-                            </div>
-                            <div className={`text-[11px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                              {isWh || isStock ? (
-                                <>
-                                  {loc.zoneName || loc.zone || 'Zone'} • Rack {loc.aisle || loc.round || '—'} • Level {String(loc.shelf || loc.bay || loc.block || 'R1').replace(/^G(\d+)/i, 'R$1').replace(/^LVL-?(\d+)/i, 'R$1')} • Slot {loc.cell || loc.position || '—'}
-                                </>
-                              ) : (
-                                <>
-                                  {loc.zoneName || loc.zone || 'Zone'} • {loc.aisle || loc.round || 'Aisle'} • {loc.shelf || loc.cell || 'Shelf'}
-                                  {loc.categoryDesc && ` (${loc.categoryDesc})`}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          {isOccupied ? (
-                            <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                              isDark ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-50 text-sky-700 border border-sky-200'
-                            }`}>
-                              Occupied
-                            </span>
-                          ) : (
-                            <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                              isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600 border border-slate-200'
-                            }`}>
-                              Empty
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* ACTIVE SELECTED LOCATION CARD */}
-          {selectedLocation ? (
-            <div
-              className={`apr-insight-card border transition apr-fade-in ${
-                isSelectedWarehouse
-                  ? (isDark ? 'border-amber-500/40 bg-amber-500/5' : 'border-amber-200 bg-amber-50/70 shadow-xs')
-                  : isSelectedStockRoom
-                  ? (isDark ? 'border-purple-500/40 bg-purple-500/5 apr-glow-purple' : 'border-purple-200 bg-purple-50/70 shadow-xs')
-                  : (isDark ? 'border-primary/40 bg-primary/5 apr-glow-green' : 'border-emerald-200 bg-emerald-50/50 shadow-xs')
-              }`}
-            >
-              <div className={`flex items-start justify-between gap-3 flex-wrap pb-3 border-b ${
-                isDark ? 'border-slate-700/40' : 'border-slate-200/80'
-              }`}>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xl">{isSelectedWarehouse ? '🏭' : isSelectedStockRoom ? '📦' : '🏬'}</span>
-                    <span className={`font-mono text-base sm:text-lg font-black tracking-wide px-2.5 py-0.5 rounded-lg border ${
-                      isDark ? 'text-white bg-black/50 border-white/10' : 'text-slate-900 bg-white border-slate-300 shadow-xs'
-                    }`}>
-                      {selectedLocation.code || selectedLocation.fullCode}
-                    </span>
-                    <span
-                      className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                        isSelectedWarehouse
-                          ? (isDark ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-amber-100 text-amber-800 border border-amber-200')
-                          : isSelectedStockRoom
-                          ? (isDark ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'bg-purple-100 text-purple-800 border border-purple-200')
-                          : (isDark ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-100 text-emerald-800 border border-emerald-200')
-                      }`}
-                    >
-                      {isSelectedWarehouse ? 'Warehouse Bulk Storage Rack' : isSelectedStockRoom ? 'Stock Room Reserve Rack' : 'Main Store Sales Shelf'}
-                    </span>
-                  </div>
-
-                  {isSelectedWarehouse || isSelectedStockRoom ? (
-                    <div className={`text-xs flex items-center gap-2 flex-wrap ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                      <span><strong>Zone:</strong> {selectedLocation.zoneName || selectedLocation.zone || '—'}</span>
-                      <span>•</span>
-                      <span><strong>Rack:</strong> {selectedLocation.aisle || selectedLocation.round || '—'}</span>
-                      <span>•</span>
-                      <span><strong>Level:</strong> <span className={`font-mono font-bold ${isSelectedWarehouse ? (isDark ? 'text-amber-300' : 'text-amber-700') : (isDark ? 'text-purple-300' : 'text-purple-700')}`}>{String(selectedLocation.shelf || selectedLocation.bay || selectedLocation.block || 'R1').replace(/^G(\d+)/i, 'R$1').replace(/^LVL-?(\d+)/i, 'R$1')}</span></span>
-                      <span>•</span>
-                      <span><strong>Slot/Bin:</strong> {selectedLocation.cell || selectedLocation.position || '—'}</span>
-                    </div>
-                  ) : (
-                    <div className={`text-xs flex items-center gap-2 flex-wrap ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                      <span><strong>Zone:</strong> {selectedLocation.zoneName || selectedLocation.zone || '—'}</span>
-                      <span>•</span>
-                      <span><strong>Aisle:</strong> {selectedLocation.aisle || selectedLocation.round || '—'}</span>
-                      <span>•</span>
-                      <span><strong>Bay:</strong> {selectedLocation.bay || selectedLocation.block || '—'}</span>
-                      <span>•</span>
-                      <span><strong>Shelf:</strong> {selectedLocation.shelf || selectedLocation.cell || '—'}</span>
-                      <span>•</span>
-                      <span><strong>Pos:</strong> {selectedLocation.position || 'P01'}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLocation(null)}
-                    className={`px-2.5 py-1 rounded-lg border text-xs transition ${
-                      isDark ? 'border-slate-700 text-slate-400 hover:text-rose-400' : 'border-slate-300 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-300 shadow-xs'
-                    }`}
-                  >
-                    ✕ Change Slot
-                  </button>
-                </div>
-              </div>
-
-              {/* Middle: Assigned Product & Linked Channel Details */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 my-3 pt-1">
-                {/* Box A: Assigned Product Insight */}
-                <div
-                  className={`p-3 rounded-xl border ${
-                    isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
-                  }`}
-                >
-                  <div className={`text-[11px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}>
-                    <span>🏷️ {isKh ? 'ផលិតផលលើទីតាំងនេះ' : 'Assigned Product'}</span>
-                    {selectedProduct ? (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}>
-                        🟢 Placed
-                      </span>
-                    ) : (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        ⚪ Empty Slot
-                      </span>
-                    )}
-                  </div>
-
-                  {selectedProduct ? (
-                    <div className="flex items-start gap-3">
-                      <img
-                        src={selectedProduct.imageUrl || PRESET_SAMPLE_IMAGES[0]}
-                        alt=""
-                        className={`w-12 h-12 rounded-xl object-cover shrink-0 border ${
-                          isDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-100 border-slate-200'
-                        }`}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h4 className={`font-bold text-xs sm:text-sm truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          {selectedProduct.name || selectedProduct.nameEn || selectedProduct.description}
-                        </h4>
-                        {selectedProduct.nameKh && (
-                          <div className={`text-[11px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{selectedProduct.nameKh}</div>
-                        )}
-                        <div className={`text-[11px] font-mono mt-1 flex items-center gap-2 flex-wrap ${
-                          isDark ? 'text-slate-300' : 'text-slate-600'
-                        }`}>
-                          <span>SKU: <strong>{selectedProduct.code || selectedProduct.sku}</strong></span>
-                          <span>Stock: <strong className={isDark ? 'text-emerald-400' : 'text-emerald-600'}>{selectedProduct.onHand || selectedProduct.stockQty || 0}</strong> {selectedProduct.uom || 'units'}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-xs text-slate-400 py-1.5 flex items-center justify-between flex-wrap gap-2">
-                      <span>No product is placed on this slot yet.</span>
-                      
-                    </div>
-                  )}
-                </div>
-
-                {/* Box B: Linked Reserve / Sales Shelf Channel */}
-                <div
-                  className={`p-3 rounded-xl border ${
-                    isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
-                  }`}
-                >
-                  <div className={`text-[11px] font-bold uppercase tracking-wider mb-2 flex items-center justify-between ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}>
-                    <span>
-                      {isSelectedWarehouse
-                        ? '📦 Linked Stock Room Rack'
-                        : isSelectedStockRoom
-                        ? '🏬 Linked Store Shelf'
-                        : '📦 Linked Reserve Rack'}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        linkedDetails.isLinked
-                          ? (isDark ? 'bg-purple-500/20 text-purple-300' : 'bg-purple-100 text-purple-800 border border-purple-200')
-                          : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600 border border-slate-200')
-                      }`}
-                    >
-                      {linkedDetails.isLinked ? '✓ Connected' : '⚪ Unlinked'}
-                    </span>
-                  </div>
-
-                  {isSelectedStockRoom ? (
-                    /* Stock Room viewing linked store sales shelves */
-                    linkedDetails.linkedCodes.length > 0 ? (
-                      <div className="space-y-1">
-                        <div className={`text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                          Supplies stock to customer sales shelf:
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {linkedDetails.linkedCodes.map((sc) => (
-                            <span
-                              key={sc}
-                              className={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border ${
-                                isDark ? 'bg-sky-500/20 text-sky-300 border-sky-500/30' : 'bg-sky-50 text-sky-800 border-sky-200'
-                              }`}
-                            >
-                              🏬 {sc}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className={`text-xs py-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        This stock room bin is not linked to a store shelf yet. Connect the locations in <strong>Location Codes</strong>.
-                      </div>
-                    )
-                  ) : isSelectedWarehouse ? (
-                    /* Warehouse viewing linked stock room reserve */
-                    linkedDetails.linkedCodes.length > 0 ? (
-                      <div className="space-y-1">
-                        <div className={`text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                          Feeds bulk inventory to stock room reserve rack:
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {linkedDetails.linkedCodes.map((src) => (
-                            <span
-                              key={src}
-                              className={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border ${
-                                isDark ? 'bg-purple-500/20 text-purple-300 border-purple-500/30' : 'bg-purple-50 text-purple-800 border-purple-200'
-                              }`}
-                            >
-                              📦 {src}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className={`text-xs py-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        This warehouse rack is not linked to a stock room bin yet. Connect the locations in <strong>Location Codes</strong>.
-                      </div>
-                    )
-                  ) : (
-                    /* Main Store viewing linked stock room reserve */
-                    linkedDetails.linkedCodes.length > 0 ? (
-                      <div className="space-y-1">
-                        <div className={`text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                          Pick replenishment stock from reserve rack:
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {linkedDetails.linkedCodes.map((src) => (
-                            <span
-                              key={src}
-                              className={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border ${
-                                isDark ? 'bg-purple-500/20 text-purple-300 border-purple-500/30' : 'bg-purple-50 text-purple-800 border-purple-200'
-                              }`}
-                            >
-                              📦 {src}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className={`text-xs py-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        No stock room reserve rack is linked to this shelf yet.
-                      </div>
-                    )
-                  )}
-                </div>
-              </div>
-
-              {/* Bottom Quick Action Switchers on Active Card */}
-              <div className={`flex items-center justify-between gap-2 pt-2.5 border-t flex-wrap ${
-                isDark ? 'border-slate-700/40' : 'border-slate-200/80'
-              }`}>
-                <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                  Target: <strong className={`font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>{selectedLocation.code || selectedLocation.fullCode}</strong>
-                </span>
-
-                <div className="flex items-center gap-2">
-                  
-
-                  <button
-                    type="button"
-                    onClick={() => setWorkflowMode('DEDUCT')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                      workflowMode === 'DEDUCT'
-                        ? 'bg-rose-600 text-white shadow-sm'
-                        : isDark
-                        ? 'bg-slate-800 text-slate-300 hover:text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-xs'
-                    }`}
-                  >
-                    📤 {isKh ? 'កាត់ស្តុក / បញ្ចេញ' : 'Deduct / Issue (-)'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setWorkflowMode('TRANSFER')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                      workflowMode === 'TRANSFER'
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : isDark
-                        ? 'bg-slate-800 text-slate-300 hover:text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-xs'
-                    }`}
-                  >
-                    🔁 {isKh ? 'ផ្ទេរស្តុក' : 'Transfer (⇄)'}
-                  </button>
-
-                  
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Empty state when no slot selected yet */
-            <div
-              className={`p-5 rounded-2xl border border-dashed text-center ${
-                isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'
-              }`}
-            >
-              <div className="text-xl mb-1">📍</div>
-              <div className="font-bold text-xs sm:text-sm">
-                {isKh ? 'មិនទាន់បានជ្រើសរើសកូដទីតាំងទេ' : 'No location slot selected yet'}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1 max-w-sm mx-auto">
-                Scan a shelf barcode or choose one of the quick suggestions below:
-              </div>
-
-              {/* Quick suggestions pills */}
-              {suggestedSlots.length > 0 && (
-                <div className="flex items-center justify-center gap-1.5 mt-3 flex-wrap">
-                  {suggestedSlots.map((loc) => {
-                    const code = loc.code || loc.fullCode;
-                    const areaUpper = (loc.area || '').toUpperCase();
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => handleSelectLocation(loc)}
-                        className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg border transition ${
-                          isDark
-                            ? 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-primary hover:text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-primary'
-                        }`}
-                      >
-                        {areaUpper === 'WAREHOUSE' ? '🏭 ' : areaUpper === 'STOCK_ROOM' ? '📦 ' : '🏬 '}
-                        {code}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-      )}
+      {workflowMode === 'DEDUCT' && <DeductLocationSection products={products} locations={locations} user={user} isDark={isDark} reasons={DEDUCT_REASONS} />}
 
       {/* 4. WORKFLOW SECTION BASED ON SELECTED MODE */}
       {false && workflowMode === 'REFILL' && (
@@ -2299,10 +1782,10 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
            MODE 1: REFILL WITH LOCATION CODE (FAST & TACTILE)
            ========================================================================= */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 apr-fade-in">
-          
+
           {/* LEFT: SUPPLY ROUTE & PRODUCT SNAPSHOT */}
           <div className="lg:col-span-6 space-y-4">
-            <div
+    <div
               className={`rounded-2xl border p-4 sm:p-5 apr-card ${
                 isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'
               }`}
@@ -2796,439 +2279,6 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                     )}
                   </button>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {workflowMode === 'DEDUCT' && (
-        /* =========================================================================
-           MODE: DEDUCT / ISSUE PRODUCTS FROM LOCATION CODE
-           ========================================================================= */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 apr-fade-in">
-          {/* LEFT: CURRENT LOCATION & PRODUCT TO DEDUCT */}
-          <div className="lg:col-span-6 space-y-4">
-            <div
-              className={`rounded-2xl border p-4 sm:p-5 apr-card ${
-                isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="apr-step-badge bg-rose-500/20 text-rose-400">
-                    📤
-                  </span>
-                  <div>
-                    <h2 className="text-sm sm:text-base font-black text-rose-400">
-                      {isKh ? 'ការកាត់ស្តុក / បញ្ចេញទំនិញពីទីតាំង' : 'Deduct & Issue Products'}
-                    </h2>
-                    <p className="text-[11px] text-slate-400">
-                      {isKh
-                        ? 'ដកហូតទំនិញចេញពីធ្នើ ឬកាត់បន្ថយស្តុកតាមកូដទីតាំងជាក់ស្តែង'
-                        : 'Issue stock out from this slot for sales, transfer, damage, or orders'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Quick Toggles */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setWorkflowMode('TRANSFER')}
-                    className="px-2.5 py-1 rounded-lg border border-blue-500/40 bg-blue-500/10 text-blue-400 text-xs font-bold hover:bg-blue-500/20 transition flex items-center gap-1"
-                  >
-                    <span>🔁</span>
-                    <span className="hidden sm:inline">{isKh ? 'ផ្ទេរស្តុក (⇄)' : 'Transfer (⇄)'}</span>
-                  </button>
-                  
-                </div>
-              </div>
-
-              {/* Deduction Route Flow graphic */}
-              <div className={`p-3 rounded-xl border mb-4 ${
-                isDark ? 'border-rose-500/30 bg-rose-500/10' : 'border-rose-200 bg-rose-50/70 shadow-xs'
-              }`}>
-                <div className={`text-[10px] font-bold uppercase tracking-wider mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Issue / Deduction Route
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <div className={`p-2 rounded-lg border flex items-center gap-1.5 ${
-                    isDark ? 'bg-slate-950/60 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-800 shadow-xs'
-                  }`}>
-                    <span>{isSelectedWarehouse ? '🏭' : isSelectedStockRoom ? '📦' : '📍'}</span>
-                    <span className="font-mono font-bold">
-                      {selectedLocation?.code || selectedLocation?.fullCode || 'Select Location'}
-                    </span>
-                  </div>
-                  <span className="text-rose-500 font-bold">──▶</span>
-                  <div className={`p-2 rounded-lg border flex items-center gap-1.5 ${
-                    isDark ? 'bg-rose-950/60 border-rose-500/40 text-rose-200' : 'bg-rose-100 border-rose-300 text-rose-900 shadow-xs'
-                  }`}>
-                    <span>📤</span>
-                    <span className="font-bold">
-                      {deductDestination || DEDUCT_REASONS.find((r) => r.id === deductReason)?.labelEn || 'Issued Out'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Active Product Placed on Slot */}
-              {deductionStockError && <p role="alert" className="text-rose-500">{deductionStockError}</p>}
-              <label className="field">
-                <span>Product stocked at this location</span>
-                <select aria-label="Product to deduct" value={selectedProduct?.id || ''} disabled={deductionStockLoading}
-                  onChange={event => setSelectedProduct(deductionProducts.find(product => String(product.id) === event.target.value) || null)}>
-                  <option value="">{deductionStockLoading ? 'Loading current stock…' : 'Select a stocked product'}</option>
-                  {deductionProducts.map(product => <option key={product.id} value={product.id}>
-                    {product.nameEn || product.name || product.sku} — {product.onHand} {product.uom || 'units'}
-                  </option>)}
-                </select>
-              </label>
-              {selectedProduct ? (
-                <div
-                  className={`p-4 rounded-xl border space-y-3 ${
-                    isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        src={selectedProduct.imageUrl || PRESET_SAMPLE_IMAGES[0]}
-                        alt=""
-                        className={`w-14 h-14 rounded-xl object-cover shrink-0 border ${
-                          isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'
-                        }`}
-                      />
-                      <div className="min-w-0">
-                        <div className={`font-bold text-sm truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          {selectedProduct.name || selectedProduct.nameEn || selectedProduct.description}
-                        </div>
-                        <div className={`text-xs font-mono mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                          SKU: {selectedProduct.code || selectedProduct.sku}
-                        </div>
-                        <div className="text-[10px] text-sky-500 font-bold mt-0.5">
-                          {selectedProduct.category || 'Grocery'} · UOM: {selectedProduct.uom || 'pcs'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <div className={`text-[10px] uppercase font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {isKh ? 'ស្តុកតាមទីតាំង' : 'Stock per Location'}
-                      </div>
-                      <div className={`text-xl font-black font-mono ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
-                        {productLocationStock.totalQty || selectedProduct.onHand || selectedProduct.stockQty || 0} {selectedProduct.uom || 'units'}
-                      </div>
-                      <div className="flex items-center gap-1 mt-0.5 justify-end text-[10px] font-semibold flex-wrap">
-                        <span className="rounded px-1.5 py-0.5 font-mono bg-emerald-500/15 text-emerald-500" title="Store Shelf">
-                          {isKh ? 'ធ្នើ' : 'Shelf'}: {productLocationStock.shelfQty}
-                        </span>
-                        <span className="rounded px-1.5 py-0.5 font-mono bg-sky-500/15 text-sky-500" title="Stock Room">
-                          {isKh ? 'ឃ្លាំង' : 'Room'}: {productLocationStock.stockRoomQty}
-                        </span>
-                        <span className="rounded px-1.5 py-0.5 font-mono bg-amber-500/15 text-amber-500" title="Warehouse">
-                          {isKh ? 'ឃ្លាំងធំ' : 'WH'}: {productLocationStock.warehouseQty}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        Min Alert: {selectedProduct.minAlert || 5} units
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Live Remaining Forecast Card */}
-                  <div className={`p-3 rounded-xl border flex items-center justify-between flex-wrap gap-2 text-xs font-mono ${
-                    isDark ? 'bg-black/40 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
-                  }`}>
-                    <div>
-                      <span className={`block text-[10px] font-sans font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>BEFORE</span>
-                      <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{selectedProduct.onHand || selectedProduct.stockQty || 0}</strong>
-                    </div>
-                    <span className="text-rose-500 font-bold font-sans">➔</span>
-                    <div>
-                      <span className="text-rose-500 block text-[10px] font-sans font-bold">DEDUCTING</span>
-                      <strong className="text-rose-500">-{deductQty}</strong>
-                    </div>
-                    <span className={`font-bold font-sans ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>➔</span>
-                    <div>
-                      <span className={`block text-[10px] font-sans font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>AFTER ISSUE</span>
-                      <strong className={
-                        (parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) - deductQty) <= 0
-                          ? 'text-rose-500 font-bold'
-                          : (parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) - deductQty) <= (selectedProduct.minAlert || 5)
-                          ? 'text-amber-500 font-bold'
-                          : (isDark ? 'text-emerald-400 font-bold' : 'text-emerald-600 font-bold')
-                      }>
-                        {Math.max(0, parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) - deductQty)} {selectedProduct.uom || 'units'}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className={`p-4 rounded-xl border border-dashed text-center text-xs ${
-                  isDark ? 'text-amber-400 bg-amber-500/5 border-amber-500/30' : 'text-amber-700 bg-amber-50 border-amber-300'
-                }`}>
-                  {deductionStockLoading ? 'Loading current location stock…' : 'No positive stock is recorded at this location.'}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* RIGHT: DEDUCTION QUANTITY & EXECUTION CONTROLLER */}
-          <div className="lg:col-span-6 space-y-4">
-            <div
-              className={`rounded-2xl border p-4 sm:p-5 apr-card ${
-                isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'
-              }`}
-            >
-              <div className="flex items-center gap-2 mb-3.5">
-                <span className="apr-step-badge bg-rose-500/20 text-rose-400">📋</span>
-                <div>
-                  <h2 className={`text-sm sm:text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {isKh ? 'កំណត់បរិមាណ និងមូលហេតុនៃការកាត់ស្តុក' : 'Deduction & Issue Parameters'}
-                  </h2>
-                  <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Specify quantity to issue, operational reason, and optional photo proof.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                {/* Quantity Stepper */}
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {isKh ? 'បរិមាណកាត់ចេញ / បញ្ចេញ (Units to Deduct) *' : 'Units to Deduct / Issue *'}
-                  </label>
-                  
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDeductQty((q) => Math.max(1, q - 1))}
-                      className={`w-11 h-11 rounded-xl border font-bold text-xl apr-qty-btn flex items-center justify-center shrink-0 transition ${
-                        isDark
-                          ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
-                          : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300'
-                      }`}
-                    >
-                      −
-                    </button>
-                    
-                    <input
-                      type="number"
-                      min="1"
-                      value={deductQty}
-                      onChange={(e) => setDeductQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      className={`flex-1 rounded-xl border py-2.5 text-center text-xl font-black font-mono ${
-                        isDark ? 'bg-slate-950 border-slate-700 text-rose-400' : 'bg-slate-50 border-slate-300 text-rose-600'
-                      }`}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setDeductQty((q) => q + 1)}
-                      className={`w-11 h-11 rounded-xl border font-bold text-xl apr-qty-btn flex items-center justify-center shrink-0 transition ${
-                        isDark
-                          ? 'border-slate-700 bg-slate-800 text-white hover:bg-slate-700'
-                          : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300'
-                      }`}
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  {/* Quick Deduction Presets */}
-                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                    {[1, 2, 6, 12, 24].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => setDeductQty(n)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${
-                          deductQty === n
-                            ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
-                            : isDark
-                            ? 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-rose-400'
-                            : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300 hover:bg-slate-200'
-                        }`}
-                      >
-                        -{n}
-                      </button>
-                    ))}
-                    {selectedProduct && (
-                      <button
-                        type="button"
-                        onClick={() => setDeductQty(parseInt(selectedProduct.onHand || selectedProduct.stockQty || 1, 10))}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${
-                          isDark
-                            ? 'border-rose-500/40 text-rose-300 hover:bg-rose-500/20'
-                            : 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                        }`}
-                      >
-                        Deduct All ({selectedProduct.onHand || selectedProduct.stockQty || 0})
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Deduction Reason */}
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {isKh ? 'មូលហេតុនៃការកាត់ស្តុក / បញ្ចេញ (Reason) *' : 'Reason for Issue / Deduction *'}
-                  </label>
-                  <select
-                    value={deductReason}
-                    onChange={(e) => setDeductReason(e.target.value)}
-                    className={`w-full rounded-xl border p-2.5 text-xs font-semibold ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  >
-                    {DEDUCT_REASONS.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.icon} {isKh ? r.labelKh : r.labelEn}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Destination / Department */}
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {isKh ? 'គោលដៅបញ្ជូន / អ្នកទទួល (Destination / Department)' : 'Target Destination / Department (Optional)'}
-                  </label>
-                  <input
-                    type="text"
-                    value={deductDestination}
-                    onChange={(e) => setDeductDestination(e.target.value)}
-                    placeholder={isKh ? 'ឧទាហរណ៍៖ ធ្នើលក់ Chiller A, ធុងកាកសំណល់, ការកុម្ម៉ង់ #12...' : 'e.g. Sales Floor Chiller A1, Scrap Disposal, Order #48...'}
-                    className={`w-full rounded-xl border p-2.5 text-xs ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </div>
-
-                {/* Photo Proof Upload for Deduct (Cannot edit or remove once added) */}
-                <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-200 bg-slate-50'}`}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className={`text-[11px] font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      <span>📸</span>
-                      <span>{isKh ? 'រូបភាពបញ្ជាក់ការកាត់ស្តុក (Proof of Deduct / Issue)' : 'Proof of Deduction Picture'}</span>
-                    </label>
-                    {deductPhotoProof && (
-                      <span className="text-[10px] font-bold text-amber-500 flex items-center gap-1">
-                        <span>🔒</span>
-                        <span>{isKh ? 'បានចាក់សោ (មិនអាចកែប្រែ)' : 'Locked (Cannot be changed)'}</span>
-                      </span>
-                    )}
-                  </div>
-
-                  <input
-                    type="file"
-                    ref={deductFileInputRef}
-                    accept="image/*"
-                    capture="environment"
-                    className="hidden"
-                    onChange={async (e) => {
-                      if (deductPhotoProof) return;
-                      const file = e.target.files?.[0];
-                      if (e.target) e.target.value = '';
-                      if (file) {
-                        const compressed = await compressProofImage(file);
-                        if (compressed) {
-                          setDeductPhotoProof(compressed);
-                        }
-                      }
-                    }}
-                  />
-
-                  {deductPhotoProof ? (
-                    <div className={`flex items-center gap-3 p-2.5 rounded-xl border ${
-                      isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-white'
-                    }`}>
-                      <img
-                        src={deductPhotoProof}
-                        alt="Deduction Proof"
-                        className="h-14 w-14 rounded-lg object-cover border border-slate-700 cursor-pointer hover:opacity-90 transition shadow-sm shrink-0"
-                        onClick={() => setPreviewPhotoUrl(deductPhotoProof)}
-                        title="Click to view full image"
-                      />
-                      <div className="text-xs flex-1 min-w-0">
-                        <span className="text-emerald-500 font-bold flex items-center gap-1">
-                          <span>✓</span>
-                          <span>{isKh ? 'រូបភាពបញ្ជាក់ត្រូវបានភ្ជាប់' : 'Photo Evidence Attached'}</span>
-                        </span>
-                        <span className={`text-[10px] block mt-0.5 truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                          {isKh ? '🔒 អាចបន្ថែមតែម្ដងគត់ និងមិនអាចកែប្រែបន្ទាប់ពីផ្ទុកឡើង' : '🔒 Added once — cannot be edited or replaced after upload'}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewPhotoUrl(deductPhotoProof)}
-                        className="px-2.5 py-1 rounded-lg border text-[11px] font-bold text-sky-400 hover:bg-sky-500/10 border-sky-500/30 transition shrink-0"
-                      >
-                        {isKh ? 'មើលរូប' : 'View'}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => deductFileInputRef.current?.click()}
-                      className={`w-full py-2.5 px-3 rounded-xl border border-dashed flex items-center justify-center gap-2 text-xs font-bold transition shadow-xs ${
-                        isDark
-                          ? 'border-rose-500/40 bg-rose-500/5 text-rose-300 hover:bg-rose-500/15 hover:border-rose-500/60'
-                          : 'border-rose-400 bg-rose-50 text-rose-800 hover:bg-rose-100 hover:border-rose-500'
-                      }`}
-                    >
-                      <span className="text-sm">📷</span>
-                      <span>{isKh ? 'ថតរូបភាព ឬបន្ថែមរូបភាពបញ្ជាក់ការកាត់ស្តុក' : 'Add / Take Deduction Proof Picture'}</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Remarks & Notes */}
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {isKh ? 'កំណត់សម្គាល់បន្ថែម (Audit Remarks)' : 'Audit Notes & Remarks (Optional)'}
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={deductNotes}
-                    onChange={(e) => setDeductNotes(e.target.value)}
-                    placeholder="Enter write-off details, supervisor approval note, or invoice number..."
-                    className={`w-full rounded-xl border p-2.5 text-xs resize-none ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </div>
-
-                {/* Confirm Deduction Button */}
-                <button
-                  type="button"
-                  disabled={isSubmitting || !selectedLocation || !selectedProduct}
-                  onClick={handleOpenDeductConfirm}
-                  className={`w-full py-3.5 rounded-xl font-black text-sm text-white transition shadow-lg flex items-center justify-center gap-2 ${
-                    isSubmitting || !selectedLocation || !selectedProduct
-                      ? 'bg-slate-700 opacity-60 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-rose-600 to-rose-700 hover:brightness-110 active:scale-[0.98]'
-                  }`}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="spinner" />
-                      <span>Processing Deduction...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>📤</span>
-                      <span>
-                        {isKh
-                          ? `បញ្ជាក់ការកាត់ស្តុក (-${deductQty} ${selectedProduct?.uom || 'Units'})`
-                          : `Confirm Deduction & Issue (-${deductQty} ${selectedProduct?.uom || 'Units'})`}
-                      </span>
-                    </>
-                  )}
-                </button>
               </div>
             </div>
           </div>
@@ -3873,6 +2923,10 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
                 >
                   🏭 Warehouse
                 </button>
+                <button type="button" onClick={() => setLocAreaFilter('RECEIVING')}
+                  className={`px-2.5 py-1 rounded-lg font-bold text-xs transition ${locAreaFilter === 'RECEIVING' ? 'bg-primary text-white shadow-sm' : 'text-slate-500'}`}>
+                  Receive Stage
+                </button>
               </div>
 
               {/* Type Filter: ALL | REFILL | DEDUCT */}
@@ -4206,181 +3260,6 @@ export default function AddProductRefillLocation({ initialMode } = {}) {
               isDark ? 'bg-black/60 border-slate-800' : 'bg-slate-100 border-slate-200'
             }`}>
               <img src={previewPhotoUrl} alt="Audit Proof" className="max-h-[65vh] w-auto object-contain" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* CONFIRMATION POPUP MODAL FOR DEDUCT / ISSUE */}
-      {isDeductConfirmModalOpen && selectedProduct && selectedLocation && (
-        <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm apr-fade-in"
-          onClick={() => !isSubmitting && setIsDeductConfirmModalOpen(false)}
-        >
-          <div
-            className={`relative max-w-md w-full rounded-3xl p-6 shadow-2xl border transition-colors ${
-              isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700/60 mb-4">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-rose-500/15 text-rose-500 text-xl">📤</span>
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                  {isKh ? 'បញ្ជាក់ការកាត់ស្តុក / បញ្ចេញទំនិញ' : 'Confirm Stock Deduction & Issue'}
-                </h3>
-              </div>
-              {!isSubmitting && (
-                <button
-                  type="button"
-                  onClick={() => setIsDeductConfirmModalOpen(false)}
-                  className={`h-8 w-8 rounded-full flex items-center justify-center font-bold transition cursor-pointer ${
-                    isDark
-                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {/* Modal Body / Summary Details */}
-            <div className="space-y-3 mb-5">
-              {/* Product Preview */}
-              <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'}`}>
-                <div className="flex items-center gap-3">
-                  {(selectedProduct.imageUrl || PRESET_SAMPLE_IMAGES[0]) && (
-                    <img
-                      src={selectedProduct.imageUrl || PRESET_SAMPLE_IMAGES[0]}
-                      alt=""
-                      className="h-12 w-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm truncate text-slate-900 dark:text-white">
-                      {selectedProduct.name || selectedProduct.nameEn || selectedProduct.description}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                      SKU: {selectedProduct.code || selectedProduct.sku}
-                    </div>
-                    <div className="text-[11px] mt-0.5">
-                      <span className="text-slate-500 dark:text-slate-400">{isKh ? 'ស្តុកបច្ចុប្បន្ន' : 'Current Stock'}: </span>
-                      <strong className="text-emerald-600 dark:text-emerald-500">
-                        {selectedProduct.onHand || selectedProduct.stockQty || 0} {selectedProduct.uom || 'units'}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Deduction Summary Card */}
-              <div className={`p-3.5 rounded-xl border ${
-                isDark ? 'border-rose-500/30 bg-rose-500/10' : 'border-rose-200 bg-rose-50/70'
-              }`}>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400 block text-[10px]">{isKh ? 'ទីតាំង' : 'Location'}:</span>
-                    <strong className="font-mono text-sm text-slate-900 dark:text-white">{selectedLocation.code || selectedLocation.fullCode}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400 block text-[10px]">{isKh ? 'បរិមាណកាត់' : 'Deduct Qty'}:</span>
-                    <strong className="text-rose-600 dark:text-rose-500 font-mono text-base font-black">-{deductQty} {selectedProduct.uom || 'units'}</strong>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-slate-500 dark:text-slate-400 block text-[10px]">{isKh ? 'មូលហេតុ' : 'Reason'}:</span>
-                    <strong className="text-slate-800 dark:text-slate-100">
-                      {(DEDUCT_REASONS.find((r) => r.id === deductReason) || DEDUCT_REASONS[0]).icon}{' '}
-                      {isKh
-                        ? (DEDUCT_REASONS.find((r) => r.id === deductReason) || DEDUCT_REASONS[0]).labelKh
-                        : (DEDUCT_REASONS.find((r) => r.id === deductReason) || DEDUCT_REASONS[0]).labelEn}
-                    </strong>
-                  </div>
-                  {deductDestination && (
-                    <div className="col-span-2">
-                      <span className="text-slate-500 dark:text-slate-400 block text-[10px]">{isKh ? 'គោលដៅ' : 'Destination'}:</span>
-                      <strong className={isDark ? 'text-slate-300' : 'text-slate-800'}>{deductDestination}</strong>
-                    </div>
-                  )}
-                  <div className="col-span-2 pt-1 border-t border-rose-500/20">
-                    <span className="text-slate-500 dark:text-slate-400 block text-[10px]">{isKh ? 'ស្តុកនៅសល់បន្ទាប់ពីកាត់' : 'Remaining After Issue'}:</span>
-                    <strong
-                      className={`text-base font-mono ${
-                        Math.max(0, parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) - deductQty) === 0
-                          ? 'text-rose-600 dark:text-rose-500'
-                          : Math.max(0, parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) - deductQty) <= (selectedProduct.minAlert || 5)
-                          ? 'text-amber-600 dark:text-amber-500'
-                          : 'text-emerald-600 dark:text-emerald-500'
-                      }`}
-                    >
-                      {Math.max(0, parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) - deductQty)} {selectedProduct.uom || 'units'}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Over-stock warning if deductQty > current onHand */}
-              {parseInt(deductQty, 10) > parseInt(selectedProduct.onHand || selectedProduct.stockQty || 0, 10) && (
-                <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs font-bold flex items-center gap-2">
-                  <span className="text-base">⚠️</span>
-                  <span>
-                    {isKh
-                      ? 'ការព្រមាន៖ បរិមាណកាត់លើសពីស្តុកជាក់ស្តែង។ ស្តុកនឹងត្រូវកំណត់មកត្រឹម ០!'
-                      : 'Warning: Deduct qty exceeds current stock. Stock will be reset to 0!'}
-                  </span>
-                </div>
-              )}
-
-              {/* Photo Proof preview thumbnail */}
-              {deductPhotoProof && (
-                <div className={`flex items-center gap-2.5 p-2 rounded-xl border ${isDark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-slate-50'}`}>
-                  <img
-                    src={deductPhotoProof}
-                    alt="Proof"
-                    className="h-10 w-10 rounded-lg object-cover cursor-pointer ring-1 ring-emerald-500/50"
-                    onClick={() => setPreviewPhotoUrl(deductPhotoProof)}
-                  />
-                  <span className="text-xs text-emerald-500 font-bold flex items-center gap-1">
-                    <span>✓</span>
-                    <span>{isKh ? 'រូបភាពបញ្ជាក់ត្រូវបានភ្ជាប់' : 'Photo evidence attached'}</span>
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Actions: Cancel and Confirm buttons */}
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => setIsDeductConfirmModalOpen(false)}
-                className={`flex-1 py-2.5 rounded-xl border font-bold text-sm transition disabled:opacity-50 ${
-                  isDark
-                    ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white'
-                    : 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900'
-                }`}
-              >
-                {isKh ? '✕ បោះបង់' : '✕ Cancel'}
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={executeConfirmDeduct}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:brightness-110 text-white font-black text-sm transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98]"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="spinner" />
-                    <span>{isKh ? 'កំពុងដំណើរការ...' : 'Processing...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <span>📤</span>
-                    <span>{isKh ? 'បញ្ជាក់ការកាត់ស្តុក' : 'Confirm Deduction'}</span>
-                  </>
-                )}
-              </button>
             </div>
           </div>
         </div>

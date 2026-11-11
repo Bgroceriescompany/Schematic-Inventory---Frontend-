@@ -1,5 +1,5 @@
 import { AUDIT_FEED_ENABLED } from './data/systemFeatures';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   LayoutDashboard,
   MapPin,
@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from './mapping/auth';
 import ForcePasswordChangeModal from './components/ForcePasswordChangeModal';
 import SettingsModal from './components/SettingsModal';
 import ErrorBoundary from './components/ErrorBoundary';
+import PageLoader from './components/PageLoader';
 import { LangProvider, useLang } from './mapping/i18n';
 import {
   HeaderNavbar,
@@ -24,17 +25,17 @@ import {
 } from './components/navigation';
 
 // Pages
-import DashboardPage from './pages/DashboardPage';
-import AuditReportPage from './pages/AuditReportPage';
-import ReportsPage from './pages/ReportsPage';
-import LocationsPage from './pages/LocationsPage';
-import LocationProductsPage from './pages/LocationProductsPage';
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AuditReportPage = lazy(() => import('./pages/AuditReportPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const LocationsPage = lazy(() => import('./pages/LocationsPage'));
+const LocationProductsPage = lazy(() => import('./pages/LocationProductsPage'));
 import LoginPage from './pages/LoginPage';
-import MappingsPage from './pages/MappingsPage';
-import ScannerPage from './pages/ScannerPage';
-import Stock from './pages/Stock/Stock';
-import QrLabelsPage from './pages/QrLabelsPage';
-import UsersPage from './pages/UsersPage';
+const MappingsPage = lazy(() => import('./pages/MappingsPage'));
+const ScannerPage = lazy(() => import('./pages/ScannerPage'));
+const Stock = lazy(() => import('./pages/Stock/Stock'));
+const QrLabelsPage = lazy(() => import('./pages/QrLabelsPage'));
+const UsersPage = lazy(() => import('./pages/UsersPage'));
 
 // Context Providers
 import { StoreProvider, useStore } from './mapping/store';
@@ -319,6 +320,7 @@ function Shell() {
         {/* Active Page Viewport with Error Boundary */}
         <main className="main-content" key={tab}>
           <ErrorBoundary>
+            <Suspense fallback={<PageLoader loading />}>
             {!activeTabs.length && <p role="alert">No modules are assigned to your role. Contact your administrator.</p>}
             {tab === 'dashboard' && canAccessModule(user?.role, 'dashboard') && <DashboardPage onNavigateTab={selectTab} />}
             {tab === 'locations' && canAccessModule(user?.role, 'location') && <LocationsPage />}
@@ -341,6 +343,7 @@ function Shell() {
                 onApplyScan={(code) => applyScanToLocations(code)}
               />
             )}
+            </Suspense>
           </ErrorBoundary>
         </main>
 
